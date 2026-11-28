@@ -1,0 +1,119 @@
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
+--- a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
++++ b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
+@@ -39,6 +39,7 @@
+ #include "TransferPoll.h"
+ #include "HoujiUfsCapacityHandoff.h"
+ #include "HoujiUfsExitPreflight.h"
++#include "HoujiUfsBootSample.h"
+ #include "ArmSmmu4KAudit.h"
+ #include "ArmSmmu4KStreams.h"
+ #include "GiuliaSmmuTakeover.h"
+@@ -279,6 +280,22 @@
+   IOLog("HOUJI26 UFS EXIT PREFLIGHT: TR=%08x%08x RUN=%x DB=%x TM=%08x%08x RUN=%x DB=%x\n",
+         r[TransferBaseHigh], r[TransferBaseLow], r[TransferRun], r[TransferDoorbell],
+         r[TaskBaseHigh], r[TaskBaseLow], r[TaskRun], r[TaskDoorbell]);
++  static_assert(static_cast<unsigned>(RegisterCount) == static_cast<unsigned>(HUF_FIELDS));
++  char encoded[HUF_HEX + 2] = {};
++  if (PE_parse_boot_arg_str("houji_ufs_fw_sample", encoded, sizeof(encoded))) {
++    huf_sample firmware = {};
++    size_t length = 0;
++    while (length < sizeof(encoded) && encoded[length] != '\0') {
++      ++length;
++    }
++    if (!huf_decode(encoded, length, &firmware)) {
++      IOLog("HOUJI26 UFS EXIT PREFLIGHT: invalid firmware sample\n");
++      return;
++    }
++    const uint32_t changed = huf_differences(&firmware, r);
++    IOLog("HOUJI26 UFS EXIT PREFLIGHT: same-boot sample=%llx changed=%04x\n",
++          static_cast<unsigned long long>(firmware.counter), changed);
++  }
+ }
+ #endif
+ 
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsBootSample.h b/iokit/Kernel/houji-ufs-root/HoujiUfsBootSample.h
+new file mode 100644
+--- /dev/null
++++ b/iokit/Kernel/houji-ufs-root/HoujiUfsBootSample.h
+@@ -0,0 +1,80 @@
++/* SPDX-License-Identifier: BSD-2-Clause-Patent */
++#ifndef HOUJI_UFS_BOOT_SAMPLE_H
++#define HOUJI_UFS_BOOT_SAMPLE_H
++
++#include <stddef.h>
++#include <stdint.h>
++
++/* Diagnostic correlation only. This record never grants queue or DMA ownership. */
++enum { HUF_FIELDS = 15, HUF_WIRE = 80, HUF_HEX = HUF_WIRE * 2 };
++struct huf_sample {
++    uint64_t counter;
++    uint32_t fields[HUF_FIELDS];
++};
++
++static inline uint32_t huf_crc(const uint8_t *bytes, size_t length) {
++    uint32_t crc = UINT32_MAX;
++    for (size_t i = 0; i < length; ++i) {
++        crc ^= bytes[i];
++        for (unsigned bit = 0; bit < 8; ++bit)
++            crc = (crc >> 1) ^ (UINT32_C(0xedb88320) & (0u - (crc & 1u)));
++    }
++    return ~crc;
++}
++
++static inline void huf_store(uint8_t *bytes, uint32_t word) {
++    for (unsigned i = 0; i < 4; ++i) bytes[i] = (uint8_t)(word >> (i * 8));
++}
++
++static inline uint32_t huf_load(const uint8_t *bytes) {
++    uint32_t word = 0;
++    for (unsigned i = 0; i < 4; ++i) word |= (uint32_t)bytes[i] << (i * 8);
++    return word;
++}
++
++static inline void huf_encode(const struct huf_sample *sample, char *text) {
++    static const char digits[] = "0123456789abcdef";
++    uint8_t bytes[HUF_WIRE] = {'H', 'U', 'F', 1};
++    huf_store(bytes + 4, (uint32_t)sample->counter);
++    huf_store(bytes + 8, (uint32_t)(sample->counter >> 32));
++    for (unsigned i = 0; i < HUF_FIELDS; ++i) huf_store(bytes + 12 + 4 * i, sample->fields[i]);
++    huf_store(bytes + HUF_WIRE - 8, 0);  /* Reserved trailer. */
++    huf_store(bytes + HUF_WIRE - 4, huf_crc(bytes, HUF_WIRE - 4));
++    for (unsigned i = 0; i < HUF_WIRE; ++i) {
++        text[2 * i] = digits[bytes[i] >> 4];
++        text[2 * i + 1] = digits[bytes[i] & 15u];
++    }
++    text[HUF_HEX] = 0;
++}
++
++static inline int huf_nibble(char value) {
++    if (value >= '0' && value <= '9') return value - '0';
++    if (value >= 'a' && value <= 'f') return value - 'a' + 10;
++    return -1;
++}
++
++static inline int huf_decode(const char *text, size_t length, struct huf_sample *out) {
++    if (!text || !out || length != HUF_HEX) return 0;
++    uint8_t bytes[HUF_WIRE];
++    for (unsigned i = 0; i < HUF_WIRE; ++i) {
++        int high = huf_nibble(text[2 * i]), low = huf_nibble(text[2 * i + 1]);
++        if (high < 0 || low < 0) return 0;
++        bytes[i] = (uint8_t)((high << 4) | low);
++    }
++    if (bytes[0] != 'H' || bytes[1] != 'U' || bytes[2] != 'F' || bytes[3] != 1 ||
++        huf_load(bytes + HUF_WIRE - 8) || huf_load(bytes + HUF_WIRE - 4) != huf_crc(bytes, HUF_WIRE - 4)) return 0;
++    uint64_t counter = (uint64_t)huf_load(bytes + 8) << 32 | huf_load(bytes + 4);
++    if (!counter) return 0;
++    out->counter = counter;
++    for (unsigned i = 0; i < HUF_FIELDS; ++i) out->fields[i] = huf_load(bytes + 12 + 4 * i);
++    return 1;
++}
++
++static inline uint32_t huf_differences(const struct huf_sample *expected, const uint32_t *observed) {
++    uint32_t changed = 0;
++    for (unsigned i = 0; i < HUF_FIELDS; ++i) {
++        if (expected->fields[i] != observed[i]) changed |= UINT32_C(1) << i;
++    }
++    return changed;
++}
++#endif

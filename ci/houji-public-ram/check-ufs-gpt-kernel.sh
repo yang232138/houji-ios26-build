@@ -29,5 +29,16 @@ for symbol in _houji26_ufs_capacity_from_handoff _houji26_ufs_gpt_from_handoff _
         exit 1
     fi
 done
+python3 - "$object" "$linked" "$kernel" <<'PYTHON'
+from pathlib import Path
+import sys
+
+for path in map(Path, sys.argv[1:]):
+    blob = path.read_bytes()
+    for marker in (b'houji_ufs_fw_sample\0', b'changed=%04x'):
+        if marker not in blob:
+            raise SystemExit(f'Missing same-boot sample support in {path}')
+print('PASS: same-boot UFS sample reader present in the object and linked kernels')
+PYTHON
 shasum -a 256 "$object" "$linked" "$kernel"
 echo 'PASS: UFS read and early queue preflight entry points linked into the 23G90 HOUJI kernel'
