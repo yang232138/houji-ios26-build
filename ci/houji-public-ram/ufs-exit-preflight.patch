@@ -1,0 +1,122 @@
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
+--- a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
++++ b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
+@@ -38,6 +38,7 @@
+ #include "RootDiagnostics.h"
+ #include "TransferPoll.h"
+ #include "HoujiUfsCapacityHandoff.h"
++#include "HoujiUfsExitPreflight.h"
+ #include "ArmSmmu4KAudit.h"
+ #include "ArmSmmu4KStreams.h"
+ #include "GiuliaSmmuTakeover.h"
+@@ -243,6 +244,43 @@
+   if (!crc32) return kIOReturnBadArgument;
+   return runProbeCapacity(handoff, blocks, crc32);
+ }
++
++#if DEVELOPMENT && defined(ARM64_BOARD_CONFIG_HOUJI)
++static bool readExitHci(void *context, unsigned offset, uint32_t *value) {
++  if ((offset & 3u) || offset >= 4096u) return false;
++  *value = read32(reinterpret_cast<uintptr_t>(context), offset);
++  probeDeviceBarrier();
++  return true;
++}
++
++extern "C" OS_USED void houji26_ufs_exit_preflight(void) {
++  using namespace HoujiUfsExit;
++  int enabled = 0;
++  if (!PE_parse_boot_argn("houji_ufs_exit_preflight", &enabled, sizeof(enabled)) || enabled != 1) return;
++
++  OSSharedPtr<IODeviceMemory> controller(IODeviceMemory::withRange(UFS_HC_BASE, 4096), OSNoRetain);
++  OSSharedPtr<IOMemoryMap> map(controller ? controller->map(kIOMapAnywhere | kIOMapInhibitCache | kIOMapReadOnly) : nullptr,
++                             OSNoRetain);
++  if (!map || !map->getVirtualAddress()) {
++    IOLog("HOUJI26 UFS EXIT PREFLIGHT: read-only HCI mapping unavailable\n");
++    return;
++  }
++
++  const ReadOnlyIo io = {reinterpret_cast<void *>(map->getVirtualAddress()), readExitHci};
++  Snapshot snapshot = {};
++  Result result = observe(io, snapshot);
++  if (result != Result::Stable) {
++    IOLog("HOUJI26 UFS EXIT PREFLIGHT: no stable legacy HCI snapshot status=%u\n", unsigned(result));
++    return;
++  }
++  const auto &r = snapshot.reg;
++  IOLog("HOUJI26 UFS EXIT PREFLIGHT: HCE=%x HCS=%x IE=%x IS=%x\n",
++        r[Enable], r[Status], r[InterruptEnable], r[Interrupt]);
++  IOLog("HOUJI26 UFS EXIT PREFLIGHT: TR=%08x%08x RUN=%x DB=%x TM=%08x%08x RUN=%x DB=%x\n",
++        r[TransferBaseHigh], r[TransferBaseLow], r[TransferRun], r[TransferDoorbell],
++        r[TaskBaseHigh], r[TaskBaseLow], r[TaskRun], r[TaskDoorbell]);
++}
++#endif
+ 
+ #include "HoujiRootWindow.h"
+ #include "HoujiFirmwareUfs.inc"
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsExitPreflight.h b/iokit/Kernel/houji-ufs-root/HoujiUfsExitPreflight.h
+new file mode 100644
+--- /dev/null
++++ b/iokit/Kernel/houji-ufs-root/HoujiUfsExitPreflight.h
+@@ -0,0 +1,47 @@
++// SPDX-License-Identifier: BSD-2-Clause-Patent
++#ifndef HOUJI_UFS_EXIT_PREFLIGHT_H
++#define HOUJI_UFS_EXIT_PREFLIGHT_H
++
++#include <stdint.h>
++
++namespace HoujiUfsExit {
++enum Register {
++    Cap, Version, Enable, Status, Interrupt, InterruptEnable,
++    TransferBaseLow, TransferBaseHigh, TransferDoorbell, TransferRun,
++    TaskBaseLow, TaskBaseHigh, TaskDoorbell, TaskRun, Mode, RegisterCount
++};
++
++struct Snapshot { uint32_t reg[RegisterCount]; };
++struct ReadOnlyIo {
++    void *context;
++    bool (*read)(void *, unsigned, uint32_t *);
++};
++
++enum class Result { Unreadable, Changed, Unsupported, Stable };
++
++static inline Result observe(const ReadOnlyIo &io, Snapshot &out) {
++    static constexpr unsigned offsets[] = {
++        0x00, 0x08, 0x34, 0x30, 0x20, 0x24,
++        0x50, 0x54, 0x58, 0x60, 0x70, 0x74, 0x78, 0x80, 0x300
++    };
++    static_assert(sizeof(offsets) / sizeof(*offsets) == RegisterCount);
++    if (!io.read) return Result::Unreadable;
++    Snapshot samples[2] = {};
++    for (auto &sample : samples) {
++        for (unsigned index = 0; index < Mode; ++index) {
++            if (!io.read(io.context, offsets[index], &sample.reg[index])) return Result::Unreadable;
++        }
++        if ((sample.reg[Cap] & (1u << 30)) && !io.read(io.context, offsets[Mode], &sample.reg[Mode]))
++            return Result::Unreadable;
++    }
++    for (unsigned index = 0; index < RegisterCount; ++index) {
++        if (samples[0].reg[index] != samples[1].reg[index]) return Result::Changed;
++    }
++    const auto &r = samples[1].reg;
++    if (r[Version] < 0x200 || r[Version] >= 0x500 || r[Cap] == UINT32_MAX || (r[Mode] & 1u) ||
++        ((r[TransferRun] | r[TaskRun]) & ~1u)) return Result::Unsupported;
++    out = samples[1];
++    return Result::Stable;
++}
++}
++#endif
+diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
+--- a/bsd/kern/bsd_init.c
++++ b/bsd/kern/bsd_init.c
+@@ -698,6 +698,11 @@
+ 	bsd_init_kprintf("calling bsd_bufferinit\n");
+ 	bsd_bufferinit();
+ 
++#if DEVELOPMENT && defined(ARM64_BOARD_CONFIG_HOUJI)
++	extern void houji26_ufs_exit_preflight(void);
++	houji26_ufs_exit_preflight();
++#endif
++
+ 	/*
+ 	 * Initialize the calendar.
+ 	 */

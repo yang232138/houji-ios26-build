@@ -10,6 +10,10 @@ object=$(find "$build/DEVELOPMENT_ARM64_HOUJI/iokit" -type f \
 test -f "$object"
 test -s "$kernel"
 test -s "$linked"
+bsd_init=$(find "$build/DEVELOPMENT_ARM64_HOUJI/bsd" -type f -name bsd_init.o)
+test -f "$bsd_init"
+bsd_imports=$(xcrun nm -u -m "$bsd_init")
+grep -E ' _houji26_ufs_exit_preflight$' <<< "$bsd_imports"
 
 object_symbols=$(xcrun nm -m "$object")
 kernel_symbols=$(xcrun nm -m "$linked")
@@ -17,7 +21,7 @@ print_text_symbol() {
     local symbol=$1
     awk -v symbol="$symbol" '$NF == symbol && /\(__TEXT(_EXEC)?,__text\)/ {print; found = 1} END {exit !found}'
 }
-for symbol in _houji26_ufs_capacity_from_handoff _houji26_ufs_gpt_from_handoff; do
+for symbol in _houji26_ufs_capacity_from_handoff _houji26_ufs_gpt_from_handoff _houji26_ufs_exit_preflight; do
     print_text_symbol "$symbol" <<< "$object_symbols" || { echo "Object text symbol missing: $symbol" >&2; exit 1; }
     if ! print_text_symbol "$symbol" <<< "$kernel_symbols"; then
         printf '%s\n' "$kernel_symbols" | grep -F 'houji26_ufs_' || true
@@ -26,4 +30,4 @@ for symbol in _houji26_ufs_capacity_from_handoff _houji26_ufs_gpt_from_handoff; 
     fi
 done
 shasum -a 256 "$object" "$linked" "$kernel"
-echo 'PASS: both UFS diagnostic entry points compiled and linked into the 23G90 HOUJI kernel'
+echo 'PASS: UFS read and early queue preflight entry points linked into the 23G90 HOUJI kernel'
