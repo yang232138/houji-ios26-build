@@ -13,7 +13,7 @@ on:
         type: string
         required: false
 
-run-name: houji 23G90 ${{ github.ref_name == 'houji/ios26/ufs-gpt-build-check' && 'UFS GPT compile check' || (inputs.native_volume != '' && 'native-root-offline' || 'RAM-only') }}
+run-name: houji 23G90 ${{ github.ref_name == 'houji/ios26/ufs-gpt-build-check' && 'UFS preflight kernel archive' || (inputs.native_volume != '' && 'native-root-offline' || 'RAM-only') }}
 
 env:
   HOUJI_NATIVE_VOLUME_SEALED: ${{ inputs.native_volume }}
@@ -36,7 +36,6 @@ jobs:
           persist-credentials: false
 
       - name: Install the pinned evidence tool
-        if: env.HOUJI_UFS_GPT_COMPILE_CHECK != '1'
         shell: bash
         run: |
           set -euo pipefail
@@ -96,14 +95,12 @@ jobs:
             bash "$base/houji/tools/build-ios26-kernel.sh" --ram-only 2>&1 | tee evidence/kernel.log
           if [[ "$HOUJI_UFS_GPT_COMPILE_CHECK" == 1 ]]; then
             bash ci/houji-public-ram/check-ufs-gpt-kernel.sh "$XNU_SRC" 2>&1 | tee evidence/ufs-gpt-compile.log
-            exit 0
           fi
           python3 "$base/houji/tools/build-ios26-first-entry.py" --output "$base/hello.macho" \
             2>&1 | tee evidence/pid1.log
           cp "$base/hello.json" evidence/pid1.json
 
       - name: Hash and encrypt compiled binaries
-        if: env.HOUJI_UFS_GPT_COMPILE_CHECK != '1'
         shell: bash
         env:
           HOUJI_ARTIFACT_SECRET: ${{ secrets.HOUJI_PUBLIC_RAM_ARTIFACT_KEY }}
