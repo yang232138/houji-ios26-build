@@ -1,0 +1,108 @@
+diff --git a/osfmk/arm64/loader_return.c b/osfmk/arm64/loader_return.c
+--- a/osfmk/arm64/loader_return.c
++++ b/osfmk/arm64/loader_return.c
+@@ -34,9 +34,9 @@
+  * recent part (a ring); room is left for what is appended on the way out (the kernel message
+  * buffer, a panic's text). loader_log_linearize() puts the pieces in order before returning.
+  */
+-#define LOADER_LOG_SIZE (1536 * 1024)
+-#define LOADER_LOG_HEAD (256 * 1024)
+-#define LOADER_LOG_RING (1024 * 1024)
++#define LOADER_LOG_SIZE (96 * 1024)
++#define LOADER_LOG_HEAD (16 * 1024)
++#define LOADER_LOG_RING (32 * 1024)
+ 
+ #if defined(GENERIC_GIC_V3_IRQ)
+ extern void gic_v3_irq_quiesce(void);
+@@ -92,7 +92,7 @@
+  * ("dtouch: ", "dgpu: ", "redwood26: ", "exec: ") are copied here as they pass, and appended to the log on
+  * the way out (the stock daemons' chatter can push them out of the ring in a minute).
+  */
+-#define LOADER_KEEP_SIZE (96 * 1024)
++#define LOADER_KEEP_SIZE (16 * 1024)
+ static char     loader_keep[LOADER_KEEP_SIZE];
+ static uint32_t loader_keep_len;
+ static char     loader_keep_line[512];
+diff --git a/bsd/dev/hakios_dada_gpu.c b/bsd/dev/hakios_dada_gpu.c
+--- a/bsd/dev/hakios_dada_gpu.c
++++ b/bsd/dev/hakios_dada_gpu.c
+@@ -387,8 +387,8 @@
+  * by a hash (it was a walk of every table, twice for each 4 KB page mapped), and only the tables written since the last commit
+  * are pushed out of the cache to the SMMU (it was every table, up to 8 MB, after each buffer mapped or unmapped).
+  */
+-#define SPACE_TABLES            8192
+-#define SPACE_HASH              16384           /* a power of two, twice SPACE_TABLES */
++#define SPACE_TABLES            128
++#define SPACE_HASH              (2 * SPACE_TABLES)           /* a power of two, twice SPACE_TABLES */
+ 
+ struct gpu_space {
+ 	const char *name;
+diff --git a/bsd/dev/redwood_adreno.c b/bsd/dev/redwood_adreno.c
+--- a/bsd/dev/redwood_adreno.c
++++ b/bsd/dev/redwood_adreno.c
+@@ -1223,7 +1223,7 @@
+ 	settle();
+ }
+ 
+-#define SPACE_TABLES            1024            /* 2 GB of addresses, were they all in use */
++#define SPACE_TABLES            128
+ 
+ struct gpu_space {
+ 	const char *name;
+diff --git a/iokit/Kernel/MiniIOSurface.cpp b/iokit/Kernel/MiniIOSurface.cpp
+--- a/iokit/Kernel/MiniIOSurface.cpp
++++ b/iokit/Kernel/MiniIOSurface.cpp
+@@ -86,7 +86,7 @@
+ 
+ #define kSurfaceLockReadOnly    1u
+ 
+-#define MINISURF_TABLE_SIZE     16384
++#define MINISURF_TABLE_SIZE     1024
+ #define MINISURF_MAX_DIMENSION  16384
+ #define MINISURF_MAX_ALLOC      (512u << 20)
+ #define MINISURF_ROW_ALIGN      64
+diff --git a/bsd/dev/redwood_sound.c b/bsd/dev/redwood_sound.c
+--- a/bsd/dev/redwood_sound.c
++++ b/bsd/dev/redwood_sound.c
+@@ -1065,7 +1065,7 @@
+  * (and fades them in to sound_below) when a write is not silence, and stops them after three
+  * seconds of silence or no writes.
+  */
+-#define RING_FRAMES             32768           /* 0.68 s; a power of two, the indices run on and wrap */
++#define RING_FRAMES             2048            /* a power of two, the indices run on and wrap */
+ #define SILENCE                 8               /* samples no larger than this are silence (as redwood_audio.c's) */
+ #define QUIET_BEFORE_OFF_US     3000000ull
+ 
+diff --git a/bsd/dev/redwood_virtio_sound.c b/bsd/dev/redwood_virtio_sound.c
+--- a/bsd/dev/redwood_virtio_sound.c
++++ b/bsd/dev/redwood_virtio_sound.c
+@@ -122,7 +122,7 @@
+ #define PERIOD_FRAMES           (REDWOOD_AUDIO_RATE / 100)
+ #define PERIOD_BYTES            (PERIOD_FRAMES * REDWOOD_AUDIO_FRAME)
+ #define TX_BUFFERS              (QUEUE_SIZE / 2)        /* two descriptors each: 0.32 s in the device at most */
+-#define RING_FRAMES             16384                   /* a power of two: 0.34 s more */
++#define RING_FRAMES             2048                    /* a power of two */
+ #define MAX_STREAMS             8
+ 
+ /* one transmit buffer: what the device reads, then what it writes */
+diff --git a/bsd/kern/subr_log.c b/bsd/kern/subr_log.c
+--- a/bsd/kern/subr_log.c
++++ b/bsd/kern/subr_log.c
+@@ -114,7 +114,7 @@
+ 	struct msgbuf *sc_mbp;
+ } logsoftc;
+ 
+-char smsg_bufc[CONFIG_MSG_BSIZE]; /* static buffer */
++char smsg_bufc[64 * 1024]; /* initial log buffer for the restore build */
+ struct msgbuf msgbuf = {.msg_magic  = MSG_MAGIC, .msg_size = sizeof(smsg_bufc), .msg_bufx = 0, .msg_bufr = 0, .msg_bufc = smsg_bufc};
+ struct msgbuf *msgbufp __attribute__((used)) = &msgbuf;
+ 
+@@ -597,7 +597,7 @@
+  * to the kernel command line, and to read the current size using
+  *   sysctl kern.msgbuf
+  * If there is no parameter on the kernel command line, the buffer is
+- * allocated statically and is CONFIG_MSG_BSIZE characters in size, otherwise
++ * allocated statically at sizeof(smsg_bufc), otherwise
+  * memory is dynamically allocated. Memory management must already be up.
+  */
+ static int

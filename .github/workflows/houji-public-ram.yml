@@ -2,7 +2,7 @@ name: houji iPhone 23G90 kernel and firmware
 
 on:
   push:
-    branches: [main, houji/ios26/ufs-gpt-build-check]
+    branches: [main, houji/ios26/ufs-gpt-build-check, houji/ios26/restore-apfs-layout]
     paths:
       - '.github/workflows/houji-public-ram.yml'
       - 'ci/houji-public-ram/**'
@@ -13,11 +13,12 @@ on:
         type: string
         required: false
 
-run-name: houji 23G90 ${{ github.ref_name == 'houji/ios26/ufs-gpt-build-check' && 'UFS preflight kernel archive' || (inputs.native_volume != '' && 'native-root-offline' || 'RAM-only') }}
+run-name: houji 23G90 ${{ github.ref_name == 'houji/ios26/restore-apfs-layout' && 'restore APFS layout' || github.ref_name == 'houji/ios26/ufs-gpt-build-check' && 'UFS preflight kernel archive' || (inputs.native_volume != '' && 'native-root-offline' || 'RAM-only') }}
 
 env:
   HOUJI_NATIVE_VOLUME_SEALED: ${{ inputs.native_volume }}
-  HOUJI_UFS_GPT_COMPILE_CHECK: ${{ github.ref_name == 'houji/ios26/ufs-gpt-build-check' && '1' || '0' }}
+  HOUJI_UFS_GPT_COMPILE_CHECK: ${{ (github.ref_name == 'houji/ios26/ufs-gpt-build-check' || github.ref_name == 'houji/ios26/restore-apfs-layout') && '1' || '0' }}
+  HOUJI_RESTORE_LAYOUT: ${{ github.ref_name == 'houji/ios26/restore-apfs-layout' && '1' || '0' }}
 
 permissions:
   contents: read
@@ -128,7 +129,7 @@ jobs:
           if-no-files-found: error
 
   firmware:
-    if: github.ref_name != 'houji/ios26/ufs-gpt-build-check'
+    if: github.ref_name != 'houji/ios26/ufs-gpt-build-check' && github.ref_name != 'houji/ios26/restore-apfs-layout'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 70

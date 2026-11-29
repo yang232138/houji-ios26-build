@@ -48,6 +48,10 @@ if [[ ${HOUJI_UFS_GPT_COMPILE_CHECK:-0} == 1 ]]; then
     git -C "$base/xnu" apply --check "$ci/ufs-same-boot-sample.patch"
     git -C "$base/xnu" apply "$ci/ufs-same-boot-sample.patch"
 fi
+if [[ ${HOUJI_RESTORE_LAYOUT:-0} == 1 ]]; then
+    git -C "$base/xnu" apply --check "$ci/restore-layout.patch"
+    git -C "$base/xnu" apply "$ci/restore-layout.patch"
+fi
 clang -std=c11 -Wall -Wextra -Werror -I "$base/xnu/bsd/sys" \
     "$ci/check-root-policy.c" -o "$base/check-root-policy"
 "$base/check-root-policy"
