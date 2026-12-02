@@ -221,12 +221,24 @@ else
         --output "$base/payload.img"
     mtype -i "$base/payload.img" ::/EFI/UniXNU/unixnu.toml | grep -F 'houji_native_root=0' | grep -F 'houji_ram_pid1=1'
 fi
-test -s "$base/payload.img"
+payload="$base/payload.img"
+if [[ ${HOUJI_APFS_RECOVERY:-0} == 1 ]]; then
+    # Verified restore ramdisk + recovery profile; grow the FAT payload and
+    # raise the RAM disk bound before the FD carries it.
+    python3 "$GITHUB_WORKSPACE/ci/apfs-recovery/prepare.py"
+    payload=$(cat "$base/payload-select")
+fi
+test -s "$payload"
 
 # Pass two: bind the exact payload CRC into HoujiRamDiskDxe and build the FD.
 python3 "$GITHUB_WORKSPACE/ci/houji-public-ram/stage-ram-payload.py" \
-    --payload "$base/payload.img" --uefi "$base/uefi"
+    --payload "$payload" --uefi "$base/uefi"
 (cd "$base/uefi" && edk2_build -D WITH_PAYLOAD=1)
+if [[ ${HOUJI_APFS_RECOVERY:-0} == 1 ]]; then
+    python3 "$GITHUB_WORKSPACE/ci/apfs-recovery/pack-uefi.py" --uefi "$base/uefi" \
+        --dtb "$GITHUB_WORKSPACE/ci/apfs-recovery/boot-compatible.dtb" \
+        --ramdisk "$payload" --output out/boot.img
+fi
 test -s "$base/uefi/Build/houjiPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd"
 test -s "$base/uefi/Build/houjiPkg/DEBUG_CLANGPDB/AARCH64/HoujiRamDiskDxe.efi"
 

@@ -1,0 +1,25 @@
+version = 1
+[boot]
+default = "apfs"
+timeout = 3
+fallback_timeout = 3600
+on_return = "menu"
+return_timeout = 10
+rotate = 0
+[ui]
+title = "Xiaomi 14 APFS recovery - RAM only"
+[[driver]]
+path = "/Drivers/DarwinBoot.efi"
+connect = true
+[[entry]]
+id = "apfs"
+title = "APFS recovery ramdisk - DBRDISK1 sparse"
+type = "xnu"
+path = "/Payloads/kernel.macho"
+initrd = "/Payloads/restore.packed"
+args = "-v serial=0 debug=0x14e keepsyms=1 cpus=8 wfi=1 houji_smp=1 rd=md0 houji_native_root=0 houji_return_recovery=0 sweetiolog=-"
+[[entry]]
+id = "restart"
+title = "Restart to prearmed Recovery"
+type = "action"
+action = "reset"

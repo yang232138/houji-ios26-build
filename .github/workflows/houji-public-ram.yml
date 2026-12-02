@@ -12,11 +12,17 @@ on:
         description: Authenticated encrypted HFSX identity for offline native root
         type: string
         required: false
+      apfs_recovery:
+        description: Build the independent APFS recovery boot image from Apple's RestoreRamDisk
+        type: boolean
+        default: false
 
 run-name: houji 23G90 ${{ github.ref_name == 'houji/ios26/ufs-gpt-build-check' && 'UFS preflight kernel archive' || (inputs.native_volume != '' && 'native-root-offline' || 'RAM-only') }}
 
 env:
   HOUJI_NATIVE_VOLUME_SEALED: ${{ inputs.native_volume }}
+  HOUJI_APFS_RECOVERY: ${{ inputs.apfs_recovery && '1' || '0' }}
+  HOUJI_APFS_PROBE_MIB: '64'
   HOUJI_UFS_GPT_COMPILE_CHECK: ${{ github.ref_name == 'houji/ios26/ufs-gpt-build-check' && '1' || '0' }}
 
 permissions:
@@ -107,6 +113,15 @@ jobs:
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/houji-artifact-venv/bin/python" ci/houji-public-ram/artifact.py
+
+      - name: Evaluate the restore ramdisk composition
+        if: inputs.apfs_recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 ci/apfs-recovery/evaluate.py 2>&1 | tee evidence/restore-composition.log
+          cp "$RUNNER_TEMP/restore-eval/composition.json" evidence/ 2>/dev/null || true
 
       - name: Collect compiler diagnostics
         if: always()
