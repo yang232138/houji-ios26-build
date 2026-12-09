@@ -1,0 +1,70 @@
+name: Houji iOS 26 Turnip
+
+on:
+  push:
+    branches: [ci/houji-ios26-turnip]
+    paths:
+      - .github/workflows/houji-ios26-turnip.yml
+
+permissions:
+  contents: read
+
+jobs:
+  turnip:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Check out the pinned Houji source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lonzzi/UniXNU-houji
+          ref: 98bc0960f96076de8e8d16efcfb0c0603b166b85
+          persist-credentials: false
+
+      - name: Prepare the host build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! brew list --versions bison >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install bison
+          fi
+          python3 -m venv "$RUNNER_TEMP/houji-turnip-venv"
+          "$RUNNER_TEMP/houji-turnip-venv/bin/pip" install meson==1.10.0 Mako==1.3.10 PyYAML==6.0.3 packaging==25.0
+          "$(brew --prefix bison)/bin/bison" --version
+          xcrun --sdk iphoneos --show-sdk-version
+          df -h "$RUNNER_TEMP"
+
+      - name: Assemble the pinned Turnip sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$RUNNER_TEMP/mesa-upstream"
+          upstream=$(python3 -c 'import json; print(json.load(open("sources.lock.json"))["components"]["graphics/turnip"]["repository"])')
+          revision=$(python3 -c 'import json; print(json.load(open("sources.lock.json"))["components"]["graphics/turnip"]["revision"])')
+          git init -q "$repo"
+          git -C "$repo" -c http.version=HTTP/1.1 fetch --no-tags --depth 1 "$upstream" "$revision"
+          python3 tools/prepare-sources.py graphics/turnip --upstream "$repo" --output "$RUNNER_TEMP/houji-turnip-source"
+
+      - name: Build and verify arm64e Turnip
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/houji-ios26-turnip"
+          venv="$RUNNER_TEMP/houji-turnip-venv"
+          "$venv/bin/python" tools/build-ios26-turnip.py --source "$RUNNER_TEMP/houji-turnip-source" \
+            --meson "$venv/bin/meson" --tools-bin "$(brew --prefix bison)/bin" \
+            --tools-bin "$venv/bin" --output "$output"
+          cat "$output/build-result.json"
+
+      - name: Upload the Turnip library and its receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: houji-ios26-turnip-arm64e
+          path: |
+            ${{ runner.temp }}/houji-ios26-turnip/libvulkan_freedreno.dylib
+            ${{ runner.temp }}/houji-ios26-turnip/build-result.json
+            ${{ runner.temp }}/houji-ios26-turnip/commands.json
+            ${{ runner.temp }}/houji-ios26-turnip/ios.cross
+          if-no-files-found: error
