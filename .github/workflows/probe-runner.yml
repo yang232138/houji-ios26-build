@@ -1,0 +1,33 @@
+name: probe macOS runner for system volume assembly
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Probe disk, tools and IPSW members
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          df -h / "$RUNNER_TEMP" | tee out/disk.log
+          sw_vers | tee out/sw_vers.log
+          for tool in hdiutil aea ipsw qemu-img; do
+            printf '%s: %s\n' "$tool" "$(command -v "$tool" || echo missing)" | tee -a out/tools.log
+          done
+          python3 ci/probe-system-members.py 2>&1 | tee out/probe.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: probe-system-members
+          path: out/
+          if-no-files-found: warn
