@@ -1,0 +1,60 @@
+name: Houji iOS 26 userland helpers
+
+on:
+  push:
+    branches: [ci/houji-ios26-userland-helpers]
+    paths:
+      - .github/workflows/houji-ios26-userland-helpers.yml
+
+permissions:
+  contents: read
+
+jobs:
+  userland-helpers:
+    runs-on: macos-26
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Check out the build inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check out the pinned Houji source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lonzzi/UniXNU-houji
+          ref: 98bc0960f96076de8e8d16efcfb0c0603b166b85
+          path: houji-source
+          persist-credentials: false
+
+      - name: Check out the pinned helper reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: superboyyy/hakios-arm64e-dada
+          ref: f1ae906fcc43ba8f763663257724ba938fb820ab
+          sparse-checkout: userland/userland
+          path: houji-reference
+          persist-credentials: false
+
+      - name: Compile and verify the userland binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/houji-ios26-userland-helpers"
+          cp ci/houji-ios26-userland-helpers/build-ios26-userland.py houji-source/tools/build-ios26-userland.py
+          python3 houji-source/tools/build-ios26-userland.py --helpers-only --reference houji-reference --output "$output"
+          cat "$output/build-result.json"
+
+      - name: Upload the signed binaries and receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: houji-ios26-userland-helpers-arm64e
+          path: |
+            ${{ runner.temp }}/houji-ios26-userland-helpers/launchd
+            ${{ runner.temp }}/houji-ios26-userland-helpers/redwood/sbin/init
+            ${{ runner.temp }}/houji-ios26-userland-helpers/redwood/lib/libredwood26.dylib
+            ${{ runner.temp }}/houji-ios26-userland-helpers/commands.json
+            ${{ runner.temp }}/houji-ios26-userland-helpers/build-result.json
+          if-no-files-found: error
