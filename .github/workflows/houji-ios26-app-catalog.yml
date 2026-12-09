@@ -1,0 +1,72 @@
+name: Houji iOS 26 system application registrar
+
+on:
+  push:
+    branches: [ci/houji-ios26-app-catalog]
+    paths:
+      - .github/workflows/houji-ios26-app-catalog.yml
+
+permissions:
+  contents: read
+
+jobs:
+  app-registrar:
+    runs-on: macos-26
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      CATALOG_SHA256: 04a7ee2214865ed0429a606b1844da8169b7568826c4b7a30af5a61f4df70c7f
+    steps:
+      - name: Check out the registrar build inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check out the pinned Houji source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lonzzi/UniXNU-houji
+          ref: 98bc0960f96076de8e8d16efcfb0c0603b166b85
+          path: houji-source
+          persist-credentials: false
+
+      - name: Build and verify the registrar
+        shell: bash
+        run: |
+          set -euo pipefail
+          input="$GITHUB_WORKSPACE/ci/houji-ios26-app-catalog"
+          catalog="$input/catalog.json"
+          output="$RUNNER_TEMP/houji-ios26-app-registrar"
+          printf '%s  %s\n' "$CATALOG_SHA256" "$catalog" | shasum -a 256 -c -
+          cp "$input/build-system-apps.py" houji-source/tools/build-system-apps.py
+          if ! python3 houji-source/tools/build-system-apps.py --profile ios26 --donor-catalog "$catalog" --output "$output"; then
+            if [ -f "$output/compile.log" ]; then
+              cat "$output/compile.log"
+            fi
+            exit 1
+          fi
+          python3 - "$output" <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import struct
+          import sys
+
+          output = Path(sys.argv[1])
+          binary = (output / 'houji-system-apps').read_bytes()
+          magic, cpu, subtype, kind = struct.unpack_from('<4I', binary)
+          assert (magic, cpu, subtype & 0xffffff, kind) == (0xfeedfacf, 0x100000c, 2, 2)
+          report = json.loads((output / 'build-result.json').read_text())
+          assert report['expected_system_apps'] == 255
+          assert report['donor_catalog_sha256'] == os.environ['CATALOG_SHA256']
+          assert report['binary_sha256'] == hashlib.sha256(binary).hexdigest()
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Upload the registrar and its build receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: houji-ios26-app-registrar-arm64e
+          path: ${{ runner.temp }}/houji-ios26-app-registrar/
+          if-no-files-found: error
