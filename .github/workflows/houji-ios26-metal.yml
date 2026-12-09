@@ -1,0 +1,142 @@
+name: Houji iOS 26 Metal and Rust bridge
+
+on:
+  push:
+    branches: [ci/houji-ios26-metal]
+    paths:
+      - .github/workflows/houji-ios26-metal.yml
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  metal:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Check out the pinned Houji source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lonzzi/UniXNU-houji
+          ref: 98bc0960f96076de8e8d16efcfb0c0603b166b85
+          persist-credentials: false
+
+      - name: Check out the AIR build inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: build-inputs
+          persist-credentials: false
+
+      - name: Check out the pinned Metal runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: steelbrain/metal2vulkan
+          ref: 624bab3918de5b978e1101517abca2b4fa426565
+          path: runtime-upstream
+          persist-credentials: false
+
+      - name: Prepare the pinned Rust distribution and AIR
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import tarfile
+          import tempfile
+          import urllib.request
+
+          temp = Path(os.environ['RUNNER_TEMP'])
+          arm64 = temp / 'houji-rust'
+          pin = json.loads(Path('sources.lock.json').read_bytes())['ios26']['rust']['distribution']
+          manifest_url = f"https://static.rust-lang.org/dist/{pin['date']}/channel-rust-nightly.toml"
+          with urllib.request.urlopen(manifest_url, timeout=60) as reply:
+              assert hashlib.sha256(reply.read()).hexdigest() == pin['manifest_sha256']
+          for item in pin['components']:
+              with tempfile.TemporaryDirectory(dir=temp) as work:
+                  work = Path(work)
+                  archive = work / 'component.tar.xz'
+                  with urllib.request.urlopen(item['url'], timeout=90) as reply, archive.open('wb') as out:
+                      shutil.copyfileobj(reply, out)
+                  with archive.open('rb') as stream:
+                      assert hashlib.file_digest(stream, 'sha256').hexdigest() == item['sha256']
+                  with tarfile.open(archive) as tar:
+                      tar.extractall(work, filter='data')
+                  archive.unlink()
+                  script, = work.glob('*/install.sh')
+                  subprocess.run(['bash', str(script), '--prefix=' + str(arm64), '--disable-ldconfig'],
+                                 cwd=script.parent, check=True)
+          air = temp / 'houji-air'
+          air.mkdir()
+          payload = json.loads(Path('build-inputs/ci/houji-ios26-metal/air-inputs.json').read_bytes())
+          assert set(payload) == {'runtime_examples.air', 'function_constant.air', 'scanout_convert.air'}
+          for name, record in payload.items():
+              data = base64.b64decode(record['base64'], validate=True)
+              assert hashlib.sha256(data).hexdigest() == record['sha256']
+              (air / name).write_bytes(data)
+          PY
+          "$RUNNER_TEMP/houji-rust/bin/rustc" --version
+
+      - name: Assemble the pinned Metal runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/prepare-sources.py graphics/runtime --upstream runtime-upstream --output "$RUNNER_TEMP/houji-metal-runtime"
+
+      - name: Build the PAC bridge and standard library
+        shell: bash
+        run: |
+          set -euo pipefail
+          air="$RUNNER_TEMP/houji-air"
+          python3 tools/build-ios26-bridge.py --runtime "$RUNNER_TEMP/houji-metal-runtime" \
+            --toolchain "$RUNNER_TEMP/houji-rust" --output "$RUNNER_TEMP/houji-metal-bridge" \
+            --fixture-air "$air/runtime_examples.air" --function-constant-air "$air/function_constant.air" \
+            --scanout-air "$air/scanout_convert.air"
+
+      - name: Prepare the verified Turnip artifact and Mesa headers
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          turnip="$RUNNER_TEMP/houji-turnip-input"
+          mkdir "$turnip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16261091940/zip" > "$turnip/turnip.zip"
+          printf '%s  %s\n' efeb4560c3362ad7b766a2b14a8c6407f8be086c68c671a1a9c116490e11d5da "$turnip/turnip.zip" | shasum -a 256 -c -
+          unzip -q "$turnip/turnip.zip" -d "$turnip"
+          repo="$RUNNER_TEMP/mesa-upstream"
+          read -r upstream revision < <(python3 -c 'import json; p=json.load(open("sources.lock.json"))["components"]["graphics/turnip"]; print(p["repository"], p["revision"])')
+          git init -q "$repo"
+          git -C "$repo" -c http.version=HTTP/1.1 fetch --no-tags --depth 1 "$upstream" "$revision"
+          python3 tools/prepare-sources.py graphics/turnip --upstream "$repo" --output "$RUNNER_TEMP/houji-turnip-source"
+
+      - name: Build and verify the Metal bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/houji-ios26-metal"
+          if ! python3 tools/build-ios26-metal.py --bridge-build "$RUNNER_TEMP/houji-metal-bridge" \
+            --turnip-build "$RUNNER_TEMP/houji-turnip-input" --mesa-source "$RUNNER_TEMP/houji-turnip-source" --output "$output"; then
+            for log in "$output"/*-build.log; do if [ -f "$log" ]; then tail -120 "$log"; fi; done
+            exit 1
+          fi
+          cat "$output/build-result.json"
+          tar -czf "$RUNNER_TEMP/houji-ios26-metal-bundle.tar.gz" -C "$output" \
+            NativeAdrenoMetal.bundle NativeAdrenoMetal.clients build-result.json
+
+      - name: Upload the signed Metal bundle and receipts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: houji-ios26-metal-arm64e
+          path: |
+            ${{ runner.temp }}/houji-ios26-metal-bundle.tar.gz
+            ${{ runner.temp }}/houji-metal-bridge/build-result.json
+          if-no-files-found: error
