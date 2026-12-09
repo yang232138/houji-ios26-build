@@ -16,6 +16,12 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
+      - name: Check out the build inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: build-inputs
+          persist-credentials: false
+
       - name: Check out the pinned Houji source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -30,9 +36,13 @@ jobs:
           if ! brew list --versions bison >/dev/null 2>&1; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install bison
           fi
+          if ! command -v glslangValidator >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install glslang
+          fi
           python3 -m venv "$RUNNER_TEMP/houji-turnip-venv"
           "$RUNNER_TEMP/houji-turnip-venv/bin/pip" install meson==1.10.0 Mako==1.3.10 PyYAML==6.0.3 packaging==25.0
           "$(brew --prefix bison)/bin/bison" --version
+          glslangValidator --version
           xcrun --sdk iphoneos --show-sdk-version
           df -h "$RUNNER_TEMP"
 
@@ -53,6 +63,7 @@ jobs:
           set -euo pipefail
           output="$RUNNER_TEMP/houji-ios26-turnip"
           venv="$RUNNER_TEMP/houji-turnip-venv"
+          cp build-inputs/ci/houji-ios26-turnip/build-ios26-turnip.py tools/build-ios26-turnip.py
           "$venv/bin/python" tools/build-ios26-turnip.py --source "$RUNNER_TEMP/houji-turnip-source" \
             --meson "$venv/bin/meson" --tools-bin "$(brew --prefix bison)/bin" \
             --tools-bin "$venv/bin" --output "$output"
