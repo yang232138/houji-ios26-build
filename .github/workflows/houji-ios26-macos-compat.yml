@@ -1,0 +1,63 @@
+name: Houji iOS 26 compatibility library
+
+on:
+  push:
+    branches: [ci/houji-ios26-macos-compat]
+    paths:
+      - .github/workflows/houji-ios26-macos-compat.yml
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility-library:
+    runs-on: macos-26
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Check out the pinned Houji source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lonzzi/UniXNU-houji
+          ref: 98bc0960f96076de8e8d16efcfb0c0603b166b85
+          persist-credentials: false
+
+      - name: Compile and verify the compatibility library
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/houji-ios26-compat"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          df -h "$RUNNER_TEMP"
+          if ! python3 tools/build-userland-compat.py --profile ios26 --output "$output"; then
+            if [ -f "$output/compile.log" ]; then
+              cat "$output/compile.log"
+            fi
+            exit 1
+          fi
+          python3 - "$output" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import struct
+          import sys
+
+          output = Path(sys.argv[1])
+          library = (output / 'HoujiKeyboardGeometry.dylib').read_bytes()
+          magic, cpu, subtype, kind = struct.unpack_from('<4I', library)
+          if (magic, cpu, subtype & 0xffffff, kind) != (0xfeedfacf, 0x100000c, 2, 6):
+              raise SystemExit('Expected an arm64e Mach-O dynamic library')
+          receipt = json.loads((output / 'build-result.json').read_text())
+          if receipt['library_sha256'] != hashlib.sha256(library).hexdigest():
+              raise SystemExit('Library hash differs from the build receipt')
+          print(json.dumps(receipt, indent=2))
+          PY
+
+      - name: Upload the library and its build receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: houji-ios26-compat-arm64e
+          path: ${{ runner.temp }}/houji-ios26-compat/
+          if-no-files-found: error
