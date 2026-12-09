@@ -1,0 +1,29 @@
+name: Houji iOS 26 donor volume preflight
+
+on:
+  push:
+    branches: [ci/houji-ios26-donor-volumes]
+    paths:
+      - .github/workflows/houji-ios26-donor-volumes.yml
+
+permissions:
+  contents: read
+
+jobs:
+  donor-volumes:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check App Cryptex and ExclaveOS with macOS
+        run: python3 ci/houji-ios26-donor-volumes/check-donor-volumes.py
+
+      - name: Upload the read-only mount receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: houji-ios26-donor-volume-validation
+          path: ${{ runner.temp }}/houji-donor-volumes/donor-volume-validation.json
+          if-no-files-found: error
