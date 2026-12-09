@@ -16,17 +16,17 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
-      - name: Check out the build inputs
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          path: build-inputs
-          persist-credentials: false
-
       - name: Check out the pinned Houji source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: lonzzi/UniXNU-houji
           ref: 98bc0960f96076de8e8d16efcfb0c0603b166b85
+          persist-credentials: false
+
+      - name: Check out the build inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: build-inputs
           persist-credentials: false
 
       - name: Prepare the host build tools
