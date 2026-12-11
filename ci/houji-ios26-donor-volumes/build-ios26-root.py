@@ -333,6 +333,7 @@ def main():
                 (a.cryptex_os, mount / 'private/preboot/Cryptexes/OS', ()),
                 (a.cryptex_app, mount / 'private/preboot/Cryptexes/App', ()),
                 (a.exclave, mount / 'private/preboot/Cryptexes/ExclaveOS', ())]:
+            print('Checking donor copy:', source.name, flush=True)
             for parent, directories, files in os.walk(source, followlinks=False):
                 relparent = Path(parent).relative_to(source)
                 for name in directories + files:
@@ -349,6 +350,8 @@ def main():
                     if stat.S_ISREG(left.st_mode) and digest(src) != digest(dst):
                         raise ValueError('Copied bytes differ: ' + str(rel))
                     verified += 1
+                    if verified % 25000 == 0:
+                        print('Checked donor entries:', verified, flush=True)
             print('Verified donor copy:', source.name, verified, 'entries', flush=True)
         if digest(mount / 'sbin/launchd.ios') != digest(a.system_root / 'sbin/launchd'):
             raise ValueError('Original launchd changed')
@@ -359,6 +362,7 @@ def main():
         if digest(bundle / 'NativeAdrenoMetal') != metal['plugin_sha256']:
             raise ValueError('Installed Metal frontend differs')
         free = os.statvfs(mount).f_bavail * os.statvfs(mount).f_frsize
+        print('Checking assembled HFSX filesystem', flush=True)
         (a.output / 'filesystem-check.log').write_bytes(run('diskutil', 'verifyVolume', mount))
         plan.update(verified_donor_entries=verified, free_bytes=free, launchd_jobs=len(list(jobs.glob('*.plist'))),
                     original_launchd_preserved=True, runtime_collectors=False, filesystem_check='PASS')
