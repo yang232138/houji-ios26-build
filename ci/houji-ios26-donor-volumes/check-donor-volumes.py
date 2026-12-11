@@ -18,6 +18,8 @@ IPSW = ('https://updates.cdn-apple.com/2026SummerFCS/f768ecdf-e037-44e6-bfa6-949
 IPSW_SIZE = 11518964040
 MANIFEST_SHA256 = '0764b189502cfa2f3e2cc0350d1d8ab132d36916cbf25884ae76f7cb0a6d8973'
 EXCLAVE_ARCHIVE_SHA256 = 'a4832351babcf09c3a25659b993aa946cc700fee9ec0a9b88a6ad4dfaf5c4bba'
+UNPACKER_URL = 'https://github.com/blacktop/ipsw/releases/download/v3.1.749/ipsw_3.1.749_macOS_arm64.tar.gz'
+UNPACKER_SHA256 = '59267f18a579caf435f764b6fa64652602f21aa07c8cb7c894fc334ad09ecae4'
 
 
 class IpswRanges(io.RawIOBase):
@@ -75,19 +77,11 @@ def digest(path, algorithm):
 
 
 def download_unpacker(directory):
-    url = 'https://api.github.com/repos/blacktop/ipsw/releases/tags/v3.1.749'
-    req = urllib.request.Request(url, headers={'User-Agent': 'houji-donor-preflight'})
-    with urllib.request.urlopen(req, timeout=30) as response:
-        release = json.load(response)
-    assert release['tag_name'] == 'v3.1.749'
-    asset, = (item for item in release['assets']
-              if re.fullmatch(r'ipsw_3\.1\.749_(macos|darwin)_arm64\.tar\.gz', item['name'], re.I))
-    expected = asset['digest'].removeprefix('sha256:')
-    assert re.fullmatch('[0-9a-f]{64}', expected)
     archive = directory / 'ipsw-release.tar.gz'
-    with urllib.request.urlopen(asset['browser_download_url'], timeout=60) as response, archive.open('wb') as out:
+    with urllib.request.urlopen(UNPACKER_URL, timeout=60) as response, archive.open('wb') as out:
         shutil.copyfileobj(response, out)
-    assert digest(archive, 'sha256') == expected
+    if digest(archive, 'sha256') != UNPACKER_SHA256:
+        raise ValueError('Unexpected IPSW unpacker release hash')
     binary = directory / 'ipsw'
     with tarfile.open(archive) as package:
         member, = (item for item in package if item.isfile() and Path(item.name).name == 'ipsw')
