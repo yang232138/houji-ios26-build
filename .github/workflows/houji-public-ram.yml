@@ -2,7 +2,7 @@ name: houji public iPhone 23G90 RAM kernel
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci/houji-init-panic-display]
     paths:
       - '.github/workflows/houji-public-ram.yml'
       - 'ci/houji-public-ram/**'
@@ -87,6 +87,7 @@ jobs:
           if-no-files-found: error
 
   firmware:
+    if: github.ref_name != 'ci/houji-init-panic-display'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 70

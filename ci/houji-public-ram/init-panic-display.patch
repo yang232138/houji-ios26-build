@@ -1,0 +1,156 @@
+diff --git a/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c b/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c
+index 05aa96a..08e475d 100644
+--- a/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c
++++ b/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c
+@@ -15,6 +15,7 @@ void houji26_reset_recovery(void) __attribute__((noreturn));
+ void houji26_start_recovery_timer(void);
+ void houji26_finish_trial(unsigned reason) __attribute__((noreturn));
+ void houji26_capture_reason(const char *text);
++void houji26_note_init_exec_failure(const char *path, const char *stage, int result);
+ const void *houji26_panic_record(void);
+ void houji26_smp_screen(const char *stage, unsigned cpu);
+ 
+@@ -23,6 +24,8 @@ extern unsigned char iso_font[256 * 16];
+ static unsigned terminal_entered;
+ static uint64_t trial_deadline;
+ static Hjt26Reason first_panic __attribute__((aligned(16384)));
++static Hjt26Reason first_init_exec_failure;
++static char panic_screen_detail[2 * sizeof(first_panic.record.text) + 1];
+ 
+ void houji26_smp_screen(const char *stage, unsigned cpu) {
+     int enabled = 0;
+@@ -58,6 +61,15 @@ void houji26_capture_reason(const char *text) {
+     if (__atomic_load_n(&first_panic.state, __ATOMIC_ACQUIRE) == 2) flush_panic_record();
+ }
+ 
++void houji26_note_init_exec_failure(const char *path, const char *stage, int result) {
++    int trace = 0;
++    if (!PE_parse_boot_argn("systrace", &trace, sizeof(trace)) || !trace) return;
++    char text[192];
++    snprintf(text, sizeof(text), "INIT EXEC: stage=%s result=%d path=%.112s", stage, result,
++        path && path[0] ? path : "unknown");
++    hjt26_capture(&first_init_exec_failure, text, kHoujiZapTrial);
++}
++
+ void houji26_finish_trial(unsigned reason) {
+     if (__atomic_exchange_n(&terminal_entered, 1U, __ATOMIC_ACQ_REL))
+         houji26_reset_recovery();
+@@ -83,6 +95,14 @@ void houji26_finish_trial(unsigned reason) {
+             detail_length = last - first;
+         }
+     }
++    if (reason == 2 && __atomic_load_n(&first_init_exec_failure.state, __ATOMIC_ACQUIRE) == 2) {
++        size_t remaining = sizeof(first_panic.record.text) - 1;
++        if (detail_length < remaining) remaining = detail_length;
++        snprintf(panic_screen_detail, sizeof(panic_screen_detail), "%.*s\n%s", (int)remaining,
++            detail, first_init_exec_failure.record.text);
++        detail = panic_screen_detail;
++        detail_length = __builtin_strlen(panic_screen_detail);
++    }
+     Hjt26Surface surface;
+     /* Reuse the console's live mapping. Never map MMIO, allocate or use UFS
+      * from a panic, and never interpret a boot physical pointer as a VA. */
+diff --git a/kernel/ios26/patches/local.patch b/kernel/ios26/patches/local.patch
+index a460dea..2b420e6 100644
+--- a/kernel/ios26/patches/local.patch
++++ b/kernel/ios26/patches/local.patch
+@@ -2023,13 +2023,14 @@ diff --git a/osfmk/kern/debug.c b/osfmk/kern/debug.c
+ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+ --- a/bsd/kern/kern_exec.c
+ +++ b/bsd/kern/kern_exec.c
+-@@ -2079,7 +2079,15 @@
++@@ -2079,11 +2079,25 @@
+  	/*
+  	 * Actually load the image file we previously decided to load.
+  	 */
+ +#if HOUJI_IOS26
+ +	bool houji_macho_pid1 = proc_getpid(current_proc()) == 1;
+ +	extern void houji26_boot_exec(const char *, int, int);
+++	extern void houji26_note_init_exec_failure(const char *, const char *, int);
+ +	if (houji_macho_pid1) houji26_boot_exec(imgp->ip_strings + strlen(EXECUTABLE_KEY), 0, 7);
+ +#endif
+  	lret = load_machfile(imgp, mach_header, thread, &map, &load_result);
+@@ -2039,7 +2040,28 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+  	if (lret != LOAD_SUCCESS && exec_trace) {
+  		printf("exectrace: %s: load_machfile failed: %d\n", imgp->ip_ndp->ni_cnd.cn_pnbuf, lret);
+  	}
+-@@ -3075,6 +3083,13 @@
++ 	if (lret != LOAD_SUCCESS) {
+++#if HOUJI_IOS26
+++		if (proc_getpid(p) == 1) {
+++			houji26_note_init_exec_failure(imgp->ip_strings + strlen(EXECUTABLE_KEY), "load_machfile", lret);
+++		}
+++#endif
++ 		error = load_return_to_errno(lret);
++ 
++ 		KERNEL_DEBUG_CONSTANT(BSDDBG_CODE(DBG_BSD_PROC, BSD_PROC_EXITREASON_CREATE) | DBG_FUNC_NONE,
++@@ -2154,6 +2168,11 @@
++ 	 * Setup runtime mitigations.
++ 	 */
++ 	if ((error = imgact_setup_runtime_mitigations(imgp, &load_result, current_task(), new_task, map, p)) != 0) {
+++#if HOUJI_IOS26
+++		if (proc_getpid(p) == 1) {
+++			houji26_note_init_exec_failure(imgp->ip_strings + strlen(EXECUTABLE_KEY), "runtime_mitigations", error);
+++		}
+++#endif
++ 		set_proc_name(imgp, p);
++ 		exec_failure_reason = os_reason_create(OS_REASON_EXEC, EXEC_EXIT_REASON_BAD_MACHO);
++ 		if (bootarg_execfailurereports) {
++@@ -3075,6 +3094,13 @@
+  		memset(imgp->ip_vdata + (PAGE_SIZE - resid), 0x0, resid);
+  	}
+  
+@@ -2053,7 +2075,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+  encapsulated_binary:
+  	/* Limit the number of iterations we will attempt on each binary */
+  	if (++itercount > EAI_ITERLIMIT) {
+-@@ -6112,7 +6127,23 @@
++@@ -6112,7 +6138,23 @@
+  	muap.argp = uap->argp;
+  	muap.envp = uap->envp;
+  	muap.mac_p = USER_ADDR_NULL;
+@@ -2077,7 +2099,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+  
+  	return err;
+  }
+-@@ -6163,6 +6194,15 @@
++@@ -6163,6 +6205,15 @@
+  		struct vnode_attr va;
+  		struct vnode_attr origva;
+  	} *__execve_data;
+@@ -2093,7 +2115,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+  
+  	/* Allocate a big chunk for locals instead of using stack since these
+  	 * structures are pretty big.
+-@@ -6222,6 +6262,9 @@
++@@ -6222,6 +6273,9 @@
+  
+  		new_task = get_threadtask(imgp->ip_new_thread);
+  	}
+@@ -2103,7 +2125,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+  
+  #if HAS_MTE_EMULATION_SHIMS
+  	/*
+-@@ -6250,6 +6293,9 @@
++@@ -6250,6 +6304,9 @@
+  	 * as 0 and pretends the call succeeded.
+  	 */
+  	error = exec_activate_image(imgp);
+@@ -2113,7 +2135,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+  	/* thread and task ref returned for vfexec case */
+  
+  	if (imgp->ip_new_thread != NULL) {
+-@@ -6310,6 +6356,9 @@
++@@ -6310,6 +6367,9 @@
+  		 */
+  		ipc_task_enable(new_task);
+  		error = process_signature(p, imgp);
+@@ -2123,7 +2145,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+  	}
+  
+  
+-@@ -6462,6 +6511,9 @@
++@@ -6462,6 +6522,9 @@
+  		 * switch the tasks, terminating the current task without the switch would
+  		 * result in loosing the SIGKILL status.
+  		 */
