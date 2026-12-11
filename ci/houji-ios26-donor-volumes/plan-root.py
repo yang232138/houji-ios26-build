@@ -1,5 +1,6 @@
-"""Prepare the verified 23G90 inputs and run the root builder's plan mode."""
+"""Prepare verified 23G90 inputs for macOS root volume assembly."""
 
+import argparse
 from contextlib import ExitStack, contextmanager
 import json
 import os
@@ -76,8 +77,10 @@ def collect_images(directory):
             run(unpacker, 'fw', 'aea', source, '--output', opened)
             image = opened / source.with_suffix('').name
         actual = digest(image, 'sha384')
-        if key in ('Cryptex1,AppOS', 'Ap,ExclaveOS') and actual != wanted:
+        if actual != wanted:
             raise ValueError(f'{key} differs from the build manifest')
+        if image != source:
+            source.unlink()
         outputs[key] = image
         print(json.dumps({'component': key, 'bytes': image.stat().st_size, 'sha384': actual,
                           'matches_manifest': actual == wanted}), flush=True)
@@ -108,6 +111,9 @@ def empty_volume(directory):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--assemble', action='store_true', help='Create the HFSX image after the assembly plan passes')
+    args = parser.parse_args()
     directory = Path(os.environ['RUNNER_TEMP']).resolve() / 'houji-root-plan'
     directory.mkdir()
     if shutil.disk_usage(directory).free < 32 * GIB:
@@ -131,14 +137,17 @@ def main():
         run('sudo', '-n', 'env', 'GIT_CONFIG_COUNT=1', 'GIT_CONFIG_KEY_0=safe.directory', f'GIT_CONFIG_VALUE_0={reference}',
             sys.executable, source / 'tools/build-ios26-userland.py', '--reference', reference, '--system-root', mounts['OS'],
             '--prebuilt-helpers', artifacts['helpers'], '--output', userland)
-        plan = run('sudo', '-n', sys.executable, source / 'tools/build-ios26-root.py', '--empty-hfsx', empty,
+        command = ('sudo', '-n', sys.executable, source / 'tools/build-ios26-root.py', '--empty-hfsx', empty,
                    '--system-root', mounts['OS'], '--cryptex-os', mounts['Cryptex1,SystemOS'],
                    '--cryptex-app', mounts['Cryptex1,AppOS'], '--exclave', mounts['Ap,ExclaveOS'],
                    '--userland-build', userland, '--metal-build', artifacts['metal'], '--apps-build', artifacts['apps'],
-                   '--compat-build', artifacts['compat'], '--output', directory / 'root-output', '--plan', stdout=subprocess.PIPE)
+                   '--compat-build', artifacts['compat'], '--output', directory / 'root-output')
+        plan = run(*command, '--plan', stdout=subprocess.PIPE)
         json.loads(plan.stdout)
         (directory / 'root-plan.json').write_bytes(plan.stdout)
-        print(plan.stdout.decode(), end='')
+        print(plan.stdout.decode(), end='', flush=True)
+        if args.assemble:
+            run(*command)
 
 
 if __name__ == '__main__':
