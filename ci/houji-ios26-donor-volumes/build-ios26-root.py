@@ -180,6 +180,10 @@ def main():
         p.error('Rebuild the Data template from the donor with numeric ownership enabled')
     if 'redwood/var/keybags/persona.kb' not in userland.get('files', {}):
         p.error('Rebuild the Data template with the UserManagement first-boot manifest')
+    jobs_generator = a.userland_build / 'source/mkjobs.py'
+    jobs_hash = userland.get('source_inputs', {}).get('userland/userland/mkjobs.py')
+    if not jobs_generator.is_file() or jobs_generator.is_symlink() or digest(jobs_generator) != jobs_hash:
+        p.error('Expected the pinned launch job generator in the userland build')
     metal, apps, compat = [build_files(d) for d in [a.metal_build, a.apps_build, a.compat_build]]
     if (metal.get('runtime_logging') is not False or
         metal.get('deployment_target') != '26.0' or apps.get('profile') != 'ios26' or
@@ -297,7 +301,7 @@ def main():
         # compatibility filter. It stays Mach-service demand only.
         wallpaper_job = policy['wallpaper_on_demand']
         env = dict(os.environ, IOS='', OSLOG='', OSLOG_LEVEL='', ALLOW='mobileassetd', RWA_PACKED16='')
-        subprocess.run([sys.executable, str(a.userland_build / 'source/mkjobs.py'), '--rest',
+        subprocess.run([sys.executable, str(jobs_generator), '--rest',
                         '--root-volume', str(listing), str(view / 'rootfs'), str(jobs), *labels], env=env, check=True)
         asset_job = plistlib.loads((jobs / (wallpaper_job + '.plist')).read_bytes())
         if (asset_job.get('Label') != wallpaper_job or not asset_job.get('MachServices') or
