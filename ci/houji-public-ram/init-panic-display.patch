@@ -2,7 +2,7 @@ diff --git a/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c b/kernel/ios26/
 index 05aa96a..08e475d 100644
 --- a/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c
 +++ b/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c
-@@ -15,6 +15,7 @@ void houji26_reset_recovery(void) __attribute__((noreturn));
+@@ -15,6 +15,15 @@ void houji26_reset_recovery(void) __attribute__((noreturn));
  void houji26_start_recovery_timer(void);
  void houji26_finish_trial(unsigned reason) __attribute__((noreturn));
  void houji26_capture_reason(const char *text);
@@ -31,7 +31,7 @@ index 05aa96a..08e475d 100644
 +        path && path[0] ? path : "unknown");
 +    hjt26_capture(&first_init_exec_failure, text, kHoujiZapTrial);
 +}
-++void houji26_note_init_exec_failure(const char *path, const char *stage, int result) {
++void houji26_note_init_exec_failure(const char *path, const char *stage, int result) {
 +    int trace = 0;
 +    if (!PE_parse_boot_argn("systrace", &trace, sizeof(trace)) || !trace) return;
 +    char text[192];
