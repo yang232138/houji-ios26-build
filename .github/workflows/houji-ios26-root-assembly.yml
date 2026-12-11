@@ -13,7 +13,7 @@ permissions:
 jobs:
   root-assembly:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - name: Check out the assembly inputs
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
