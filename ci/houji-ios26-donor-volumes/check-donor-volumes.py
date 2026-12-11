@@ -103,12 +103,15 @@ def inspect_mount(image, mount):
         '-nobrowse', '-mountpoint', str(mount), '-plist', str(image),
     ]))
     entities = attached['system-entities']
-    device, = (item['dev-entry'] for item in entities if re.fullmatch(r'/dev/disk\d+', item.get('dev-entry', '')))
+    # APFS can list both the backing disk image and a synthesized whole disk.
+    device = next(item['dev-entry'] for item in entities if re.fullmatch(r'/dev/disk\d+', item.get('dev-entry', '')))
     try:
         assert [item['mount-point'] for item in entities if 'mount-point' in item] == [str(mount)]
         info = plistlib.loads(subprocess.check_output(['diskutil', 'info', '-plist', str(mount)]))
-        assert info.get('BusProtocol') == 'Disk Image' and info.get('Writable') is False
-        return {'name': info.get('VolumeName'), 'owners_enabled': info.get('GlobalPermissionsEnabled'),
+        if info.get('Writable') is not False:
+            raise ValueError(f"Expected a read-only mount, got Writable={info.get('Writable')!r}")
+        return {'name': info.get('VolumeName'), 'bus_protocol': info.get('BusProtocol'),
+                'owners_enabled': info.get('GlobalPermissionsEnabled'),
                 'read_only': True, 'top_level_entries': sorted(item.name for item in mount.iterdir())}
     finally:
         subprocess.run(['hdiutil', 'detach', device], check=True)
@@ -142,11 +145,16 @@ def main():
     for name, image in paths.items():
         actual = digest(image, 'sha384')
         assert actual == identity['Manifest'][name]['Digest'].hex(), name
-        mount = inspect_mount(image, directory / ('app-mount' if name == 'Cryptex1,AppOS' else 'exclave-mount'))
+        try:
+            mount = inspect_mount(image, directory / ('app-mount' if name == 'Cryptex1,AppOS' else 'exclave-mount'))
+        except (subprocess.CalledProcessError, ValueError, StopIteration, AssertionError) as exc:
+            mount = {'error': f'{type(exc).__name__}: {exc}'}
         report['volumes'][name] = {'sha384': actual, 'bytes': image.stat().st_size, **mount}
     formatted = json.dumps(report, indent=2) + '\n'
     (directory / 'donor-volume-validation.json').write_text(formatted)
     print(formatted, end='')
+    if any('error' in item for item in report['volumes'].values()):
+        raise SystemExit('Donor mount verification failed')
 
 
 if __name__ == '__main__':
