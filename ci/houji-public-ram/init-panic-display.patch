@@ -1,7 +1,8 @@
 diff --git a/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c b/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c
+index 05aa96a..08e475d 100644
 --- a/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c
 +++ b/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c
-@@ -15,6 +15,7 @@
+@@ -15,6 +15,7 @@ void houji26_reset_recovery(void) __attribute__((noreturn));
  void houji26_start_recovery_timer(void);
  void houji26_finish_trial(unsigned reason) __attribute__((noreturn));
  void houji26_capture_reason(const char *text);
@@ -9,7 +10,7 @@ diff --git a/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c b/kernel/ios26/
  const void *houji26_panic_record(void);
  void houji26_smp_screen(const char *stage, unsigned cpu);
  
-@@ -23,6 +24,8 @@
+@@ -23,6 +24,8 @@ extern unsigned char iso_font[256 * 16];
  static unsigned terminal_entered;
  static uint64_t trial_deadline;
  static Hjt26Reason first_panic __attribute__((aligned(16384)));
@@ -18,19 +19,10 @@ diff --git a/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c b/kernel/ios26/
  
  void houji26_smp_screen(const char *stage, unsigned cpu) {
      int enabled = 0;
-@@ -53,6 +56,24 @@
-     for (; at < end; at += 64) __asm__ volatile("dc cvac, %0" : : "r"(at) : "memory");
-     __asm__ volatile("dsb sy" ::: "memory");
+@@ -58,6 +61,15 @@ void houji26_capture_reason(const char *text) {
+     if (__atomic_load_n(&first_panic.state, __ATOMIC_ACQUIRE) == 2) flush_panic_record();
  }
-+void houji26_boot_exec(const char *path, int result, int stage) {
-+    if (stage < 3) return;
-+    __atomic_store_n(&first_init_exec_failure.state, 0U, __ATOMIC_RELEASE);
-+    char text[192];
-+    snprintf(text, sizeof(text), "INIT EXEC: stage=%d result=%d path=%.112s", stage, result,
-+        path && path[0] ? path : "unknown");
-+    hjt26_capture(&first_init_exec_failure, text, kHoujiZapTrial);
-+}
-+
+ 
 +void houji26_note_init_exec_failure(const char *path, const char *stage, int result) {
 +    int trace = 0;
 +    if (!PE_parse_boot_argn("systrace", &trace, sizeof(trace)) || !trace) return;
@@ -40,24 +32,24 @@ diff --git a/kernel/ios26/overlay/osfmk/arm64/houji_recovery26.c b/kernel/ios26/
 +    hjt26_capture(&first_init_exec_failure, text, kHoujiZapTrial);
 +}
 +
- void houji26_capture_reason(const char *text) {
-     hjt26_capture(&first_panic, text, kHoujiZapTrial);
-     if (__atomic_load_n(&first_panic.state, __ATOMIC_ACQUIRE) == 2) flush_panic_record();
-@@ -82,6 +103,14 @@
-             detail = debug_buf_base;
+ void houji26_finish_trial(unsigned reason) {
+     if (__atomic_exchange_n(&terminal_entered, 1U, __ATOMIC_ACQ_REL))
+         houji26_reset_recovery();
+@@ -83,6 +95,14 @@ void houji26_finish_trial(unsigned reason) {
              detail_length = last - first;
          }
-+    }
-+        if (__atomic_load_n(&first_init_exec_failure.state, __ATOMIC_ACQUIRE) == 2) {
+     }
++    if (__atomic_load_n(&first_init_exec_failure.state, __ATOMIC_ACQUIRE) == 2) {
 +        size_t remaining = sizeof(first_panic.record.text) - 1;
 +        if (detail_length < remaining) remaining = detail_length;
 +        snprintf(panic_screen_detail, sizeof(panic_screen_detail), "%.*s\n%s", (int)remaining,
 +            detail, first_init_exec_failure.record.text);
 +        detail = panic_screen_detail;
 +        detail_length = __builtin_strlen(panic_screen_detail);
-     }
++    }
      Hjt26Surface surface;
      /* Reuse the console's live mapping. Never map MMIO, allocate or use UFS
+      * from a panic, and never interpret a boot physical pointer as a VA. */
 diff --git a/kernel/ios26/patches/local.patch b/kernel/ios26/patches/local.patch
 index a460dea..2b420e6 100644
 --- a/kernel/ios26/patches/local.patch
