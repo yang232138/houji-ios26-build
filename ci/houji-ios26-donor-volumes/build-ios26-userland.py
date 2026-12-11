@@ -167,6 +167,11 @@ def main():
     if args.prebuilt_helpers is not None:
         commands, sdk, receipt_sha256 = copy_prebuilt_helpers(args.prebuilt_helpers, pin['revision'], out, inputs)
         helper_receipt['prebuilt_helper_receipt_sha256'] = receipt_sha256
+        jobs_source = REFERENCE_USERLAND + 'mkjobs.py'
+        expected_jobs_sha256 = inputs.get(jobs_source)
+        extract(jobs_source, out / 'source/mkjobs.py')
+        if inputs[jobs_source] != expected_jobs_sha256:
+            raise ValueError('Pinned launch job generator differs from the helper receipt')
     else:
         commands, sdk = compile_helpers(reference, pin['revision'], out, extract, inputs)
     if args.helpers_only:
