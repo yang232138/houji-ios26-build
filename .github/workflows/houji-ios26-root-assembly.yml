@@ -1,0 +1,75 @@
+name: Houji iOS 26 system volume assembly
+
+on:
+  push:
+    branches: [ci/houji-ios26-donor-volumes]
+    paths:
+      - .github/workflows/houji-ios26-root-assembly.yml
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  root-assembly:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Check out the assembly inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check out the pinned Houji source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lonzzi/UniXNU-houji
+          ref: 98bc0960f96076de8e8d16efcfb0c0603b166b85
+          path: houji-source
+          persist-credentials: false
+
+      - name: Check out the pinned userland reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: superboyyy/hakios-arm64e-dada
+          ref: f1ae906fcc43ba8f763663257724ba938fb820ab
+          sparse-checkout: userland/userland
+          path: houji-reference
+          persist-credentials: false
+
+      - name: Assemble and verify the system volume
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ci=ci/houji-ios26-donor-volumes
+          cp "$ci/build-ios26-root.py" "$ci/build-ios26-userland.py" houji-source/tools/
+          python3 "$ci/plan-root.py" --assemble
+
+      - name: Package the verified image for the local recipient
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$RUNNER_TEMP/houji-root-plan"
+          output="$RUNNER_TEMP/root-transfer"
+          keyring=$(mktemp -d "$RUNNER_TEMP/recipient.XXXXXXXX")
+          recipient=D0B59B46C13E228B697FAF020D7C8806367A3E93
+          mkdir "$output"
+          gpg --no-options --batch --homedir "$keyring" --import ci/houji-ios26-donor-volumes/recipient.asc
+          gpg --no-options --batch --homedir "$keyring" --list-keys "$recipient"
+          gzip -1 -c "$base/root-output/ios26-root.hfsx" \
+            | gpg --no-options --batch --homedir "$keyring" --trust-model always --compress-algo none \
+                --recipient "$recipient" --output - --encrypt \
+            | split -b 1536m -a 3 - "$output/ios26-root.hfsx.gz.gpg."
+          cp "$base/root-output/build-result.json" "$base/root-plan.json" "$output/"
+          cd "$output"
+          shasum -a 256 ios26-root.hfsx.gz.gpg.* > SHA256SUMS
+
+      - name: Upload the encrypted image and assembly receipts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: houji-ios26-encrypted-system-volume
+          path: ${{ runner.temp }}/root-transfer/
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
