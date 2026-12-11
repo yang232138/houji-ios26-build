@@ -25,7 +25,7 @@ fetch hakios superboyyy/hakios-arm64e-dada f1ae906fcc43ba8f763663257724ba938fb82
 git -C "$base/houji" apply --index "$GITHUB_WORKSPACE/ci/houji-public-ram/local.patch"
 git -C "$base/houji" apply --index "$GITHUB_WORKSPACE/ci/houji-public-ram/symbolsets.patch"
 if [[ "${GITHUB_REF_NAME:-}" == "ci/houji-init-panic-display" ]]; then
-    git -C "$base/houji" apply --index --whitespace=nowarn "$ci/init-panic-display.patch"
+    git -C "$base/houji" apply --index --whitespace=nowarn "$GITHUB_WORKSPACE/ci/houji-public-ram/init-panic-display.patch"
 fi
 python3 "$base/houji/tools/update-source-manifest.py"
 python3 "$base/houji/tools/check-source-tree.py"
