@@ -37,7 +37,7 @@ jobs:
           path: houji-reference
           persist-credentials: false
 
-      - name: Assemble and verify the system volume
+      - name: Assemble the system volume with the verified launch job generator
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
