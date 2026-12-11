@@ -23,7 +23,15 @@ index 05aa96a..08e475d 100644
      if (__atomic_load_n(&first_panic.state, __ATOMIC_ACQUIRE) == 2) flush_panic_record();
  }
  
-+void houji26_note_init_exec_failure(const char *path, const char *stage, int result) {
++void houji26_boot_exec(const char *path, int result, int stage) {
++    if (stage < 3) return;
++    __atomic_store_n(&first_init_exec_failure.state, 0U, __ATOMIC_RELEASE);
++    char text[192];
++    snprintf(text, sizeof(text), "INIT EXEC: stage=%d result=%d path=%.112s", stage, result,
++        path && path[0] ? path : "unknown");
++    hjt26_capture(&first_init_exec_failure, text, kHoujiZapTrial);
++}
+++void houji26_note_init_exec_failure(const char *path, const char *stage, int result) {
 +    int trace = 0;
 +    if (!PE_parse_boot_argn("systrace", &trace, sizeof(trace)) || !trace) return;
 +    char text[192];
@@ -39,7 +47,7 @@ index 05aa96a..08e475d 100644
              detail_length = last - first;
          }
      }
-+    if (reason == 2 && __atomic_load_n(&first_init_exec_failure.state, __ATOMIC_ACQUIRE) == 2) {
++    if (__atomic_load_n(&first_init_exec_failure.state, __ATOMIC_ACQUIRE) == 2) {
 +        size_t remaining = sizeof(first_panic.record.text) - 1;
 +        if (detail_length < remaining) remaining = detail_length;
 +        snprintf(panic_screen_detail, sizeof(panic_screen_detail), "%.*s\n%s", (int)remaining,
