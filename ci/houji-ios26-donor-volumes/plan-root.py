@@ -48,6 +48,7 @@ def collect_artifacts(directory):
 
 
 def collect_images(directory):
+    unpacker = donor['download_unpacker'](directory)
     archive_path = directory / '23G90.ipsw'
     run('curl', '--fail', '--retry', '4', '--silent', '--show-error', '--location', '--output', archive_path, donor['IPSW'])
     if archive_path.stat().st_size != donor['IPSW_SIZE'] or digest(archive_path, 'sha256') != IPSW_SHA256:
@@ -66,7 +67,6 @@ def collect_images(directory):
                 shutil.copyfileobj(stream, out, length=4 * 1024**2)
             images[key] = (image, component['Digest'].hex())
     archive_path.unlink()
-    unpacker = donor['download_unpacker'](directory)
     opened = directory / 'opened'
     opened.mkdir()
     outputs = {}
