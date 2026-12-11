@@ -1,0 +1,53 @@
+name: Houji iOS 26 system volume assembly plan
+
+on:
+  push:
+    branches: [ci/houji-ios26-donor-volumes]
+    paths:
+      - .github/workflows/houji-ios26-root-plan.yml
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  root-plan:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Check out the plan inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check out the pinned Houji source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lonzzi/UniXNU-houji
+          ref: 98bc0960f96076de8e8d16efcfb0c0603b166b85
+          path: houji-source
+          persist-credentials: false
+
+      - name: Check out the pinned userland reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: superboyyy/hakios-arm64e-dada
+          ref: f1ae906fcc43ba8f763663257724ba938fb820ab
+          sparse-checkout: userland/userland
+          path: houji-reference
+          persist-credentials: false
+
+      - name: Validate the mounted donors and run the root assembly plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ci=ci/houji-ios26-donor-volumes
+          cp "$ci/build-ios26-root.py" "$ci/build-ios26-userland.py" houji-source/tools/
+          python3 "$ci/plan-root.py"
+
+      - name: Upload the assembly plan receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: houji-ios26-root-plan
+          path: ${{ runner.temp }}/houji-root-plan/root-plan.json
+          if-no-files-found: error
