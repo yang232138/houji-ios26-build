@@ -53,17 +53,18 @@ index 05aa96a..08e475d 100644
 diff --git a/kernel/ios26/patches/local.patch b/kernel/ios26/patches/local.patch
 --- a/kernel/ios26/patches/local.patch
 +++ b/kernel/ios26/patches/local.patch
-@@ -2103,12 +2103,13 @@
+@@ -2103,12 +2103,14 @@
   
   #if HAS_MTE_EMULATION_SHIMS
   	/*
 -@@ -6250,6 +6293,9 @@
-+@@ -6250,6 +6293,10 @@
++@@ -6250,6 +6293,11 @@
   	 * as 0 and pretends the call succeeded.
   	 */
   	error = exec_activate_image(imgp);
  +#if HOUJI_IOS26
  +	if (houji_exec_pid1) houji26_boot_exec(houji_exec_path, error, 3);
+++		extern void houji26_note_init_exec_failure(const char *, const char *, int);
 ++		if (error != 0 && houji_exec_pid1) houji26_note_init_exec_failure(houji_exec_path, "exec_activate_image", error);
  +#endif
   	/* thread and task ref returned for vfexec case */
