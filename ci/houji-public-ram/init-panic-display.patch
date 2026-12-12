@@ -53,7 +53,14 @@ index 05aa96a..08e475d 100644
 diff --git a/kernel/ios26/patches/local.patch b/kernel/ios26/patches/local.patch
 --- a/kernel/ios26/patches/local.patch
 +++ b/kernel/ios26/patches/local.patch
-@@ -2109,6 +2109,7 @@
+@@ -2103,12 +2103,13 @@
+  
+  #if HAS_MTE_EMULATION_SHIMS
+  	/*
+-@@ -6250,6 +6293,9 @@
++@@ -6250,6 +6293,10 @@
+  	 * as 0 and pretends the call succeeded.
+  	 */
   	error = exec_activate_image(imgp);
  +#if HOUJI_IOS26
  +	if (houji_exec_pid1) houji26_boot_exec(houji_exec_path, error, 3);
