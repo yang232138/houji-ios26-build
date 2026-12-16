@@ -16,7 +16,8 @@ if (magic, cpu, subtype & 0xFFFFFF, filetype) != (0xFEEDFACF, 0x100000C, 2, 2):
 for marker in (
     b"Darwin Kernel Version 25.6.0:",
     b"read-only cache: translated UFS DMA active",
-    b"md2 bound to qualified read-only HFSX extent",
+    b"md2 bound to independent read-only HFSX RAM carrier",
+    b"native stock GPT verified 408fe905/545b95f2",
     b"HOUJI UFS CACHE: RAM root restricted to HFS",
     b"UEFI handoff matched SID",
     b"SMMU %s code=%u phase=%u fsr=%x slot=%u bank=%u",
@@ -28,10 +29,12 @@ files = [ufs / name for name in (
     "HoujiUfsRead.cpp", "RootCommands.h", "HoujiUfsHandoff.h", "ArmSmmu4KProgram.c",
 )]
 files += [sources / "kernel-source.patch", sources / "cache-vfs-policy.patch"]
+files += [ufs / "HoujiStockGpt.h", ufs / "HoujiCacheRam.h"]
 receipt = {
     "profile": "houji-23g90-ufs-cache-readonly",
     "uefi_handoff": True,
     "smmu_bounded_aperture": True,
+    "independent_ram_cache": True,
     "evidence_class": "host",
     "kernel_sha256": hashlib.sha256(data).hexdigest(),
     "source_sha256": {path.name: hashlib.sha256(path.read_text().encode()).hexdigest()

@@ -1,7 +1,7 @@
 diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
 --- a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
 +++ b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
-@@ -36,9 +36,12 @@
+@@ -36,9 +36,13 @@
  #include "GccUfs.h"
  #include "RootDiagnostics.h"
  #include "TransferPoll.h"
@@ -9,13 +9,14 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
  #include "HoujiCpuFrequency.h"
  #include "HoujiBatterySurvey.inc"
 +#include <pexpert/device_tree.h>
++#include <machine/machine_routines.h>
 +#include "ArmSmmu4KAudit.h"
 +#include "ArmSmmu4KStreams.h"
 +#include "HoujiUfsHandoff.h"
  
  static UfsRootDiagnostics gRootDiagnostic;
  static bool gRootDiagnosticEnabled;
-@@ -82,53 +85,6 @@
+@@ -82,53 +86,6 @@
    return keep ? static_cast<uintptr_t> (keep->getVirtualAddress ()) : 0;
  }
  
@@ -69,7 +70,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
  static bool houjiNativeGpuFsAllowed(void);
  namespace {
  #include "RootTransportLayout.h"
-@@ -146,7 +102,7 @@
+@@ -146,7 +103,7 @@
  };
  UfsHost gHost = { OSSharedPtr<IOMemoryMap> (), OSSharedPtr<IOMemoryMap> (), 0, nullptr, nullptr, 0, nullptr, false };
  static bool gLogEnabled, gRootEnabled, gRootArmed, gReturnRecovery;
@@ -78,7 +79,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
  
  static IOReturn recordTransport (IOReturn result, uint32_t ocs)
  {
-@@ -205,6 +161,10 @@
+@@ -205,6 +162,10 @@
  }
  
  #include "RootQueue.h"
@@ -89,7 +90,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
  
  #define HOUJI_GPU_FILESYSTEM_GATE 1
  #include "RootCommands.h"
-@@ -214,8 +174,96 @@
+@@ -214,13 +175,102 @@
  // `why` receives a short reason on failure.
  static bool hostBringUp (const char **why)
  {
@@ -188,10 +189,18 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
    return false;
  }
  }
-@@ -240,6 +288,16 @@
+ 
+ #include "HoujiGptCheck.h"
++#include "HoujiStockGpt.h"
+ #include "HoujiRootWindow.h"
+ #include "HoujiFirmwareUfs.inc"
+ #include "HoujiFirmwareProbe.inc"
+@@ -240,10 +290,20 @@
    gLogEnabled = false;
    gRootEnabled = false;
    gReturnRecovery = false;
+-}
+-static void ensureNative(void) {
 +  int cache = 0, native = 0, logging = 0, cpus = 0;
 +  PE_parse_boot_argn("houji_ufs_cache_readonly", &cache, sizeof(cache));
 +  PE_parse_boot_argn("houji_native_root", &native, sizeof(native));
@@ -202,13 +211,29 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
 +    return;
 +  }
 +  gCacheReadOnly = cache == 1;
- }
- static void ensureNative(void) {
++}
++static bool ensureNative(void) {
    initializeNativeFlags();
-@@ -257,23 +315,6 @@
-   if(why)rootDiagnosticFailure(why);
+-  if(gGptVerified)return;
++  if(gGptVerified)return true;
+   const char *why="unknown";
+   if(!hostBringUp(&why))rootDiagnosticFailure(why);
+   IOLog("HOUJI MEMORY: XNU physical base=%llx bytes=%llu; UFS DMA=%llx bytes=%u\n",
+@@ -253,32 +313,19 @@
+   if(hostRead4k(0,1,1,header)!=kIOReturnSuccess)rootDiagnosticFailure("primary GPT read");
+   nativeStage("read all 64 GPT entries");
+   if(hostRead4k(0,2,2,entries)!=kIOReturnSuccess)rootDiagnosticFailure("GPT entry array read");
+-  why=houjiGptError(header,sizeof(header),entries,sizeof(entries));
+-  if(why)rootDiagnosticFailure(why);
++  why=houjiStockGptError(header,entries);
++  if (why) {
++    nativeStage(why);
++    IOLog("HOUJI NATIVE UFS: GPT backup=%llu entries=%u header CRC=%08x array CRC=%08x\n",
++          houjiLe64(header+32), houjiLe32(header+80), houjiLe32(header+16), houjiLe32(header+88));
++    return false;
++  }
    gGptVerified=true;
-   nativeStage("native GPT verified 631fc7ea/9f1bb496");
+-  nativeStage("native GPT verified 631fc7ea/9f1bb496");
 -}
 -static IOReturn writeNativeBlocks(uint32_t lba,unsigned blocks,const uint8_t *data) {
 -  if(!gHost.ready || gHost.poisoned || !data || !blocks || blocks>32)return kIOReturnNotReady;
@@ -226,10 +251,17 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
 -  uint8_t cdb[10]={0x35,0,0,0,0,0,0,0,0,0};uint32_t scsi=0;
 -  IOReturn r=hostScsiDir(0,cdb,10,0,0,1000000,&scsi);
 -  IOLockUnlock(gHost.lock);return r;
++  nativeStage("native stock GPT verified 408fe905/545b95f2");
++  return true;
  }
  extern "C" void houji_ufs_checkpoint(__unused const char *stage, __unused unsigned stopId) {}
  
-@@ -318,23 +359,22 @@
+-static IOLock *gRootWindowLock;
+-static uint8_t *gRootBounce;
+ static void reportCpuFrequencyReadOnly(void) {
+   // Captured houji FDT: CPU0 -> EPSS domain 0, 0x17d91000 + 0x1000.
+   // Register facts cross-checked with MiCode shennong-u-oss cpufreq driver:
+@@ -318,24 +365,8 @@
      IOLog("HOUJI CPU FREQ: RO counter sample unavailable before=%x after=%x ticks=%llu LUT=%08x\n",
            before,after,finish-start,lut);
  }
@@ -237,53 +269,33 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
 -  if((write!=0 && write!=1) || (!data && bytes) || offset>kHoujiRootBytes || bytes>kHoujiRootBytes-offset ||
 -     ((offset|bytes)&511))return EINVAL;
 -  if(!gRootArmed || !gRootWindowLock || !gRootBounce)return ENXIO;
-+
-+static int nativeCacheTransfer(void *,uint64_t offset,void *data,size_t bytes,int write) {
-+  if (write) return EROFS;
-+  if (!gRootArmed || !gRootWindowLock || !gRootBounce) return ENXIO;
-   struct Operations {
+-  struct Operations {
 -    bool read(uint32_t lba,unsigned blocks,uint8_t *p){return hostRead4k(0,lba,blocks,p)==kIOReturnSuccess;}
 -    bool write(uint32_t lba,unsigned blocks,const uint8_t *p){return writeNativeBlocks(lba,blocks,p)==kIOReturnSuccess;}
-+    bool read(uint32_t lba,unsigned blocks,uint8_t *p) { return hostRead4k(0,lba,blocks,p)==kIOReturnSuccess; }
-+    bool write(uint32_t,unsigned,const uint8_t *) { return false; }
-   } ops;
-   IOLockLock(gRootWindowLock);
+-  } ops;
+-  IOLockLock(gRootWindowLock);
 -  int result=houjiRootTransfer(ops,offset,data,bytes,write!=0,gRootBounce);
-+  const int result=houjiRootTransfer(ops,offset,data,bytes,false,gRootBounce);
-   IOLockUnlock(gRootWindowLock);
+-  IOLockUnlock(gRootWindowLock);
 -  return result==0?0:result==1?EINVAL:EIO;
 -}
 -static int nativeRootSynchronize(void *) {
 -  if(!gRootArmed || !gRootWindowLock)return ENXIO;
 -  IOLockLock(gRootWindowLock);IOReturn r=flushNative();IOLockUnlock(gRootWindowLock);
 -  return r==kIOReturnSuccess?0:EIO;
-+  return result==0 ? 0 : result==1 ? EINVAL : EIO;
-+}
+-}
 +
-+static int nativeCacheSynchronize(void *) {
-+  return 0;
- }
++#include "HoujiCacheRam.h"
  #include "HoujiTouchProbe.inc"
  #include "HoujiTouchDriver.inc"
-@@ -351,98 +391,30 @@
+ #include "HoujiGpuProbe.inc"
+@@ -351,98 +382,18 @@
  #include "HoujiGpuStockFirmwareProbe.inc"
  #include "HoujiGpuFullHostProbe.inc"
  extern "C" void houji_ufs_root_attach(void) {
 -  initializeNativeFlags();if(!gRootEnabled)return;
 -  static bool attached;if(attached)return;
 -  ensureNative();nativeStage("native root HFSX identity read");
-+  initializeNativeFlags();
-+  static bool attempted;
-+  if (!gCacheReadOnly || attempted) return;
-+  attempted = true;
-+  const char *why = "unknown UFS preflight failure";
-+  if (!hostBringUp(&why)) {
-+    nativeStage(why);
-+    if (gHost.poisoned) rootDiagnosticFailure(why);
-+    return;
-+  }
-+  ensureNative();
-   static uint8_t page[4096];
+-  static uint8_t page[4096];
 -  if(hostRead4k(0,kHoujiRootFirst,1,page)!=kIOReturnSuccess || !houjiHfsRootHeader(page,sizeof(page)))
 -    rootDiagnosticFailure("root HFSX geometry/volume ID does not match installed image");
 -  gRootWindowLock=IOLockAlloc();gRootBounce=static_cast<uint8_t *>(IOMalloc(131072));
@@ -301,18 +313,18 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
 -  if (!houji_smp_preflight()) {
 -#if HOUJI_IOS26
 -    houji_smp_report();
-+  if (hostRead4k(0,kHoujiRootFirst,1,page)!=kIOReturnSuccess || !houjiHfsRootHeader(page,sizeof(page))) {
-+    nativeStage("read-only cache HFSX identity unavailable, retaining RAM root");
++  initializeNativeFlags();
++  static bool attempted;
++  if (!gCacheReadOnly || attempted) return;
++  attempted = true;
++  const char *why = "unknown UFS preflight failure";
++  if (!hostBringUp(&why)) {
++    nativeStage(why);
++    if (gHost.poisoned) rootDiagnosticFailure(why);
 +    return;
 +  }
-+  gRootWindowLock=IOLockAlloc();
-+  gRootBounce=static_cast<uint8_t *>(IOMalloc(131072));
-+  if (!gRootWindowLock || !gRootBounce) rootDiagnosticFailure("cache buffer allocation");
-+  static const struct mdev_ops ops={nativeCacheTransfer,nativeCacheSynchronize};
-+  if (mdevadd_ops(2,kHoujiRootBytes,&ops,nullptr)==(dev_t)-1)
-+    rootDiagnosticFailure("read-only cache md2 registration");
-+  gRootArmed=true;
-+  IOLog("HOUJI UFS CACHE: md2 bound to qualified read-only HFSX extent\n");
++  if (ensureNative() && !publishIndependentCache())
++    nativeStage("independent RAM cache extent missing or invalid");
 +}
 +
  #endif
@@ -414,7 +426,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/RootCommands.h b/iokit/Kernel/houji-ufs
 -  return kIOReturnNotPermitted;
 +
 +  if (!gCacheReadOnly || !gHost.virt ||
-+      !houjiUfsCacheReadAllowed(gHost.virt+kUcdOffset,32,direction,dataBytes))
++      !houjiUfsReadCommandAllowed(gHost.virt+kUcdOffset,32,direction,dataBytes))
 +    return kIOReturnNotPermitted;
 +  if (!timeoutUs || dataBytes > kDataMax || (dataBytes & 3) ||
 +      (dataBytes ? direction != 2 : direction != 0)) return kIOReturnBadArgument;
@@ -845,6 +857,104 @@ new file mode 100644
 +    return HoujiUfsNoBank;
 +}
 +#endif
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiStockGpt.h b/iokit/Kernel/houji-ufs-root/HoujiStockGpt.h
+new file mode 100644
+--- /dev/null
++++ b/iokit/Kernel/houji-ufs-root/HoujiStockGpt.h
+@@ -0,0 +1,43 @@
++/* SPDX-License-Identifier: BSD-2-Clause-Patent */
++/* Called only for fixed LUN 0 GPT blocks; the Android layout authorizes
++ * no partition data reads and cannot supply a cache volume. */
++static const char *houjiStockGptError(const uint8_t *header, const uint8_t *entries)
++{
++    static const uint8_t disk[16] = {
++        0x4d,0x48,0xd1,0xe7,0x8a,0xc5,0x30,0xaa,0x98,0xc1,0xb1,0x10,0xb4,0xbc,0x5e,0xc4
++    };
++    if (memcmp(header, "EFI PART", 8) || memcmp(header + 56, disk, sizeof(disk)))
++        return "stock GPT signature or disk identity differs";
++    const uint64_t first = houjiLe64(header + 40);
++    const uint64_t last = houjiLe64(header + 48);
++    if (houjiLe32(header + 8) != 0x10000 || houjiLe32(header + 12) != 92 ||
++        houjiLe32(header + 20) || houjiLe64(header + 24) != 1 ||
++        houjiLe64(header + 32) != 61951999 || first != 6 || last != 61951994 ||
++        houjiLe64(header + 72) != 2 || houjiLe32(header + 80) != 64 ||
++        houjiLe32(header + 84) != 128) return "stock GPT geometry differs";
++    if (houjiLe32(header + 16) != 0x408fe905 || houjiCrc32(header, 92, true) != 0x408fe905)
++        return "stock GPT header CRC differs";
++    if (houjiLe32(header + 88) != 0x545b95f2 || houjiCrc32(entries, 8192) != 0x545b95f2)
++        return "stock GPT entry CRC differs";
++
++    static const uint8_t empty[16] = {};
++    for (unsigned slot = 0; slot < 64; ++slot) {
++        const uint8_t *entry = entries + slot * 128;
++        if (!memcmp(entry, empty, sizeof(empty))) continue;
++        const uint64_t start = houjiLe64(entry + 32);
++        const uint64_t end = houjiLe64(entry + 40);
++        if (start < first || end < start || end > last) return "GPT partition outside usable space";
++        for (unsigned old = 0; old < slot; ++old) {
++            const uint8_t *prior = entries + old * 128;
++            if (memcmp(prior, empty, sizeof(empty)) &&
++                start <= houjiLe64(prior + 40) && houjiLe64(prior + 32) <= end)
++                return "GPT partitions overlap";
++        }
++    }
++    const uint8_t *userdata = entries + 32 * 128;
++    static const uint8_t name[] = {'u',0,'s',0,'e',0,'r',0,'d',0,'a',0,'t',0,'a',0,0,0};
++    if (memcmp(userdata + 56, name, sizeof(name)) ||
++        houjiLe64(userdata + 32) != 2260480 || houjiLe64(userdata + 40) != 61427706)
++        return "stock userdata bounds differ";
++    return nullptr;
++}
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiCacheRam.h b/iokit/Kernel/houji-ufs-root/HoujiCacheRam.h
+new file mode 100644
+--- /dev/null
++++ b/iokit/Kernel/houji-ufs-root/HoujiCacheRam.h
+@@ -0,0 +1,45 @@
++/* SPDX-License-Identifier: BSD-2-Clause-Patent */
++static constexpr uint64_t kRamCacheBytes = 8u * 1024u * 1024u;
++
++static bool cacheReadExtent(DTEntry memory, const char *name, uint64_t (&extent)[2])
++{
++    const void *data;
++    unsigned size;
++    if (SecureDTGetProperty(memory, name, &data, &size) != kSuccess || size != sizeof(extent))
++        return false;
++    memcpy(extent, data, sizeof(extent));
++    return !(extent[0] & 16383) && !(extent[1] & 16383) &&
++           houjiCacheDmaOwned(gPhysBase, gPhysSize, extent[0], extent[1]) && extent[1];
++}
++
++static int nativeCacheTransfer(void *backing, uint64_t offset, void *data, size_t bytes, int write)
++{
++    if (write) return EROFS;
++    if (offset > kRamCacheBytes || bytes > kRamCacheBytes - offset) return EINVAL;
++    if (bytes) memcpy(data, static_cast<const uint8_t *>(backing) + offset, bytes);
++    return 0;
++}
++
++static int nativeCacheSynchronize(void *)
++{
++    return EROFS;
++}
++
++static bool publishIndependentCache()
++{
++    DTEntry memory;
++    uint64_t system[2], data[2], cache[2];
++    if (SecureDTLookupEntry(nullptr, "/chosen/memory-map", &memory) != kSuccess ||
++        !cacheReadExtent(memory, "RAMDisk", system) || !cacheReadExtent(memory, "RAMDisk1", data) ||
++        !cacheReadExtent(memory, "RAMCache", cache) || cache[1] != kRamCacheBytes ||
++        data[0] - system[0] != system[1] || cache[0] - data[0] != data[1] ||
++        data[0] <= system[0] || cache[0] <= data[0]) return false;
++    auto *backing = reinterpret_cast<uint8_t *>(ml_static_ptovirt(cache[0]));
++    const uint8_t *header = backing + 1024;
++    if (memcmp(header, "HX\0\x05", 4) ||
++        memcmp(header + 40, "\0\0\x10\0\0\0\x08\0", 8)) return false;
++    static const struct mdev_ops ops = {nativeCacheTransfer, nativeCacheSynchronize};
++    if (mdevadd_ops(2, kRamCacheBytes, &ops, backing) == (dev_t)-1) return false;
++    nativeStage("md2 bound to independent read-only HFSX RAM carrier");
++    return true;
++}
 diff --git a/iokit/Kernel/houji-ufs-root/ArmSmmu4KProgram.c b/iokit/Kernel/houji-ufs-root/ArmSmmu4KProgram.c
 --- a/iokit/Kernel/houji-ufs-root/ArmSmmu4KProgram.c
 +++ b/iokit/Kernel/houji-ufs-root/ArmSmmu4KProgram.c
