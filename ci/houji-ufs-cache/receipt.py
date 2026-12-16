@@ -19,17 +19,19 @@ for marker in (
     b"md2 bound to qualified read-only HFSX extent",
     b"HOUJI UFS CACHE: RAM root restricted to HFS",
     b"UEFI handoff matched SID",
+    b"SMMU %s code=%u phase=%u fsr=%x slot=%u bank=%u",
 ):
     if marker not in data:
         raise SystemExit(f"Linked kernel missing marker {marker!r}")
 files = [ufs / name for name in (
     "HoujiCacheReadPolicy.h", "HoujiCacheDmaMap.h", "HoujiCacheDmaLive.inc",
-    "HoujiUfsRead.cpp", "RootCommands.h", "HoujiUfsHandoff.h",
+    "HoujiUfsRead.cpp", "RootCommands.h", "HoujiUfsHandoff.h", "ArmSmmu4KProgram.c",
 )]
 files += [sources / "kernel-source.patch", sources / "cache-vfs-policy.patch"]
 receipt = {
     "profile": "houji-23g90-ufs-cache-readonly",
     "uefi_handoff": True,
+    "smmu_bounded_aperture": True,
     "evidence_class": "host",
     "kernel_sha256": hashlib.sha256(data).hexdigest(),
     "source_sha256": {path.name: hashlib.sha256(path.read_text().encode()).hexdigest()

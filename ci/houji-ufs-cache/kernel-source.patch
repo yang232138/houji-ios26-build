@@ -549,10 +549,11 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiCacheDmaLive.inc b/iokit/Kernel/ho
 new file mode 100644
 --- /dev/null
 +++ b/iokit/Kernel/houji-ufs-root/HoujiCacheDmaLive.inc
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,189 @@
 +// Included after the UFS queue helpers, inside its transport namespace.
 +static constexpr size_t kCacheSmmuBytes = HOUJI_UFS_SMMU_BYTES;
 +static constexpr size_t kCacheTablePages = 8;
++static char gCacheFailure[100];
 +
 +static struct {
 +  IOBufferMemoryDescriptor *storage;
@@ -703,12 +704,35 @@ new file mode 100644
 +  }
 +  cacheCivac(gCacheDma.table, gCacheDma.image.table_pages * 4096);
 +  ArmSmmu4KProgramResult program = {};
-+  if (ArmSmmu4KProgramDisabledContext(&gCacheDma.io, bank, &gCacheDma.context, 10000, &program) != ArmSmmu4KSuccess ||
-+      ArmSmmu4KObserveAuditedContext(&gCacheDma.io, bank, &gCacheDma.context, &audit, &auditResult) != ArmSmmu4KSuccess ||
-+      ArmSmmu4KAttachStreams(&gCacheDma.io, &gCacheDma.stream, &route, 1, bank, &gCacheDma.context, &scan) != ArmSmmu4KSuccess ||
-+      !cacheDmaObserved()) {
++  const char *step = "program";
++  unsigned phase = 0;
++  unsigned fault = 0;
++  ArmSmmu4KStatus code = ArmSmmu4KProgramDisabledContext(&gCacheDma.io, bank, &gCacheDma.context, 10000, &program);
++  phase = program.phase;
++  fault = program.fault_status;
++  if (code == ArmSmmu4KSuccess) {
++    step = "audit";
++    code = ArmSmmu4KObserveAuditedContext(&gCacheDma.io, bank, &gCacheDma.context, &audit, &auditResult);
++    phase = auditResult.phase;
++    fault = auditResult.before.fault_status | auditResult.after.fault_status;
++  }
++  if (code == ArmSmmu4KSuccess) {
++    step = "attach";
++    code = ArmSmmu4KAttachStreams(&gCacheDma.io, &gCacheDma.stream, &route, 1, bank, &gCacheDma.context, &scan);
++    phase = scan.phase;
++    fault = scan.global_fault | scan.context.fault_status;
++  }
++  if (code == ArmSmmu4KSuccess) {
++    step = "observe";
++    code = ArmSmmu4KObserveStreams(&gCacheDma.io, &gCacheDma.stream, &gCacheDma.context, &scan);
++    phase = scan.phase;
++    fault = scan.global_fault | scan.context.fault_status;
++  }
++  if (code != ArmSmmu4KSuccess) {
 +    gHost.poisoned = true;
-+    *why = "SMMU activation or readback refused; resources retained";
++    snprintf(gCacheFailure, sizeof(gCacheFailure), "SMMU %s code=%u phase=%u fsr=%x slot=%u bank=%u",
++             step, static_cast<unsigned>(code), phase, fault, route.slot, bank);
++    *why = gCacheFailure;
 +    return false;
 +  }
 +  gHost.cb = gHost.smmu + context;
@@ -821,6 +845,22 @@ new file mode 100644
 +    return HoujiUfsNoBank;
 +}
 +#endif
+diff --git a/iokit/Kernel/houji-ufs-root/ArmSmmu4KProgram.c b/iokit/Kernel/houji-ufs-root/ArmSmmu4KProgram.c
+--- a/iokit/Kernel/houji-ufs-root/ArmSmmu4KProgram.c
++++ b/iokit/Kernel/houji-ufs-root/ArmSmmu4KProgram.c
+@@ -75,8 +75,10 @@
+     size_t pages=(size_t)1<<(((r->id1>>28)&7)+1);
+     size_t stride=(size_t)1<<shift;
+     unsigned banks=r->id1&255,s2=(r->id1>>16)&255;
+-    if(!banks || banks>pages || s2>banks || bank<s2 || bank>=banks ||
+-        io->register_bytes<2*pages*stride)return ArmSmmu4KUnsupported;
++    if(!banks || banks>pages || s2>banks || bank<s2 || bank>=banks)
++        return ArmSmmu4KUnsupported;
++    /* The device mapping need only cover GR1 and the implemented selected
++     * bank. The per-register callbacks also enforce the mapped extent. */
+     *gr1=stride;r->context_offset=(pages+bank)*stride;
+     if(r->context_offset>io->register_bytes || io->register_bytes-r->context_offset<0x7f8 ||
+         *gr1+0x804+bank*4>io->register_bytes)return ArmSmmu4KBadRange;
 diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
 --- a/bsd/vfs/vfs_subr.c
 +++ b/bsd/vfs/vfs_subr.c
