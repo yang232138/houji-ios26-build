@@ -41,6 +41,7 @@ receipt = {
     "smmu_bounded_aperture": True,
     "independent_ram_cache": True,
     "usb_preflight": usb_preflight,
+    "usb_preflight_replay": usb_preflight and b"HOUJI USB SNAPSHOT: saved at XNU bring-up" in data,
     "evidence_class": "host",
     "kernel_sha256": hashlib.sha256(data).hexdigest(),
     "source_sha256": {path.name: hashlib.sha256(path.read_text().encode()).hexdigest()
