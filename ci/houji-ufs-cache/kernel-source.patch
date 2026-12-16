@@ -1,19 +1,21 @@
 diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
 --- a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
 +++ b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
-@@ -36,9 +36,10 @@
+@@ -36,9 +36,12 @@
  #include "GccUfs.h"
  #include "RootDiagnostics.h"
  #include "TransferPoll.h"
 -#include "GiuliaSmmuTakeover.h"
  #include "HoujiCpuFrequency.h"
  #include "HoujiBatterySurvey.inc"
++#include <pexpert/device_tree.h>
 +#include "ArmSmmu4KAudit.h"
 +#include "ArmSmmu4KStreams.h"
++#include "HoujiUfsHandoff.h"
  
  static UfsRootDiagnostics gRootDiagnostic;
  static bool gRootDiagnosticEnabled;
-@@ -82,53 +83,6 @@
+@@ -82,53 +85,6 @@
    return keep ? static_cast<uintptr_t> (keep->getVirtualAddress ()) : 0;
  }
  
@@ -67,7 +69,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
  static bool houjiNativeGpuFsAllowed(void);
  namespace {
  #include "RootTransportLayout.h"
-@@ -146,7 +100,7 @@
+@@ -146,7 +102,7 @@
  };
  UfsHost gHost = { OSSharedPtr<IOMemoryMap> (), OSSharedPtr<IOMemoryMap> (), 0, nullptr, nullptr, 0, nullptr, false };
  static bool gLogEnabled, gRootEnabled, gRootArmed, gReturnRecovery;
@@ -76,7 +78,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
  
  static IOReturn recordTransport (IOReturn result, uint32_t ocs)
  {
-@@ -205,6 +159,10 @@
+@@ -205,6 +161,10 @@
  }
  
  #include "RootQueue.h"
@@ -87,7 +89,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
  
  #define HOUJI_GPU_FILESYSTEM_GATE 1
  #include "RootCommands.h"
-@@ -214,8 +172,96 @@
+@@ -214,8 +174,96 @@
  // `why` receives a short reason on failure.
  static bool hostBringUp (const char **why)
  {
@@ -186,7 +188,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
    return false;
  }
  }
-@@ -240,6 +286,16 @@
+@@ -240,6 +288,16 @@
    gLogEnabled = false;
    gRootEnabled = false;
    gReturnRecovery = false;
@@ -203,7 +205,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
  }
  static void ensureNative(void) {
    initializeNativeFlags();
-@@ -257,23 +313,6 @@
+@@ -257,23 +315,6 @@
    if(why)rootDiagnosticFailure(why);
    gGptVerified=true;
    nativeStage("native GPT verified 631fc7ea/9f1bb496");
@@ -227,7 +229,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
  }
  extern "C" void houji_ufs_checkpoint(__unused const char *stage, __unused unsigned stopId) {}
  
-@@ -318,23 +357,22 @@
+@@ -318,23 +359,22 @@
      IOLog("HOUJI CPU FREQ: RO counter sample unavailable before=%x after=%x ticks=%llu LUT=%08x\n",
            before,after,finish-start,lut);
  }
@@ -263,7 +265,7 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-u
  }
  #include "HoujiTouchProbe.inc"
  #include "HoujiTouchDriver.inc"
-@@ -351,98 +389,30 @@
+@@ -351,98 +391,30 @@
  #include "HoujiGpuStockFirmwareProbe.inc"
  #include "HoujiGpuFullHostProbe.inc"
  extern "C" void houji_ufs_root_attach(void) {
@@ -547,10 +549,9 @@ diff --git a/iokit/Kernel/houji-ufs-root/HoujiCacheDmaLive.inc b/iokit/Kernel/ho
 new file mode 100644
 --- /dev/null
 +++ b/iokit/Kernel/houji-ufs-root/HoujiCacheDmaLive.inc
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,165 @@
 +// Included after the UFS queue helpers, inside its transport namespace.
-+static constexpr size_t kCacheSmmuBytes = 0xd0000;
-+static constexpr uint16_t kCacheUfsSid = 0x60;
++static constexpr size_t kCacheSmmuBytes = HOUJI_UFS_SMMU_BYTES;
 +static constexpr size_t kCacheTablePages = 8;
 +
 +static struct {
@@ -604,56 +605,17 @@ new file mode 100644
 +  return 0;
 +}
 +
-+static bool cacheSelectFaultedRoute(ArmSmmu4KStream &route, unsigned &bank, uintptr_t &context)
++static uint32_t cacheReadRegister(void *base, unsigned offset)
 +{
-+  const uint32_t id0 = read32(gHost.smmu, 0x20);
-+  const uint32_t id1 = read32(gHost.smmu, 0x24);
-+  const bool exids = (id0 & (1u << 8)) != 0;
-+  const unsigned slots = id0 & 255;
-+  const unsigned banks = id1 & 255;
-+  const unsigned stage2 = (id1 >> 16) & 255;
-+  const unsigned pages = 1u << (((id1 >> 28) & 7) + 1);
-+  if ((id1 & (1u << 31)) || !slots || slots > 128 || banks > 128 || stage2 >= banks ||
-+      uint64_t(pages + banks) * 4096 > kCacheSmmuBytes)
-+    return false;
++  return read32(reinterpret_cast<uintptr_t>(base), offset);
++}
 +
-+  unsigned free_slot = slots;
-+  unsigned exact_slot = slots;
-+  for (unsigned slot = 0; slot < slots; ++slot) {
-+    const uint32_t smr = read32(gHost.smmu, 0x800 + 4 * slot);
-+    const uint32_t s2cr = read32(gHost.smmu, 0xc00 + 4 * slot);
-+    const bool valid = exids ? (s2cr & (1u << 10)) : (smr & (1u << 31));
-+    if (!valid && s2cr == 0x20000 && free_slot == slots)
-+      free_slot = slot;
-+    if (valid && (smr & 0xffff) == kCacheUfsSid) {
-+      if (exact_slot != slots || smr != (kCacheUfsSid | (exids ? 0u : 1u << 31)) ||
-+          s2cr != (0x20000u | (exids ? 1u << 10 : 0u)))
-+        return false;
-+      exact_slot = slot;
-+    }
-+  }
-+  const unsigned selected = exact_slot == slots ? free_slot : exact_slot;
-+  if (selected == slots) return false;
-+  route = {selected, kCacheUfsSid};
-+
-+  // An empty bank with no conflicting stream must also pass the library's
-+  // complete read-only scan. An active firmware route is never reassigned.
-+  for (bank = banks; bank > stage2;) {
-+    --bank;
-+    const auto candidate = uintptr_t(pages + bank) * 4096;
-+    auto regs = reinterpret_cast<void *>(gHost.smmu);
-+    uint64_t ttbr0, ttbr1;
-+    if (cacheSmmuRead(regs, candidate + 0x20, &ttbr0) ||
-+        cacheSmmuRead(regs, candidate + 0x28, &ttbr1) || ttbr0 || ttbr1 ||
-+        read32(gHost.smmu, candidate) || read32(gHost.smmu, candidate + 0x58))
-+      continue;
-+    ArmSmmu4KStreamResult scan = {};
-+    if (ArmSmmu4KCheckFaultedStreams(&gCacheDma.io, &route, 1, bank, &scan) == ArmSmmu4KSuccess) {
-+      context = candidate;
-+      return true;
-+    }
-+  }
-+  return false;
++static bool cacheMatchesHandoff(const HoujiUfsHandoff &handoff)
++{
++  HoujiUfsHandoff live = {};
++  live.result = houjiUfsSnapshot(cacheReadRegister, reinterpret_cast<void *>(gHost.smmu),
++                                cacheReadRegister, reinterpret_cast<void *>(gHost.hc), &live);
++  return live.result == HoujiUfsReleased && memcmp(&live, &handoff, sizeof(live)) == 0;
 +}
 +
 +static bool cacheDmaObserved()
@@ -665,18 +627,36 @@ new file mode 100644
 +
 +static bool cacheStartTranslatedDma(const char **why)
 +{
-+  gHost.smmu = mapPhys(0x15000000ULL, kCacheSmmuBytes, gHost.smmuMap);
++  DTEntry chosen;
++  const void *property;
++  unsigned bytes;
++  HoujiUfsHandoff handoff = {};
++  if (SecureDTLookupEntry(nullptr, "/chosen", &chosen) != kSuccess ||
++      SecureDTGetProperty(chosen, HOUJI_UFS_HANDOFF_PROPERTY, &property, &bytes) != kSuccess ||
++      bytes != sizeof(handoff)) {
++    *why = "UEFI UFS handoff property missing";
++    return false;
++  }
++  memcpy(&handoff, property, sizeof(handoff));
++  if (handoff.version != HOUJI_UFS_HANDOFF_VERSION || handoff.result != HoujiUfsReleased) {
++    IOLog("HOUJI NATIVE UFS: UEFI handoff version=%x result=%u\n", handoff.version, handoff.result);
++    *why = "UEFI did not release a qualified UFS context";
++    return false;
++  }
++  gHost.smmu = mapPhys(HOUJI_UFS_SMMU_BASE, kCacheSmmuBytes, gHost.smmuMap);
 +  if (!gHost.smmu) { *why = "SMMU map unavailable"; return false; }
 +  gCacheDma.io = {reinterpret_cast<void *>(gHost.smmu), kCacheSmmuBytes,
 +                  cacheSmmuRead<uint32_t>, cacheSmmuRead<uint64_t>,
 +                  cacheSmmuWrite<uint32_t>, cacheSmmuWrite<uint64_t>, cacheSmmuBarrier};
-+  ArmSmmu4KStream route = {};
-+  unsigned bank = 0;
-+  uintptr_t context = 0;
-+  if (!cacheSelectFaultedRoute(route, bank, context)) {
-+    *why = "no faulted UFS stream and disabled unused context";
++  if (!cacheMatchesHandoff(handoff)) {
++    *why = "UEFI UFS handoff changed before XNU takeover";
 +    return false;
 +  }
++  const ArmSmmu4KStream route = {handoff.slot, HOUJI_UFS_SID};
++  const unsigned bank = handoff.bank;
++  const uintptr_t context = handoff.context;
++  IOLog("HOUJI NATIVE UFS: UEFI handoff matched SID=%x slot=%u bank=%u\n",
++        HOUJI_UFS_SID, route.slot, bank);
 +
 +  gCacheDma.storage = IOBufferMemoryDescriptor::inTaskWithOptions(kernel_task,
 +      kIODirectionInOut | kIOMemoryPhysicallyContiguous | kIOMemoryMapperNone,
@@ -716,6 +696,7 @@ new file mode 100644
 +  ArmSmmu4KStreamResult scan = {};
 +  if (read32(gHost.hc, 0x58) || read32(gHost.hc, 0x78) ||
 +      (read32(gHost.hc, 0x60) & 1) || (read32(gHost.hc, 0x80) & 1) ||
++      !cacheMatchesHandoff(handoff) ||
 +      ArmSmmu4KCheckFaultedStreams(&gCacheDma.io, &route, 1, bank, &scan) != ArmSmmu4KSuccess) {
 +    *why = "UFS queue or stream changed before context programming";
 +    return false;
@@ -734,6 +715,112 @@ new file mode 100644
 +  nativeStage("read-only cache: translated UFS DMA active");
 +  return true;
 +}
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsHandoff.h b/iokit/Kernel/houji-ufs-root/HoujiUfsHandoff.h
+new file mode 100644
+--- /dev/null
++++ b/iokit/Kernel/houji-ufs-root/HoujiUfsHandoff.h
+@@ -0,0 +1,101 @@
++/* SPDX-License-Identifier: BSD-2-Clause-Patent */
++#ifndef HOUJI_UFS_HANDOFF_H
++#define HOUJI_UFS_HANDOFF_H
++#include <stdint.h>
++
++#define HOUJI_UFS_HANDOFF_PROPERTY "houji,ufs-smmu-handoff"
++#define HOUJI_UFS_HANDOFF_VERSION 0x48554631u
++#define HOUJI_UFS_SMMU_BASE 0x15000000u
++#define HOUJI_UFS_SMMU_BYTES 0xd0000u
++#define HOUJI_UFS_SID 0x60u
++#define HOUJI_UFS_HCI_BASE 0x1d84000u
++
++enum {
++    HoujiUfsNotObserved, HoujiUfsNoMmio, HoujiUfsControllerBusy,
++    HoujiUfsSmmuState, HoujiUfsNoRoute, HoujiUfsNoBank, HoujiUfsReleased
++};
++
++/* Scalar snapshot captured after ExitBootServices. No pointers, tables or
++ * DMA buffers cross the boot-services boundary. */
++typedef struct {
++    uint32_t version, result, sid, slot, bank, context;
++    uint32_t id0, id1, id2, scr0, smr, s2cr, sctlr, cbar, cba2r;
++    uint32_t ttbr0lo, ttbr0hi, ttbr1lo, ttbr1hi;
++    uint32_t transferLo, transferHi, taskLo, taskHi, taskRun;
++} HoujiUfsHandoff;
++
++typedef uint32_t (*HoujiUfsReadRegister)(void *, unsigned);
++
++static inline unsigned
++houjiUfsSnapshot(HoujiUfsReadRegister smmu, void *s, HoujiUfsReadRegister hci, void *h,
++                 HoujiUfsHandoff *out)
++{
++    out->version = HOUJI_UFS_HANDOFF_VERSION;
++    out->sid = HOUJI_UFS_SID;
++    if (!(hci(h, 0x34) & 1u) || (hci(h, 0x30) & 15u) != 15u ||
++        hci(h, 0x58) || hci(h, 0x78) || hci(h, 0x80)) return HoujiUfsControllerBusy;
++    out->transferLo = hci(h, 0x50);
++    out->transferHi = hci(h, 0x54);
++    out->taskLo = hci(h, 0x70);
++    out->taskHi = hci(h, 0x74);
++    out->taskRun = hci(h, 0x80);
++    out->id0 = smmu(s, 0x20);
++    out->id1 = smmu(s, 0x24);
++    out->id2 = smmu(s, 0x28);
++    out->scr0 = smmu(s, 0);
++    const unsigned groups = out->id0 & 255u;
++    const unsigned banks = out->id1 & 255u;
++    const unsigned stage2 = (out->id1 >> 16) & 255u;
++    const unsigned pages = 1u << (((out->id1 >> 28) & 7u) + 1u);
++    const unsigned exids = (out->id0 >> 8) & 1u;
++    if (!(out->id0 & (1u << 27)) || !(out->id0 & (1u << 30)) ||
++        !(out->id2 & (1u << 12)) || (out->id1 >> 31) ||
++        !groups || groups > 128u || banks > 128u || stage2 >= banks ||
++        (pages + banks) * 4096u > HOUJI_UFS_SMMU_BYTES ||
++        (out->scr0 & 0x407u) != 0x406u || ((out->scr0 >> 3) & 1u) != exids ||
++        smmu(s, 0x48)) return HoujiUfsSmmuState;
++
++    unsigned slot = groups;
++    unsigned used[128] = {0};
++    for (unsigned i = 0; i < groups; ++i) {
++        const uint32_t smr = smmu(s, 0x800 + 4 * i);
++        const uint32_t s2cr = smmu(s, 0xc00 + 4 * i);
++        const unsigned valid = exids ? (s2cr >> 10) & 1u : smr >> 31;
++        const uint32_t mask = (smr >> 16) & (exids ? 0xffffu : 0x7fffu);
++        if (valid && !((smr ^ HOUJI_UFS_SID) & 0xffffu & ~mask))
++            return HoujiUfsNoRoute;
++        if (valid && !(s2cr & 0x30000u)) {
++            const unsigned bank = s2cr & 255u;
++            if (bank >= banks) return HoujiUfsSmmuState;
++            used[bank] = 1;
++        }
++        if (!valid && s2cr == 0x20000u && slot == groups) {
++            slot = i;
++            out->smr = smr;
++            out->s2cr = s2cr;
++        }
++    }
++    if (slot == groups) return HoujiUfsNoRoute;
++    out->slot = slot;
++    for (unsigned bank = banks; bank > stage2;) {
++        --bank;
++        const unsigned context = (pages + bank) * 4096u;
++        const uint32_t sctlr = smmu(s, context);
++        const uint32_t cbar = smmu(s, 0x1000 + 4 * bank);
++        const uint32_t cba2r = smmu(s, 0x1800 + 4 * bank);
++        if (used[bank] || (sctlr & 1u) || cbar || cba2r || smmu(s, context + 0x58))
++            continue;
++        out->bank = bank;
++        out->context = context;
++        out->sctlr = sctlr;
++        out->cbar = cbar;
++        out->cba2r = cba2r;
++        out->ttbr0lo = smmu(s, context + 0x20);
++        out->ttbr0hi = smmu(s, context + 0x24);
++        out->ttbr1lo = smmu(s, context + 0x28);
++        out->ttbr1hi = smmu(s, context + 0x2c);
++        return HoujiUfsReleased;
++    }
++    return HoujiUfsNoBank;
++}
++#endif
 diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
 --- a/bsd/vfs/vfs_subr.c
 +++ b/bsd/vfs/vfs_subr.c
