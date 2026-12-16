@@ -30,11 +30,17 @@ files = [ufs / name for name in (
 )]
 files += [sources / "kernel-source.patch", sources / "cache-vfs-policy.patch"]
 files += [ufs / "HoujiStockGpt.h", ufs / "HoujiCacheRam.h"]
+usb_preflight = (sources / "usb-preflight.patch").is_file()
+if usb_preflight:
+    if b"HOUJI USB PREFLIGHT: SID40" not in data or b"HOUJI USB PREFLIGHT: DWC3" not in data:
+        raise SystemExit("Linked kernel missing the USB preflight")
+    files += [sources / "usb-preflight.patch", ufs / "HoujiUsbPreflight.h"]
 receipt = {
     "profile": "houji-23g90-ufs-cache-readonly",
     "uefi_handoff": True,
     "smmu_bounded_aperture": True,
     "independent_ram_cache": True,
+    "usb_preflight": usb_preflight,
     "evidence_class": "host",
     "kernel_sha256": hashlib.sha256(data).hexdigest(),
     "source_sha256": {path.name: hashlib.sha256(path.read_text().encode()).hexdigest()

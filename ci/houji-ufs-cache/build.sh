@@ -9,6 +9,11 @@ mkdir -p "$evidence"
 bash "$GITHUB_WORKSPACE/ci/houji-public-ram/assemble.sh"
 git -C "$XNU_SRC" apply --check "$sources/kernel-source.patch"
 git -C "$XNU_SRC" apply "$sources/kernel-source.patch"
+if [[ -f "$sources/usb-preflight.patch" ]]; then
+  git -C "$XNU_SRC" apply --check "$sources/usb-preflight.patch"
+  git -C "$XNU_SRC" apply "$sources/usb-preflight.patch"
+  cp "$sources/HoujiUsbPreflight.h" "$XNU_SRC/iokit/Kernel/houji-ufs-root/"
+fi
 python3 "$sources/prepare.py" "$XNU_SRC"
 sdk=$(xcrun --sdk macosx --show-sdk-path)
 cp "$sdk/System/Library/Frameworks/Kernel.framework/Headers/IOKit/hid/IOHIDUsageTables.h" \

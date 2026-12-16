@@ -1,0 +1,19 @@
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
+--- a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
++++ b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
+@@ -381,6 +381,7 @@
+ #include "HoujiGpuSecureCxProbe.inc"
+ #include "HoujiGpuStockFirmwareProbe.inc"
+ #include "HoujiGpuFullHostProbe.inc"
++#include "HoujiUsbPreflight.h"
+ extern "C" void houji_ufs_root_attach(void) {
+   initializeNativeFlags();
+   static bool attempted;
+@@ -392,6 +393,7 @@
+     if (gHost.poisoned) rootDiagnosticFailure(why);
+     return;
+   }
++  reportHoujiUsbPreflight();
+   if (ensureNative() && !publishIndependentCache())
+     nativeStage("independent RAM cache extent missing or invalid");
+ }
