@@ -1,0 +1,20 @@
+diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
+--- a/bsd/vfs/vfs_subr.c
++++ b/bsd/vfs/vfs_subr.c
+@@ -1219,4 +1219,9 @@
+ 	int houji_native_root = 0;
++	int houji_ufs_cache_readonly = 0;
+ 	PE_parse_boot_argn("houji_native_root", &houji_native_root, sizeof(houji_native_root));
+-	if (houji_native_root == 1 && mountroot != NULL) {
++	PE_parse_boot_argn("houji_ufs_cache_readonly", &houji_ufs_cache_readonly, sizeof(houji_ufs_cache_readonly));
++	if (houji_ufs_cache_readonly == 1) {
++		printf("HOUJI UFS CACHE: RAM root restricted to HFS\n");
++	}
++	if ((houji_native_root == 1 || houji_ufs_cache_readonly == 1) && mountroot != NULL) {
+ 		printf("HOUJI26 ROOTFS: native HFS root refuses alternate mountroot callback\n");
+@@ -1258,2 +1263,5 @@
+ #if HOUJI_IOS26
++		if (houji_ufs_cache_readonly == 1 && strcmp(vfsp->vfc_name, "hfs") != 0) {
++			continue;
++		}
+ 		if (!hjrfs26_candidate(houji_native_root, vfsp->vfc_name)) continue;

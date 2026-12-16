@@ -1,0 +1,756 @@
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
+--- a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
++++ b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
+@@ -36,9 +36,10 @@
+ #include "GccUfs.h"
+ #include "RootDiagnostics.h"
+ #include "TransferPoll.h"
+-#include "GiuliaSmmuTakeover.h"
+ #include "HoujiCpuFrequency.h"
+ #include "HoujiBatterySurvey.inc"
++#include "ArmSmmu4KAudit.h"
++#include "ArmSmmu4KStreams.h"
+ 
+ static UfsRootDiagnostics gRootDiagnostic;
+ static bool gRootDiagnosticEnabled;
+@@ -82,53 +83,6 @@
+   return keep ? static_cast<uintptr_t> (keep->getVirtualAddress ()) : 0;
+ }
+ 
+-static void smmuBypassStream (uint16_t stream, OSSharedPtr<IOMemoryMap> &keep, uint32_t *report,
+-                              uint64_t dma, uint64_t bytes, uintptr_t host)
+-{
+-  if ((read32(host, 0x60) & 1) || read32(host, 0x58) || read32(host, 0x78))
+-    panic("HOUJI NATIVE UFS: queue not quiescent before SMMU takeover");
+-  uintptr_t smmu = mapPhys (0x15000000ULL, 0xd0000, keep);
+-  if (!smmu) {
+-    panic ("NATIVE_UFS smmu: map failed");
+-  }
+-  GiuliaSmmuPlan selection = planGiuliaSmmu (stream, dma, bytes, [smmu](unsigned offset) { return read32 (smmu, offset); });
+-  const UfsSmmuPlan &plan = selection.target;
+-  gRootDiagnostic.smmuId1 = read32 (smmu, 0x24);
+-  gRootDiagnostic.smmuId2 = read32 (smmu, 0x28);
+-  gRootDiagnostic.smmuSlot = plan.slot;
+-  if (plan.error) {
+-    nativeStage("SMMU planning");
+-    gRootDiagnostic.result = static_cast<uint32_t> (kIOReturnNotReady);
+-    gRootDiagnostic.smr = plan.smr; gRootDiagnostic.s2cr = plan.s2cr;
+-    rootDiagnosticFailure (plan.error);
+-    panic ("NATIVE_UFS smmu: %s slot=%u smr=%x s2cr=%x", plan.error, plan.slot, plan.smr, plan.s2cr);
+-  }
+-  unsigned bank = plan.bank, index = plan.slot;
+-  uintptr_t cb = smmu + (plan.pages + bank) * 4096;
+-  const char *failure = configureGiuliaSmmu (selection, stream, true,
+-    [smmu](unsigned offset) { return read32 (smmu, offset); },
+-    [smmu](unsigned offset, uint32_t value) {
+-      write32 (smmu, offset, value);
+-      __asm__ volatile ("dsb sy" ::: "memory");
+-    });
+-  uint32_t smr = read32 (smmu, 0x800 + 4 * index), s2cr = read32 (smmu, 0xc00 + 4 * index);
+-  uint32_t cbar = read32 (smmu, 0x1000 + 4 * bank), sctlr = read32 (cb, 0x0);
+-  gRootDiagnostic.smr = smr; gRootDiagnostic.s2cr = s2cr;
+-  gRootDiagnostic.cbar = cbar; gRootDiagnostic.sctlr = sctlr;
+-  gRootDiagnostic.smmuId2 = read32 (smmu, 0x28);
+-  gRootDiagnostic.cba2r = read32 (smmu, 0x1800 + 4 * bank);
+-  if (failure) {
+-    nativeStage("SMMU readback");
+-    gRootDiagnostic.result = static_cast<uint32_t> (kIOReturnNotReady);
+-    rootDiagnosticFailure (failure);
+-    panic ("NATIVE_UFS smmu: %s idx=%u bank=%u cba2r=%x", failure, index, bank,
+-           gRootDiagnostic.cba2r);
+-  }
+-  report[0] = index | (bank << 16);
+-  report[1] = cbar;
+-  report[2] = sctlr;
+-}
+-
+ static bool houjiNativeGpuFsAllowed(void);
+ namespace {
+ #include "RootTransportLayout.h"
+@@ -146,7 +100,7 @@
+ };
+ UfsHost gHost = { OSSharedPtr<IOMemoryMap> (), OSSharedPtr<IOMemoryMap> (), 0, nullptr, nullptr, 0, nullptr, false };
+ static bool gLogEnabled, gRootEnabled, gRootArmed, gReturnRecovery;
+-static bool gGptVerified, gFlagsInitialized;
++static bool gGptVerified, gFlagsInitialized, gCacheReadOnly;
+ 
+ static IOReturn recordTransport (IOReturn result, uint32_t ocs)
+ {
+@@ -205,6 +159,10 @@
+ }
+ 
+ #include "RootQueue.h"
++#define HOUJI_CACHE_ROOT_LAYOUT_DEFINED 1
++#include "HoujiCacheDmaMap.h"
++#undef HOUJI_CACHE_ROOT_LAYOUT_DEFINED
++#include "HoujiCacheDmaLive.inc"
+ 
+ #define HOUJI_GPU_FILESYSTEM_GATE 1
+ #include "RootCommands.h"
+@@ -214,8 +172,96 @@
+ // `why` receives a short reason on failure.
+ static bool hostBringUp (const char **why)
+ {
+-  // Leave the physical controller and its mappings alone for a RAM boot.
+-  *why = "native UFS disabled in the RAM-only kernel";
++  if (!gCacheReadOnly) {
++    *why = "read-only UFS cache mode disabled";
++    return false;
++  }
++  if (gHost.poisoned) {
++    *why = "transport quarantined";
++    return false;
++  }
++  if (gHost.ready) {
++    return true;
++  }
++  nativeStage("controller map");
++  gHost.hc = mapPhys (UFS_HC_BASE, UFS_HC_SIZE, gHost.hcMap);
++  if (!gHost.hc) {
++    *why = "controller map";
++    return false;
++  }
++  if (gRootDiagnosticEnabled) {
++    gRootDiagnostic.cap = read32 (gHost.hc, 0x00);
++    gRootDiagnostic.version = read32 (gHost.hc, 0x08);
++    gRootDiagnostic.hcs = read32 (gHost.hc, 0x30);
++    gRootDiagnostic.hce = read32 (gHost.hc, 0x34);
++  }
++  nativeStage("DMA allocation");
++  gHost.dma = IOBufferMemoryDescriptor::inTaskWithOptions (
++    kernel_task, static_cast<IOOptionBits> (kIODirectionInOut) | static_cast<IOOptionBits> (kIOMemoryPhysicallyContiguous) |
++    static_cast<IOOptionBits> (kIOMemoryMapperNone),
++    kDmaBytes, 4096);
++  gHost.lock = IOLockAlloc ();
++  if (!gHost.dma || !gHost.lock) {
++    *why = "dma buffer";
++    return false;
++  }
++  gHost.virt = static_cast<uint8_t *> (gHost.dma->getBytesNoCopy ());
++  IOByteCount contiguous = 0;
++  gHost.phys = gHost.dma->getPhysicalSegment (0, &contiguous, kIOMemoryMapperNone);
++  gRootDiagnostic.dma = gHost.phys;
++  gRootDiagnostic.contiguous = contiguous;
++  if (!gHost.virt || !gHost.phys || (gHost.phys & 4095) || contiguous < kDmaBytes ||
++      (!(read32 (gHost.hc, 0) & 0x01000000) && gHost.phys + kDmaBytes > 0x100000000ULL)) {
++    *why = "DMA address/contiguity";
++    return false;
++  }
++  bzero (gHost.virt, kDmaBytes);
++  cacheCivac (gHost.virt, kDmaBytes);
++  if (!cacheStartTranslatedDma(why)) return false;
++  if (!hostStartQueue(why)) {
++    gHost.poisoned = true;
++    return false;
++  }
++  nativeStage("NOP OUT");
++  // NOP OUT proves the transport before touching the SCSI layer.
++  if (hostNop () != kIOReturnSuccess) {
++    gHost.ready = false;
++    *why = "NOP OUT";
++    return false;
++  }
++  uint32_t power = 0;
++  nativeStage("power mode query");
++  if (hostQueryRead (0x03, 0x02, &power) != kIOReturnSuccess) {
++    gHost.ready = false;
++    *why = "power mode query";
++    return false;
++  }
++  gRootDiagnostic.power = power;
++  if ((power & 0xff) != 0x11) {
++    nativeStage("device wake");
++    // START STOP UNIT, power condition ACTIVE, to the UFS Device well-known LU (as Linux resumes).
++    uint8_t ssu[6] = { 0x1b, 0, 0, 0, 0x10, 0 };
++    uint32_t scsi = 0;
++    if (hostScsi (0xd0, ssu, 6, false, 0, 500000, &scsi) != kIOReturnSuccess) {
++      gHost.ready = false;
++      *why = "wake (START STOP UNIT)";
++      return false;
++    }
++    IODelay (50000);
++  }
++  nativeStage("LUN ready");
++  for (unsigned attempt = 0; attempt < 20; attempt++) {
++    uint8_t tur[6] = { 0, 0, 0, 0, 0, 0 };
++    uint32_t scsi = 0;
++    if (hostScsi (0, tur, 6, false, 0, 200000, &scsi) == kIOReturnSuccess) {
++      gHost.ready = true;
++      return true;
++    }
++    if (gHost.poisoned) break;
++    IODelay (10000);
++  }
++  gHost.ready = false;
++  *why = "LUN 0 not ready";
+   return false;
+ }
+ }
+@@ -240,6 +286,16 @@
+   gLogEnabled = false;
+   gRootEnabled = false;
+   gReturnRecovery = false;
++  int cache = 0, native = 0, logging = 0, cpus = 0;
++  PE_parse_boot_argn("houji_ufs_cache_readonly", &cache, sizeof(cache));
++  PE_parse_boot_argn("houji_native_root", &native, sizeof(native));
++  PE_parse_boot_argn("houji_ufs_log", &logging, sizeof(logging));
++  PE_parse_boot_argn("cpus", &cpus, sizeof(cpus));
++  if (cache == 1 && (native || logging || cpus != 1)) {
++    nativeStage("incompatible native root or persistent logging option");
++    return;
++  }
++  gCacheReadOnly = cache == 1;
+ }
+ static void ensureNative(void) {
+   initializeNativeFlags();
+@@ -257,23 +313,6 @@
+   if(why)rootDiagnosticFailure(why);
+   gGptVerified=true;
+   nativeStage("native GPT verified 631fc7ea/9f1bb496");
+-}
+-static IOReturn writeNativeBlocks(uint32_t lba,unsigned blocks,const uint8_t *data) {
+-  if(!gHost.ready || gHost.poisoned || !data || !blocks || blocks>32)return kIOReturnNotReady;
+-  IOLockLock(gHost.lock);
+-  if(!hostClearUcd()){IOLockUnlock(gHost.lock);return kIOReturnNotReady;}
+-  memcpy(gHost.virt+kDataOffset,data,blocks*4096U);
+-  uint32_t scsi=0;
+-  uint8_t cdb[10]={0x2a,0,uint8_t(lba>>24),uint8_t(lba>>16),uint8_t(lba>>8),uint8_t(lba),0,uint8_t(blocks>>8),uint8_t(blocks),0};
+-  IOReturn r=hostScsiDir(0,cdb,10,1,blocks*4096U,1000000,&scsi);
+-  IOLockUnlock(gHost.lock);return r;
+-}
+-static IOReturn flushNative(void) {
+-  if(!gHost.ready || gHost.poisoned)return kIOReturnNotReady;
+-  IOLockLock(gHost.lock);
+-  uint8_t cdb[10]={0x35,0,0,0,0,0,0,0,0,0};uint32_t scsi=0;
+-  IOReturn r=hostScsiDir(0,cdb,10,0,0,1000000,&scsi);
+-  IOLockUnlock(gHost.lock);return r;
+ }
+ extern "C" void houji_ufs_checkpoint(__unused const char *stage, __unused unsigned stopId) {}
+ 
+@@ -318,23 +357,22 @@
+     IOLog("HOUJI CPU FREQ: RO counter sample unavailable before=%x after=%x ticks=%llu LUT=%08x\n",
+           before,after,finish-start,lut);
+ }
+-static int nativeRootTransfer(void *,uint64_t offset,void *data,size_t bytes,int write) {
+-  if((write!=0 && write!=1) || (!data && bytes) || offset>kHoujiRootBytes || bytes>kHoujiRootBytes-offset ||
+-     ((offset|bytes)&511))return EINVAL;
+-  if(!gRootArmed || !gRootWindowLock || !gRootBounce)return ENXIO;
++
++static int nativeCacheTransfer(void *,uint64_t offset,void *data,size_t bytes,int write) {
++  if (write) return EROFS;
++  if (!gRootArmed || !gRootWindowLock || !gRootBounce) return ENXIO;
+   struct Operations {
+-    bool read(uint32_t lba,unsigned blocks,uint8_t *p){return hostRead4k(0,lba,blocks,p)==kIOReturnSuccess;}
+-    bool write(uint32_t lba,unsigned blocks,const uint8_t *p){return writeNativeBlocks(lba,blocks,p)==kIOReturnSuccess;}
++    bool read(uint32_t lba,unsigned blocks,uint8_t *p) { return hostRead4k(0,lba,blocks,p)==kIOReturnSuccess; }
++    bool write(uint32_t,unsigned,const uint8_t *) { return false; }
+   } ops;
+   IOLockLock(gRootWindowLock);
+-  int result=houjiRootTransfer(ops,offset,data,bytes,write!=0,gRootBounce);
++  const int result=houjiRootTransfer(ops,offset,data,bytes,false,gRootBounce);
+   IOLockUnlock(gRootWindowLock);
+-  return result==0?0:result==1?EINVAL:EIO;
+-}
+-static int nativeRootSynchronize(void *) {
+-  if(!gRootArmed || !gRootWindowLock)return ENXIO;
+-  IOLockLock(gRootWindowLock);IOReturn r=flushNative();IOLockUnlock(gRootWindowLock);
+-  return r==kIOReturnSuccess?0:EIO;
++  return result==0 ? 0 : result==1 ? EINVAL : EIO;
++}
++
++static int nativeCacheSynchronize(void *) {
++  return 0;
+ }
+ #include "HoujiTouchProbe.inc"
+ #include "HoujiTouchDriver.inc"
+@@ -351,98 +389,30 @@
+ #include "HoujiGpuStockFirmwareProbe.inc"
+ #include "HoujiGpuFullHostProbe.inc"
+ extern "C" void houji_ufs_root_attach(void) {
+-  initializeNativeFlags();if(!gRootEnabled)return;
+-  static bool attached;if(attached)return;
+-  ensureNative();nativeStage("native root HFSX identity read");
++  initializeNativeFlags();
++  static bool attempted;
++  if (!gCacheReadOnly || attempted) return;
++  attempted = true;
++  const char *why = "unknown UFS preflight failure";
++  if (!hostBringUp(&why)) {
++    nativeStage(why);
++    if (gHost.poisoned) rootDiagnosticFailure(why);
++    return;
++  }
++  ensureNative();
+   static uint8_t page[4096];
+-  if(hostRead4k(0,kHoujiRootFirst,1,page)!=kIOReturnSuccess || !houjiHfsRootHeader(page,sizeof(page)))
+-    rootDiagnosticFailure("root HFSX geometry/volume ID does not match installed image");
+-  gRootWindowLock=IOLockAlloc();gRootBounce=static_cast<uint8_t *>(IOMalloc(131072));
+-  if(!gRootWindowLock || !gRootBounce)rootDiagnosticFailure("root buffer allocation");
+-  int ramRoot=0;
+-  PE_parse_boot_argn("houji_root_ram",&ramRoot,sizeof(ramRoot));
+-  if (ramRoot != 1) {
+-    static const struct mdev_ops ops={nativeRootTransfer,nativeRootSynchronize};
+-    dev_t device=mdevadd_ops(0,kHoujiRootBytes,&ops,nullptr);
+-    if(device==(dev_t)-1)rootDiagnosticFailure("native block registration");
+-  }
+-  gRootArmed=true;attached=true;
+-  IOLog("HOUJI ROOT: md0 is native UFS LUN0 [%u,%u), bytes=%llu; no RAM root backing\n",
+-        kHoujiRootFirst,kHoujiRootFirst+kHoujiRootBlocks,kHoujiRootBytes);
+-  if (!houji_smp_preflight()) {
+-#if HOUJI_IOS26
+-    houji_smp_report();
++  if (hostRead4k(0,kHoujiRootFirst,1,page)!=kIOReturnSuccess || !houjiHfsRootHeader(page,sizeof(page))) {
++    nativeStage("read-only cache HFSX identity unavailable, retaining RAM root");
++    return;
++  }
++  gRootWindowLock=IOLockAlloc();
++  gRootBounce=static_cast<uint8_t *>(IOMalloc(131072));
++  if (!gRootWindowLock || !gRootBounce) rootDiagnosticFailure("cache buffer allocation");
++  static const struct mdev_ops ops={nativeCacheTransfer,nativeCacheSynchronize};
++  if (mdevadd_ops(2,kHoujiRootBytes,&ops,nullptr)==(dev_t)-1)
++    rootDiagnosticFailure("read-only cache md2 registration");
++  gRootArmed=true;
++  IOLog("HOUJI UFS CACHE: md2 bound to qualified read-only HFSX extent\n");
++}
++
+ #endif
+-    houji_ufs_checkpoint("SMP preflight failed; HFS not mounted",0);
+-    rootDiagnosticFailure("SMP worker/timer/SGI verification");
+-  }
+-  houji_smp_report();
+-  houji_ufs_checkpoint("before CPU factory EPSS governor initialization; SMP proof complete",0);
+-  houji_cpu_dvfs_start();
+-  houji_ufs_checkpoint("after CPU factory EPSS governor initialization",0);
+-  houjiBatterySurvey();
+-  int frequencyProbe=0;
+-  PE_parse_boot_argn("houji_cpu_freq_probe",&frequencyProbe,sizeof(frequencyProbe));
+-  if (frequencyProbe==1) {
+-    houji_ufs_checkpoint("before read-only EPSS CPU0 frequency probe",0);
+-    reportCpuFrequencyReadOnly();
+-  }
+-  houjiGpuCpuPageProbeOnce();
+-  houjiGpuMemoryProbeOnce();
+-  houjiGpuTableProbeOnce();
+-  int handoffProbe=0;PE_parse_boot_argn("houji_gpu_handoff_probe",&handoffProbe,sizeof(handoffProbe));
+-  if(handoffProbe==1) {
+-    houji_ufs_checkpoint("before XNU GPU power-handoff read-only observation",0);
+-    houjiGpuHandoffProbeOnce();
+-  }
+-  int heldTcmProbe=0;PE_parse_boot_argn("houji_gpu_held_tcm_probe",&heldTcmProbe,sizeof(heldTcmProbe));
+-  if(heldTcmProbe==1) {
+-    houji_ufs_checkpoint("before XNU held-reset GMU internal TCM trial",0);
+-    if(!houjiGpuHeldTcmProbeOnce())
+-      panic("HOUJI GPU HELD TCM: qualification uncertain; retaining mappings/backup, PSCI-only recovery without later filesystem save");
+-  }
+-  houjiGpuProbeOnce();
+-  touchProbeOnce();
+-  int internalExecProbe=0;PE_parse_boot_argn("houji_gpu_internal_exec_probe",&internalExecProbe,sizeof(internalExecProbe));
+-  if(internalExecProbe==1) {
+-    houji_ufs_checkpoint("before XNU internal CM3 fixed-code execution trial",0);
+-    if(!houjiGpuInternalExecProbeOnce())
+-      panic("HOUJI GMU EXEC: qualification uncertain; resources and originals retained; PSCI-only recovery without later filesystem save");
+-  }
+-  int externalCanaryProbe=0;PE_parse_boot_argn("houji_gpu_external_canary_probe",&externalCanaryProbe,sizeof(externalCanaryProbe));
+-  if(externalCanaryProbe==1) {
+-    houji_ufs_checkpoint("before XNU GMU external memory positive/negative canary",0);
+-    if(!houjiGpuExternalCanaryProbeOnce())
+-      panic("HOUJI GMU DMA: completion or isolation uncertain; retain every BO/table; PSCI-only recovery without later filesystem save");
+-  }
+-  int firmwareMemoryProbe=0;PE_parse_boot_argn("houji_gpu_fw_mem_probe",&firmwareMemoryProbe,sizeof(firmwareMemoryProbe));
+-  if(firmwareMemoryProbe==1) {
+-    houji_ufs_checkpoint("before XNU inactive firmware/HFI CPU memory preparation",0);
+-    if(!houjiGpuFirmwareMemoryProbeOnce()) {
+-      // This probe has no device references, MMIO, firmware execution or DMA.
+-      // Retained/quarantined CPU BOs cannot own an in-flight device transfer.
+-      // Commit the refusal report before PSCI; active GPU failures still never
+-      // take this path or save a filesystem checkpoint.
+-      houji_ufs_checkpoint("inactive firmware CPU preparation refused; no device publication",0);
+-      panic("HOUJI FW MEMORY: CPU preparation unqualified; BOs retained; inactive refusal report saved, PSCI-only recovery");
+-    }
+-  }
+-  int scmProbe=0;PE_parse_boot_argn("houji_gpu_scm_probe",&scmProbe,sizeof(scmProbe));
+-  if(scmProbe!=0) {
+-    if(!houjiGpuSecureCxProbeOnce())
+-      panic("HOUJI SCM: fixed secure-CX prerequisite uncertain; every BO/map retained, prearmed PSCI-only recovery without later filesystem save");
+-  }
+-  houjiGpuFullHostProbeOnce(); // mode3 combined original lower pipeline, always terminal
+-  if(gHoujiLive.retained) {
+-    // Touch startup can save its preflight log; wait for qualified GPU/UFS coexistence.
+-    if(!houjiNativeGpuFsAllowed())panic("HOUJI TOUCH: live GPU coexistence not ready");
+-    houjiTouchStart();
+-    houjiFwProbeStart();
+-    return;
+-  }
+-  houjiGpuStockFirmwareProbeOnce(); // enabled attempt always terminates via retained no-FS PSCI
+-  houjiTouchStart();
+-  houji_ufs_checkpoint("native HFSX block backend registered",3);
+-}
+-
+-#endif
+diff --git a/iokit/Kernel/houji-ufs-root/RootCommands.h b/iokit/Kernel/houji-ufs-root/RootCommands.h
+--- a/iokit/Kernel/houji-ufs-root/RootCommands.h
++++ b/iokit/Kernel/houji-ufs-root/RootCommands.h
+@@ -3,6 +3,7 @@
+ // The host harness replaces only MMIO, DMA synchronization, clock and lock primitives.
+ #include "HoujiReadPolicy.h"
+ #include "HoujiRootPolicy.h"
++#include "HoujiCacheReadPolicy.h"
+ #include "battery/HoujiFirmwareReadPolicy.h"
+ // Owned by gHost.lock; armed for one native firmware read and cleared before
+ // releasing the lock. Existing root/log/recovery write grants are unchanged.
+@@ -33,12 +34,87 @@
+   return (uint32_t (at[0]) << 24) | (uint32_t (at[1]) << 16) | (uint32_t (at[2]) << 8) | at[3];
+ }
+ 
+-// No physical command can be submitted, even if called by an in-kernel client.
+-static IOReturn hostSubmit (__unused uint32_t direction, __unused uint32_t dataBytes,
+-                            __unused uint32_t timeoutUs, uint32_t *ocs)
++// Only qualified, translated UFS cache reads can be submitted.
++static IOReturn hostSubmit (uint32_t direction, uint32_t dataBytes, uint32_t timeoutUs, uint32_t *ocs)
+ {
+   *ocs = 15;
+-  return kIOReturnNotPermitted;
++
++  if (!gCacheReadOnly || !gHost.virt ||
++      !houjiUfsCacheReadAllowed(gHost.virt+kUcdOffset,32,direction,dataBytes))
++    return kIOReturnNotPermitted;
++  if (!timeoutUs || dataBytes > kDataMax || (dataBytes & 3) ||
++      (dataBytes ? direction != 2 : direction != 0)) return kIOReturnBadArgument;
++  if (!cacheDmaObserved()) {
++    gHost.poisoned = true;
++    gHost.ready = false;
++    return kIOReturnNotReady;
++  }
++  if (gHost.poisoned) return kIOReturnNotReady;
++  if (read32 (gHost.hc, 0x58) != 0) {
++    gHost.poisoned = true;
++    gHost.ready = false;
++    return recordTransport (kIOReturnBusy, *ocs);
++  }
++  if (read32 (gHost.hc, 0x20) & kUfsFatalStatus) {
++    gHost.poisoned = true;
++    gHost.ready = false;
++    return recordTransport (kIOReturnIOError, *ocs);
++  }
++  gRootDiagnostic.command++;
++  gRootDiagnostic.type = gHost.virt[kUcdOffset];
++  gRootDiagnostic.lun = gHost.virt[kUcdOffset + 2];
++  gRootDiagnostic.opcode = gHost.virt[kUcdOffset + (gRootDiagnostic.type == 1 ? 16 : 12)];
++  gRootDiagnostic.scsi = 0xffff;
++  gRootDiagnostic.response = 0;
++  gRootDiagnostic.protocol = 0;
++  gRootDiagnostic.residual = 0;
++  gRootDiagnostic.sense = 0;
++  uint8_t *utrd = gHost.virt;
++  uint64_t ucdPhys = gHost.phys + kUcdOffset;
++  uint32_t *words = reinterpret_cast<uint32_t *> (utrd);
++  for (unsigned index = 0; index < 8; index++) {
++    words[index] = 0;
++  }
++  words[0] = 0x10000000U | (direction << 25);
++  words[2] = 0x0fU;
++  words[4] = static_cast<uint32_t> (ucdPhys);
++  words[5] = static_cast<uint32_t> (ucdPhys >> 32);
++  words[6] = (512U >> 2) | ((kRspOffset >> 2) << 16);
++  words[7] = (dataBytes ? 1U : 0U) | ((kPrdtOffset >> 2) << 16);
++  if (dataBytes) {
++    uint64_t dataPhys = gHost.phys + kDataOffset;
++    uint32_t *prd = reinterpret_cast<uint32_t *> (gHost.virt + kUcdOffset + kPrdtOffset);
++    prd[0] = static_cast<uint32_t> (dataPhys);
++    prd[1] = static_cast<uint32_t> (dataPhys >> 32);
++    prd[2] = 0;
++    prd[3] = dataBytes - 1;
++  }
++  cacheCivac (gHost.virt, kDataOffset + dataBytes);
++  hostWrite (0x20, 1);  // Acknowledge completion only; preserve error evidence.
++  HardwareTransferPort port;
++  clock_interval_to_deadline (timeoutUs, kMicrosecondScale, &port.deadline);
++  hostWrite (0x58, 1);
++  UfsTransferPoll state;
++  UfsTransferEnd end = pollUfsTransfer (port, state);
++  gRootDiagnostic.polls = state.polls;
++  gRootDiagnostic.dbSeen = state.doorbellSeen;
++  gRootDiagnostic.isSeen = state.interruptSeen;
++  *ocs = state.ocs;
++  if (end != UfsTransferEnd::Completed) {
++    // No cancel/reset/retry: the controller may still own the buffer, even
++    // with DB=0. Keep it allocated and prohibit all subsequent CPU writes.
++    gHost.poisoned = true;
++    gHost.ready = false;
++    return recordTransport (end == UfsTransferEnd::Timeout ? kIOReturnTimeout : kIOReturnIOError, *ocs);
++  }
++  if (!cacheDmaObserved()) {
++    gHost.poisoned = true;
++    gHost.ready = false;
++    return kIOReturnIOError;
++  }
++  cacheInvalidate (gHost.virt, kDataOffset + dataBytes);
++  gRootDiagnostic.response = loadBe32 (gHost.virt + kUcdOffset + kRspOffset);
++  return recordTransport (*ocs == 0 ? kIOReturnSuccess : kIOReturnIOError, *ocs);
+ }
+ 
+ static bool hostClearUcd (void)
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiCacheReadPolicy.h b/iokit/Kernel/houji-ufs-root/HoujiCacheReadPolicy.h
+new file mode 100644
+--- /dev/null
++++ b/iokit/Kernel/houji-ufs-root/HoujiCacheReadPolicy.h
+@@ -0,0 +1,8 @@
++// Read-only command policy for a cache volume on the qualified HFSX extent.
++// Include after the existing HoujiReadPolicy.h and HoujiRootPolicy.h.
++static bool houjiUfsCacheReadAllowed(const uint8_t *request, unsigned size, unsigned direction,
++                                    uint32_t bytes)
++{
++    return houjiUfsReadCommandAllowed(request, size, direction, bytes) ||
++           houjiUfsRootCommandAllowed(request, size, direction, bytes, true, false);
++}
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiCacheDmaMap.h b/iokit/Kernel/houji-ufs-root/HoujiCacheDmaMap.h
+new file mode 100644
+--- /dev/null
++++ b/iokit/Kernel/houji-ufs-root/HoujiCacheDmaMap.h
+@@ -0,0 +1,35 @@
++// Prepare an inactive, bounded translation map for the cache read queue.
++#include "ArmSmmu4K.h"
++#ifndef HOUJI_CACHE_ROOT_LAYOUT_DEFINED
++#include "RootTransportLayout.h"
++#endif
++
++static bool houjiCacheDmaOwned(uint64_t base, uint64_t size, uint64_t address, uint64_t bytes)
++{
++    return size != 0 && size - 1 <= UINT64_MAX - base &&
++           address >= base && address - base <= size && bytes <= size - (address - base);
++}
++
++static ArmSmmu4KStatus houjiBuildCacheDmaMap(uint64_t ownedBase, uint64_t ownedBytes,
++                                         uint64_t queuePhysical, bool wideDma,
++                                         const ArmSmmu4KConfig &config, uint64_t *tables,
++                                         size_t tablePages, ArmSmmu4KResult *result)
++{
++    constexpr uint64_t page = 4096;
++    static_assert((kDmaBytes % page) == 0, "UFS queue must end at a translation page boundary");
++    if (result == nullptr) {
++        return ArmSmmu4KArgument;
++    }
++    *result = {};
++    if ((queuePhysical & (page - 1)) != 0 ||
++        !houjiCacheDmaOwned(ownedBase, ownedBytes, queuePhysical, kDmaBytes) ||
++        tablePages == 0 || tablePages > UINT64_MAX / page ||
++        !houjiCacheDmaOwned(ownedBase, ownedBytes, config.table_physical, tablePages * page) ||
++        (!wideDma && (queuePhysical >= (1ULL << 32) || kDmaBytes > (1ULL << 32) - queuePhysical))) {
++        return ArmSmmu4KBadRange;
++    }
++
++    const ArmSmmu4KRange queue = {queuePhysical, queuePhysical, kDmaBytes,
++                                  ArmSmmu4KRead | ArmSmmu4KWrite, 1, 3};
++    return ArmSmmu4KBuild(&config, &queue, 1, tables, tablePages, result);
++}
+diff --git a/iokit/Kernel/houji-ufs-root/HoujiCacheDmaLive.inc b/iokit/Kernel/houji-ufs-root/HoujiCacheDmaLive.inc
+new file mode 100644
+--- /dev/null
++++ b/iokit/Kernel/houji-ufs-root/HoujiCacheDmaLive.inc
+@@ -0,0 +1,186 @@
++// Included after the UFS queue helpers, inside its transport namespace.
++static constexpr size_t kCacheSmmuBytes = 0xd0000;
++static constexpr uint16_t kCacheUfsSid = 0x60;
++static constexpr size_t kCacheTablePages = 8;
++
++static struct {
++  IOBufferMemoryDescriptor *storage;
++  uint64_t *table;
++  ArmSmmu4KConfig config;
++  ArmSmmu4KResult image;
++  ArmSmmu4KContextConfig context;
++  ArmSmmu4KIo io;
++  ArmSmmu4KStreamState stream;
++} gCacheDma;
++
++template<class Word>
++static volatile Word *cacheSmmuRegister(void *cookie, size_t offset)
++{
++  if ((offset & (sizeof(Word) - 1)) || offset > kCacheSmmuBytes - sizeof(Word))
++    return nullptr;
++  return reinterpret_cast<volatile Word *>(reinterpret_cast<uintptr_t>(cookie) + offset);
++}
++
++template<class Word>
++static int cacheSmmuRead(void *cookie, size_t offset, Word *value)
++{
++  auto reg = cacheSmmuRegister<Word>(cookie, offset);
++  if (!reg) return -1;
++  *value = *reg;
++  return 0;
++}
++
++template<class Word>
++static int cacheSmmuWrite(void *cookie, size_t offset, Word value)
++{
++  auto reg = cacheSmmuRegister<Word>(cookie, offset);
++  if (!reg) return -1;
++  *reg = value;
++  return 0;
++}
++
++static int cacheSmmuBarrier(void *)
++{
++  __asm__ volatile("dsb sy" ::: "memory");
++  return 0;
++}
++
++static int cacheTableRead(void *, uint64_t physical, uint64_t *value)
++{
++  const uint64_t base = gCacheDma.config.table_physical;
++  if ((physical & 7) || !houjiCacheDmaOwned(base, kCacheTablePages * 4096, physical, sizeof(*value)))
++    return -1;
++  *value = gCacheDma.table[(physical - base) / sizeof(*value)];
++  return 0;
++}
++
++static bool cacheSelectFaultedRoute(ArmSmmu4KStream &route, unsigned &bank, uintptr_t &context)
++{
++  const uint32_t id0 = read32(gHost.smmu, 0x20);
++  const uint32_t id1 = read32(gHost.smmu, 0x24);
++  const bool exids = (id0 & (1u << 8)) != 0;
++  const unsigned slots = id0 & 255;
++  const unsigned banks = id1 & 255;
++  const unsigned stage2 = (id1 >> 16) & 255;
++  const unsigned pages = 1u << (((id1 >> 28) & 7) + 1);
++  if ((id1 & (1u << 31)) || !slots || slots > 128 || banks > 128 || stage2 >= banks ||
++      uint64_t(pages + banks) * 4096 > kCacheSmmuBytes)
++    return false;
++
++  unsigned free_slot = slots;
++  unsigned exact_slot = slots;
++  for (unsigned slot = 0; slot < slots; ++slot) {
++    const uint32_t smr = read32(gHost.smmu, 0x800 + 4 * slot);
++    const uint32_t s2cr = read32(gHost.smmu, 0xc00 + 4 * slot);
++    const bool valid = exids ? (s2cr & (1u << 10)) : (smr & (1u << 31));
++    if (!valid && s2cr == 0x20000 && free_slot == slots)
++      free_slot = slot;
++    if (valid && (smr & 0xffff) == kCacheUfsSid) {
++      if (exact_slot != slots || smr != (kCacheUfsSid | (exids ? 0u : 1u << 31)) ||
++          s2cr != (0x20000u | (exids ? 1u << 10 : 0u)))
++        return false;
++      exact_slot = slot;
++    }
++  }
++  const unsigned selected = exact_slot == slots ? free_slot : exact_slot;
++  if (selected == slots) return false;
++  route = {selected, kCacheUfsSid};
++
++  // An empty bank with no conflicting stream must also pass the library's
++  // complete read-only scan. An active firmware route is never reassigned.
++  for (bank = banks; bank > stage2;) {
++    --bank;
++    const auto candidate = uintptr_t(pages + bank) * 4096;
++    auto regs = reinterpret_cast<void *>(gHost.smmu);
++    uint64_t ttbr0, ttbr1;
++    if (cacheSmmuRead(regs, candidate + 0x20, &ttbr0) ||
++        cacheSmmuRead(regs, candidate + 0x28, &ttbr1) || ttbr0 || ttbr1 ||
++        read32(gHost.smmu, candidate) || read32(gHost.smmu, candidate + 0x58))
++      continue;
++    ArmSmmu4KStreamResult scan = {};
++    if (ArmSmmu4KCheckFaultedStreams(&gCacheDma.io, &route, 1, bank, &scan) == ArmSmmu4KSuccess) {
++      context = candidate;
++      return true;
++    }
++  }
++  return false;
++}
++
++static bool cacheDmaObserved()
++{
++  ArmSmmu4KStreamResult scan = {};
++  return gCacheDma.stream.attached &&
++         ArmSmmu4KObserveStreams(&gCacheDma.io, &gCacheDma.stream, &gCacheDma.context, &scan) == ArmSmmu4KSuccess;
++}
++
++static bool cacheStartTranslatedDma(const char **why)
++{
++  gHost.smmu = mapPhys(0x15000000ULL, kCacheSmmuBytes, gHost.smmuMap);
++  if (!gHost.smmu) { *why = "SMMU map unavailable"; return false; }
++  gCacheDma.io = {reinterpret_cast<void *>(gHost.smmu), kCacheSmmuBytes,
++                  cacheSmmuRead<uint32_t>, cacheSmmuRead<uint64_t>,
++                  cacheSmmuWrite<uint32_t>, cacheSmmuWrite<uint64_t>, cacheSmmuBarrier};
++  ArmSmmu4KStream route = {};
++  unsigned bank = 0;
++  uintptr_t context = 0;
++  if (!cacheSelectFaultedRoute(route, bank, context)) {
++    *why = "no faulted UFS stream and disabled unused context";
++    return false;
++  }
++
++  gCacheDma.storage = IOBufferMemoryDescriptor::inTaskWithOptions(kernel_task,
++      kIODirectionInOut | kIOMemoryPhysicallyContiguous | kIOMemoryMapperNone,
++      kCacheTablePages * 4096, 4096);
++  if (!gCacheDma.storage) { *why = "SMMU table allocation"; return false; }
++  IOByteCount contiguous = 0;
++  const uint64_t table = gCacheDma.storage->getPhysicalSegment(0, &contiguous, kIOMemoryMapperNone);
++  gCacheDma.table = reinterpret_cast<uint64_t *>(gCacheDma.storage->getBytesNoCopy());
++  if (!gCacheDma.table || !table || contiguous < kCacheTablePages * 4096) {
++    *why = "SMMU table memory ownership";
++    return false;
++  }
++  // This trial keeps its IOVAs and table root in the low 32-bit physical window.
++  gCacheDma.config = {32, 32, table, kDmaBytes / 4096};
++  if (houjiBuildCacheDmaMap(gPhysBase, gPhysSize, gHost.phys, false, gCacheDma.config,
++                           gCacheDma.table, kCacheTablePages, &gCacheDma.image) != ArmSmmu4KSuccess) {
++    *why = "SMMU page table build refused";
++    return false;
++  }
++  const ArmSmmu4KRange queue = {gHost.phys, gHost.phys, kDmaBytes,
++                                ArmSmmu4KRead | ArmSmmu4KWrite, 1, 3};
++  unsigned char visited[kCacheTablePages] = {};
++  const ArmSmmu4KTableIo tableIo = {nullptr, cacheTableRead};
++  const ArmSmmu4KAuditRegion region = {&queue, 1, kCacheTablePages, kCacheTablePages * 512,
++                                     visited, sizeof(visited)};
++  const ArmSmmu4KAuditConfig audit = {tableIo, &region, nullptr};
++  gCacheDma.context = {&gCacheDma.config, nullptr, &gCacheDma.image, nullptr,
++                       read32(gHost.smmu, 0x20), read32(gHost.smmu, 0x28),
++                       bank, 0, 0, 0, 1};
++  ArmSmmu4KAuditResult auditResult = {};
++  if (ArmSmmu4KAuditDeclaredContext(&gCacheDma.context, &audit, &auditResult) != ArmSmmu4KSuccess) {
++    *why = "SMMU inactive page table audit";
++    return false;
++  }
++
++  if (!hostStopQueue(why)) return false;
++  ArmSmmu4KStreamResult scan = {};
++  if (read32(gHost.hc, 0x58) || read32(gHost.hc, 0x78) ||
++      (read32(gHost.hc, 0x60) & 1) || (read32(gHost.hc, 0x80) & 1) ||
++      ArmSmmu4KCheckFaultedStreams(&gCacheDma.io, &route, 1, bank, &scan) != ArmSmmu4KSuccess) {
++    *why = "UFS queue or stream changed before context programming";
++    return false;
++  }
++  cacheCivac(gCacheDma.table, gCacheDma.image.table_pages * 4096);
++  ArmSmmu4KProgramResult program = {};
++  if (ArmSmmu4KProgramDisabledContext(&gCacheDma.io, bank, &gCacheDma.context, 10000, &program) != ArmSmmu4KSuccess ||
++      ArmSmmu4KObserveAuditedContext(&gCacheDma.io, bank, &gCacheDma.context, &audit, &auditResult) != ArmSmmu4KSuccess ||
++      ArmSmmu4KAttachStreams(&gCacheDma.io, &gCacheDma.stream, &route, 1, bank, &gCacheDma.context, &scan) != ArmSmmu4KSuccess ||
++      !cacheDmaObserved()) {
++    gHost.poisoned = true;
++    *why = "SMMU activation or readback refused; resources retained";
++    return false;
++  }
++  gHost.cb = gHost.smmu + context;
++  nativeStage("read-only cache: translated UFS DMA active");
++  return true;
++}
+diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
+--- a/bsd/vfs/vfs_subr.c
++++ b/bsd/vfs/vfs_subr.c
+@@ -1219,4 +1219,9 @@
+ 	int houji_native_root = 0;
++	int houji_ufs_cache_readonly = 0;
+ 	PE_parse_boot_argn("houji_native_root", &houji_native_root, sizeof(houji_native_root));
+-	if (houji_native_root == 1 && mountroot != NULL) {
++	PE_parse_boot_argn("houji_ufs_cache_readonly", &houji_ufs_cache_readonly, sizeof(houji_ufs_cache_readonly));
++	if (houji_ufs_cache_readonly == 1) {
++		printf("HOUJI UFS CACHE: RAM root restricted to HFS\n");
++	}
++	if ((houji_native_root == 1 || houji_ufs_cache_readonly == 1) && mountroot != NULL) {
+ 		printf("HOUJI26 ROOTFS: native HFS root refuses alternate mountroot callback\n");
+@@ -1258,2 +1263,5 @@
+ #if HOUJI_IOS26
++		if (houji_ufs_cache_readonly == 1 && strcmp(vfsp->vfc_name, "hfs") != 0) {
++			continue;
++		}
+ 		if (!hjrfs26_candidate(houji_native_root, vfsp->vfc_name)) continue;

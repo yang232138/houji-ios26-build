@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+base="$RUNNER_TEMP/houji-public-ram"
+sources="$GITHUB_WORKSPACE/ci/houji-ufs-cache"
+evidence="$RUNNER_TEMP/houji-ufs-cache-evidence"
+export XNU_SRC="$base/xnu" XNU_ARCH=arm64e MACHINE=HOUJI RC_DARWIN_KERNEL_VERSION=25.6.0
+mkdir -p "$evidence"
+bash "$GITHUB_WORKSPACE/ci/houji-public-ram/assemble.sh"
+git -C "$XNU_SRC" apply --check "$sources/kernel-source.patch"
+git -C "$XNU_SRC" apply "$sources/kernel-source.patch"
+python3 "$sources/prepare.py" "$XNU_SRC"
+sdk=$(xcrun --sdk macosx --show-sdk-path)
+cp "$sdk/System/Library/Frameworks/Kernel.framework/Headers/IOKit/hid/IOHIDUsageTables.h" \
+  "$XNU_SRC/iokit/Kernel/arm/hid/IOHIDUsageTables.h"
+bash "$base/hakios/base/xnu-deps/setup.sh" --stage1
+bash "$base/hakios/base/xnu-deps/setup.sh" --stage2
+HOUJI_XNU="$XNU_SRC" HOUJI_REFERENCE="$base/hakios" \
+  bash "$base/houji/tools/build-ios26-kernel.sh" --ram-only
+
+kernel="$XNU_SRC/BUILD/obj/mach.development.houji"
+python3 "$sources/receipt.py" "$XNU_SRC" "$kernel" "$sources" "$evidence"
+cp "$kernel" "$evidence/kernel.macho"

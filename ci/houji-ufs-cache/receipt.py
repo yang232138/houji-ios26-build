@@ -1,0 +1,39 @@
+"""Bind the linked standalone kernel to the source-only CI inputs."""
+
+import hashlib
+import json
+import os
+import struct
+import sys
+from pathlib import Path
+
+xnu, kernel, sources, evidence = map(Path, sys.argv[1:])
+ufs = xnu / "iokit/Kernel/houji-ufs-root"
+data = kernel.read_bytes()
+magic, cpu, subtype, filetype = struct.unpack_from("<4I", data)
+if (magic, cpu, subtype & 0xFFFFFF, filetype) != (0xFEEDFACF, 0x100000C, 2, 2):
+    raise SystemExit("Expected a standalone arm64e Mach-O")
+for marker in (
+    b"Darwin Kernel Version 25.6.0:",
+    b"read-only cache: translated UFS DMA active",
+    b"md2 bound to qualified read-only HFSX extent",
+    b"HOUJI UFS CACHE: RAM root restricted to HFS",
+):
+    if marker not in data:
+        raise SystemExit(f"Linked kernel missing marker {marker!r}")
+files = [ufs / name for name in (
+    "HoujiCacheReadPolicy.h", "HoujiCacheDmaMap.h", "HoujiCacheDmaLive.inc",
+    "HoujiUfsRead.cpp", "RootCommands.h",
+)]
+files += [sources / "kernel-source.patch", sources / "cache-vfs-policy.patch"]
+receipt = {
+    "profile": "houji-23g90-ufs-cache-readonly",
+    "evidence_class": "host",
+    "kernel_sha256": hashlib.sha256(data).hexdigest(),
+    "source_sha256": {path.name: hashlib.sha256(path.read_text().encode()).hexdigest()
+                      for path in files},
+    "commit": os.environ["GITHUB_SHA"],
+    "run_id": os.environ["GITHUB_RUN_ID"],
+}
+(evidence / "kernel-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+print("PASS: kernel contains the translated DMA, read-only md2 and RAM root policies")
