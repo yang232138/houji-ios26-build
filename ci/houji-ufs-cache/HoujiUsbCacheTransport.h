@@ -13,8 +13,10 @@ struct houji_usb_cache_transport {
 };
 
 struct houji_usb_cache_diag {
-    int stage, lease_result, layout_result, attach_result;
-    unsigned slot, bank;
+    int stage, pick_failure, lease_result, layout_result, attach_result;
+    unsigned slot, bank, ufs_slot, ufs_bank;
+    unsigned free_slots, used_banks, clean_banks;
+    uint32_t id0, id1, id2, scr0;
     uint64_t dma, tables;
 };
 

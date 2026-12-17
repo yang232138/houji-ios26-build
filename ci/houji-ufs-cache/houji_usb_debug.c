@@ -108,7 +108,10 @@ static HoujiUsbDmaMemory gUsbMemory;
 static vm_offset_t gUsbGcc;
 static int gUsbCacheStage = -1, gUsbCacheLeaseResult = -1;
 static int gUsbCacheLayoutResult = -1, gUsbCacheAttachResult = -1;
-static unsigned gUsbCacheSlot, gUsbCacheBank;
+static int gUsbCachePickFailure = -1;
+static unsigned gUsbCacheSlot, gUsbCacheBank, gUsbCacheUfsSlot, gUsbCacheUfsBank;
+static unsigned gUsbCacheFreeSlots, gUsbCacheUsedBanks, gUsbCacheCleanBanks;
+static uint32_t gUsbCacheId0, gUsbCacheId1, gUsbCacheId2, gUsbCacheScr0;
 static uint64_t gUsbCacheDmaPa, gUsbCacheTablePa;
 
 
@@ -715,8 +718,13 @@ static bool usb_cache_pick_lease(void)
     const vm_offset_t s = u.smmu;
     const uint32_t id0 = read_reg(s, 0x20), id1 = read_reg(s, 0x24);
     const uint32_t id2 = read_reg(s, 0x28), scr0 = read_reg(s, 0);
+    gUsbCacheId0 = id0; gUsbCacheId1 = id1;
+    gUsbCacheId2 = id2; gUsbCacheScr0 = scr0;
+    gUsbCacheUfsSlot = gUsbUfsHandoff.slot;
+    gUsbCacheUfsBank = gUsbUfsHandoff.bank;
     if (id0 != gUsbUfsHandoff.id0 || id1 != gUsbUfsHandoff.id1 ||
         id2 != gUsbUfsHandoff.id2 || scr0 != gUsbUfsHandoff.scr0 || (id1 >> 31)) {
+        gUsbCachePickFailure = 1;
         printf("HOUJI USB CACHE: SMMU identity changed id0=%08x id1=%08x id2=%08x scr0=%08x\n",
                id0, id1, id2, scr0);
         return false;
@@ -727,6 +735,7 @@ static bool usb_cache_pick_lease(void)
     const unsigned exids = (id0 >> 8) & 1u;
     if (!groups || groups > 128u || !banks || banks > 128u || stage2 >= banks ||
         (pages + banks) * 4096u > HOUJI_UFS_SMMU_BYTES) {
+        gUsbCachePickFailure = 2;
         printf("HOUJI USB CACHE: SMMU geometry refused groups=%u banks=%u\n", groups, banks);
         return false;
     }
@@ -739,13 +748,30 @@ static bool usb_cache_pick_lease(void)
         const unsigned valid = exids ? ((s2cr >> 10) & 1u) : (smr >> 31);
         const uint32_t mask = (smr >> 16) & (exids ? 0xffffu : 0x7fffu);
         if (valid && !((smr ^ HoujiUsbSid) & 0xffffu & ~mask)) {
+            gUsbCachePickFailure = 3;
             printf("HOUJI USB CACHE: SID40 already routed at slot=%u\n", i);
             return false;
         }
-        if (valid && !(s2cr & 0x30000u)) used[s2cr & 0xffu] = true;
-        if (i != gUsbUfsHandoff.slot && !valid && s2cr == 0x20000u && slot == groups) slot = i;
+        if (valid && !(s2cr & 0x30000u)) {
+            const unsigned stream_bank = s2cr & 0xffu;
+            if (stream_bank >= banks) {
+                gUsbCachePickFailure = 2;
+                printf("HOUJI USB CACHE: live stream bank refused slot=%u bank=%u\n", i, stream_bank);
+                return false;
+            }
+            used[stream_bank] = true;
+        }
+        if (i != gUsbUfsHandoff.slot && !valid && s2cr == 0x20000u) {
+            ++gUsbCacheFreeSlots;
+            if (slot == groups) slot = i;
+        }
     }
-    if (slot == groups) { printf("HOUJI USB CACHE: no free SID slot\n"); return false; }
+    for (unsigned i = 0; i < 128u; ++i) if (used[i]) ++gUsbCacheUsedBanks;
+    if (slot == groups) {
+        gUsbCachePickFailure = 4;
+        printf("HOUJI USB CACHE: no free SID slot\n");
+        return false;
+    }
     unsigned bank = banks;
     for (unsigned b = banks; b > stage2;) {
         --b;
@@ -755,10 +781,15 @@ static bool usb_cache_pick_lease(void)
             read_reg(s, 0x1800 + 4 * b) || read_reg(s, context + 0x20) ||
             read_reg(s, context + 0x24) || read_reg(s, context + 0x28) ||
             read_reg(s, context + 0x2c) || read_reg(s, context + 0x58)) continue;
-        bank = b;
-        break;
+        ++gUsbCacheCleanBanks;
+        if (bank == banks) bank = b;
     }
-    if (bank == banks) { printf("HOUJI USB CACHE: no clean SMMU bank\n"); return false; }
+    if (bank == banks) {
+        gUsbCachePickFailure = 5;
+        printf("HOUJI USB CACHE: no clean SMMU bank\n");
+        return false;
+    }
+    gUsbCachePickFailure = 0;
     gUsbLease.version = HoujiUsbLeaseVersion;
     gUsbLease.sid = HoujiUsbSid;
     gUsbLease.slot = slot;
@@ -991,11 +1022,21 @@ void houji_usb_cache_diag_read(struct houji_usb_cache_diag *diag)
 {
     if (!diag) return;
     diag->stage = gUsbCacheStage;
+    diag->pick_failure = gUsbCachePickFailure;
     diag->lease_result = gUsbCacheLeaseResult;
     diag->layout_result = gUsbCacheLayoutResult;
     diag->attach_result = gUsbCacheAttachResult;
     diag->slot = gUsbCacheSlot;
     diag->bank = gUsbCacheBank;
+    diag->ufs_slot = gUsbCacheUfsSlot;
+    diag->ufs_bank = gUsbCacheUfsBank;
+    diag->free_slots = gUsbCacheFreeSlots;
+    diag->used_banks = gUsbCacheUsedBanks;
+    diag->clean_banks = gUsbCacheCleanBanks;
+    diag->id0 = gUsbCacheId0;
+    diag->id1 = gUsbCacheId1;
+    diag->id2 = gUsbCacheId2;
+    diag->scr0 = gUsbCacheScr0;
     diag->dma = gUsbCacheDmaPa;
     diag->tables = gUsbCacheTablePa;
 }

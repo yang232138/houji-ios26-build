@@ -222,9 +222,13 @@ static bool startHoujiUsbCache(void)
     const int startResult = houji_usb_cache_start();
     struct houji_usb_cache_diag diag;
     houji_usb_cache_diag_read(&diag);
-    usbCacheDiagRecord("HOUJI USB CACHE DIAG: start=%d stage=%d lease=%d layout=%d attach=%d slot=%u bank=%u dma=%llx tbl=%llx\n",
-        startResult, diag.stage, diag.lease_result, diag.layout_result, diag.attach_result,
-        diag.slot, diag.bank, (unsigned long long)diag.dma, (unsigned long long)diag.tables);
+    usbCacheDiagRecord("HOUJI USB CACHE DIAG: start=%d stage=%d pick=%d lease=%d layout=%d attach=%d slot=%u bank=%u dma=%llx tbl=%llx\n",
+        startResult, diag.stage, diag.pick_failure, diag.lease_result, diag.layout_result,
+        diag.attach_result, diag.slot, diag.bank,
+        (unsigned long long)diag.dma, (unsigned long long)diag.tables);
+    usbCacheDiagRecord("HOUJI USB CACHE SCAN: ufs_slot=%u ufs_bank=%u free_slots=%u used_banks=%u clean_banks=%u id0=%08x id1=%08x id2=%08x scr0=%08x\n",
+        diag.ufs_slot, diag.ufs_bank, diag.free_slots, diag.used_banks, diag.clean_banks,
+        diag.id0, diag.id1, diag.id2, diag.scr0);
     scheduleUsbCacheDiag();
     if (startResult != 0) {
         gUsbCachePermanentFailed = true;
