@@ -65,6 +65,9 @@ if usb_cache:
     files += [sources / "usb-cache.patch"]
     files += [sources / name for name in usb_cache_files]
     files += [sources / "pac-diagnostics.py"]
+    if b"HOUJI XPC p=%d signal=5" not in data:
+        raise SystemExit("Linked kernel missing xpcproxy SIGTRAP telemetry")
+    files += [sources / "xpc-trap-overlay.py"]
 receipt = {
     "profile": "houji-23g90-ufs-cache-readonly",
     "uefi_handoff": True,
