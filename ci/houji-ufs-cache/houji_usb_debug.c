@@ -1187,7 +1187,7 @@ int houji_usb_cache_transmit(struct houji_usb_cache_transport *transport,
     if (result == 0 && actual) *actual = u.cache_wait_length;
     u.cache_wait_kind = 0;
     IOLockUnlock(u.cache_lock);
-    return result == 0 ? 0 : -1;
+    return result;
 }
 
 int houji_usb_cache_receive(struct houji_usb_cache_transport *transport,
@@ -1216,7 +1216,7 @@ int houji_usb_cache_receive(struct houji_usb_cache_transport *transport,
     }
     u.cache_wait_kind = 0;
     IOLockUnlock(u.cache_lock);
-    return result == 0 ? 0 : -1;
+    return result;
 }
 
 int houji_usb_cache_failed(void)

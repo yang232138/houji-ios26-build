@@ -126,6 +126,16 @@ static void usbCacheInitWire(void)
 
 static void usbCacheReport(uint64_t offset, size_t verified, enum houji_cache_result result)
 {
+    if (offset == 0) {
+        const struct houji_cache_usb_read_report &read = gUsbCacheWire.first_read;
+        static const char firstReadFormat[] =
+            "HOUJI USB FIRST READ: id=%u HCR1=%u rc=%d HCS1=%u rc=%d valid=%d DATA=%u rc=%d\n";
+        const size_t start = gUsbCacheDiagLength;
+        usbCacheDiagRecord(firstReadFormat, read.id, (unsigned)read.request.bytes, read.request.result,
+                           (unsigned)read.header.bytes, read.header.result, read.header_valid,
+                           (unsigned)read.data.bytes, read.data.result);
+        IOLog("%s", gUsbCacheDiagLog + start);
+    }
     if (result == HOUJI_CACHE_OK) {
         IOLog("HOUJI USB CACHE: witness offset=%llu bytes=%u SHA256 PASS\n",
               (unsigned long long)offset, (unsigned)verified);

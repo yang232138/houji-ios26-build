@@ -54,6 +54,7 @@ if usb_cache:
         b"HOUJI USB CACHE: DWC3 running iova=%llx dma=%llx; CDC serial HOUJIDBG001",
         b"HOUJI USB: stopped: %s [first failure replay]",
         b"HOUJI USB EVENTS:",
+        b"HOUJI USB FIRST READ:",
         b"HOUJI USB CACHE: md2 bound to verified read-only HFSX USB volume bytes=%llu",
     ):
         if marker not in data:

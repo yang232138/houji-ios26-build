@@ -4,6 +4,27 @@
 #include <stddef.h>
 #include <stdint.h>
 
+enum houji_cache_usb_transfer_status {
+    HOUJI_USB_TRANSFER_OK,
+    HOUJI_USB_TRANSFER_NOT_STARTED,
+    HOUJI_USB_TRANSFER_DEADLINE = -2,
+    HOUJI_USB_TRANSFER_NO_BYTES = -3,
+    HOUJI_USB_TRANSFER_INVALID_COUNT = -4,
+};
+
+struct houji_cache_usb_transfer_report {
+    size_t bytes;
+    int result;
+};
+
+struct houji_cache_usb_read_report {
+    uint32_t id;
+    struct houji_cache_usb_transfer_report request;
+    struct houji_cache_usb_transfer_report header;
+    struct houji_cache_usb_transfer_report data;
+    int header_valid;
+};
+
 /* The caller serializes requests and supplies a bounded byte stream. A stream
  * failure invalidates this session; reopen and reset the transport to retry. */
 struct houji_cache_usb_wire {
@@ -16,6 +37,7 @@ struct houji_cache_usb_wire {
     int failed;
     uint64_t last_offset;
     int ack_pending;
+    struct houji_cache_usb_read_report first_read;
 };
 
 /* Adapter for houji_cache_io.read. The existing manifest verifier authenticates
