@@ -24,6 +24,20 @@ if [[ -f "$sources/usb-cache.patch" ]]; then
               houji-cache-usb-witness.h; do
     cp "$sources/$name" "$XNU_SRC/iokit/Kernel/houji-ufs-root/"
   done
+  for name in houji_usb_debug.c houji_usb_protocol.h houji_usb_policy.h \
+              houji_ram_upload.h houji_ram_upload.c houji_debug.c \
+              houji_log_ring.h houji_upload_test_target.c; do
+    cp "$sources/$name" "$XNU_SRC/bsd/dev/"
+  done
+  if ! grep -q 'bsd/dev/houji_usb_debug.c' "$XNU_SRC/bsd/conf/files"; then
+    cat >> "$XNU_SRC/bsd/conf/files" <<'CONF'
+# houji USB SID 0x40 read-only cache transport
+bsd/dev/houji_usb_debug.c standard
+bsd/dev/houji_ram_upload.c standard
+bsd/dev/houji_debug.c standard
+bsd/dev/houji_upload_test_target.c standard
+CONF
+  fi
 fi
 python3 "$sources/prepare.py" "$XNU_SRC"
 sdk=$(xcrun --sdk macosx --show-sdk-path)

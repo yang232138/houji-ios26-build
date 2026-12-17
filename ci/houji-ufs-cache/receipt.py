@@ -41,6 +41,9 @@ usb_cache_files = (
     "HoujiUsbLease.h", "HoujiUsbDmaLayout.h", "HoujiUsbDmaSession.h",
     "houji-cache-stream.h", "houji-cache-stream.c",
     "houji-cache-usb-wire.h", "houji-cache-usb-wire.c", "houji-cache-usb-witness.h",
+    "houji_usb_debug.c", "houji_usb_protocol.h", "houji_usb_policy.h",
+    "houji_ram_upload.h", "houji_ram_upload.c", "houji_debug.c",
+    "houji_log_ring.h", "houji_upload_test_target.c",
 )
 if usb_cache:
     if not usb_preflight:
