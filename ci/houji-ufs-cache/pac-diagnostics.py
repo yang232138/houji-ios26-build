@@ -41,10 +41,10 @@ diagnostic = '''#if defined(HOUJI_IOS26) && (DEVELOPMENT || DEBUG)
 \t\t    pid, (unsigned long long)esr, instr, (unsigned long long)get_saved_state_pc(state),
 \t\t    (unsigned long long)get_saved_state_lr(state), (unsigned long long)get_saved_state_sp(state),
 \t\t    (unsigned)get_saved_state_cpsr(state));
-\t\tprintf("HOUJI PAC2 p=%d x16=%llx x17=%llx physical=%u map=%u signed=%u jop_match=%u jop_zero=%u\\n",
+\t\tprintf("HOUJI PAC2 p=%d x16=%llx x17=%llx physical=%u map=%u jop_match=%u jop_zero=%u\\n",
 \t\t    pid, (unsigned long long)get_saved_state_reg(state, 16),
 \t\t    (unsigned long long)get_saved_state_reg(state, 17), (unsigned)PAGE_SIZE,
-\t\t    (unsigned)vm_map_page_size(current_map()), (unsigned)task_sign_pointers(current_task()),
+\t\t    (unsigned)vm_map_page_size(current_map()),
 \t\t    (unsigned)(current_thread()->machine.jop_pid == current_task()->jop_pid),
 \t\t    (unsigned)(current_task()->jop_pid == 0));
 \t}
