@@ -9,6 +9,7 @@
 #include <sys/systm.h>
 #include <kern/clock.h>
 #include <kern/thread.h>
+#include <kern/thread_call.h>
 #include <mach/thread_act.h>
 #include <kern/sched_prim.h>
 #include <machine/machine_routines.h>
@@ -114,6 +115,23 @@ static unsigned gUsbCacheFreeSlots, gUsbCacheUsedBanks, gUsbCacheCleanBanks;
 static uint32_t gUsbCacheId0, gUsbCacheId1, gUsbCacheId2, gUsbCacheScr0;
 static uint64_t gUsbCacheDmaPa, gUsbCacheTablePa;
 
+/* Only the USB polling thread writes event history. The first failure from
+ * either thread takes a bounded copy and publishes it to the replay callbacks. */
+enum { UsbEventHistory = 8 };
+static uint32_t gUsbEvents[UsbEventHistory], gUsbEventSequence;
+static struct {
+    uint32_t cmd, cmd_ep, cmd_reg, trb_ep, trb_size, trb_control;
+    uint32_t setup_request, setup_arguments;
+} gUsbEndpointTrace;
+static unsigned gUsbFailureState;
+static struct {
+    char reason[80];
+    uint32_t event_words[UsbEventHistory], event_total, event_bytes, event_position;
+    uint32_t dctl, dsts, dcfg, dalepena;
+    unsigned stage, phase, mps, setups, configured, dtr, waiter, busy;
+    uint32_t cmd, cmd_ep, cmd_reg, trb_ep, trb_size, trb_control, setup_request, setup_arguments;
+} gUsbFirstFailure;
+
 
 /* The root owner must bind before USB startup. No default RAM object exists. */
 static struct hru_receiver upload;
@@ -172,8 +190,70 @@ static void sync_dma(unsigned off,unsigned size)
     flush_dcache64((addr64_t)(u.pa+off),size,TRUE);
     __asm__ volatile("dsb sy" ::: "memory");
 }
+
+static void replay_usb_first_failure(thread_call_param_t first __unused, thread_call_param_t second __unused)
+{
+    if (os_atomic_load(&gUsbFailureState, acquire) != 2) return;
+    const __typeof__(gUsbFirstFailure) *saved = &gUsbFirstFailure;
+    printf("HOUJI USB: stopped: %s [first failure replay]\n", saved->reason);
+    printf("HOUJI USB FIRST: stage=%u phase=%u configured=%u dtr=%u mps=%u setup_count=%u wait=%u busy=%02x\n",
+           saved->stage, saved->phase, saved->configured, saved->dtr, saved->mps, saved->setups,
+           saved->waiter, saved->busy);
+    printf("HOUJI USB DWC3: dctl=%08x dsts=%08x dcfg=%08x ena=%08x event_bytes=%u position=%u events=%u\n",
+           saved->dctl, saved->dsts, saved->dcfg, saved->dalepena, saved->event_bytes,
+           saved->event_position, saved->event_total);
+    printf("HOUJI USB EVENTS: %08x %08x %08x %08x %08x %08x %08x %08x\n",
+           saved->event_words[0], saved->event_words[1], saved->event_words[2], saved->event_words[3],
+           saved->event_words[4], saved->event_words[5], saved->event_words[6], saved->event_words[7]);
+    printf("HOUJI USB EP: cmd_ep=%u cmd=%08x reg=%08x trb_ep=%u size=%08x ctrl=%08x setup=%08x/%08x\n",
+           saved->cmd_ep, saved->cmd, saved->cmd_reg, saved->trb_ep, saved->trb_size,
+           saved->trb_control, saved->setup_request, saved->setup_arguments);
+}
+
+static void save_usb_first_failure(const char *why)
+{
+    if (gUsbCacheStage < 8 || !os_atomic_cmpxchg(&gUsbFailureState, 0, 1, relaxed)) return;
+    __typeof__(gUsbFirstFailure) *saved = &gUsbFirstFailure;
+    strlcpy(saved->reason, why, sizeof(saved->reason));
+    saved->stage = (unsigned)gUsbCacheStage;
+    saved->dctl = rd(DCTL);
+    saved->dsts = rd(DSTS);
+    saved->dcfg = rd(DCFG);
+    saved->dalepena = rd(DALEPENA);
+    saved->event_bytes = rd(GEVNTCOUNT) & 0xffffu;
+    saved->event_position = u.pos;
+    saved->event_total = os_atomic_load(&gUsbEventSequence, acquire);
+    uint32_t first = saved->event_total > UsbEventHistory ? saved->event_total - UsbEventHistory : 0;
+    for (uint32_t i = first; i < saved->event_total; ++i) {
+        saved->event_words[i - first] = os_atomic_load(&gUsbEvents[i % UsbEventHistory], relaxed);
+    }
+    saved->phase = u.phase;
+    saved->mps = u.mps;
+    saved->setups = u.setups;
+    saved->configured = u.configured;
+    saved->dtr = u.dtr;
+    saved->waiter = u.cache_wait_kind;
+    for (unsigned ep = 0; ep < 6; ++ep) saved->busy |= (unsigned)u.busy[ep] << ep;
+    saved->cmd_ep = gUsbEndpointTrace.cmd_ep;
+    saved->cmd = gUsbEndpointTrace.cmd;
+    saved->cmd_reg = gUsbEndpointTrace.cmd_reg;
+    saved->trb_ep = gUsbEndpointTrace.trb_ep;
+    saved->trb_size = gUsbEndpointTrace.trb_size;
+    saved->trb_control = gUsbEndpointTrace.trb_control;
+    saved->setup_request = gUsbEndpointTrace.setup_request;
+    saved->setup_arguments = gUsbEndpointTrace.setup_arguments;
+    os_atomic_store(&gUsbFailureState, 2, release);
+
+    uint64_t deadline;
+    clock_interval_to_deadline(20, NSEC_PER_SEC, &deadline);
+    thread_call_func_delayed(replay_usb_first_failure, NULL, deadline);
+    clock_interval_to_deadline(70, NSEC_PER_SEC, &deadline);
+    thread_call_func_delayed(replay_usb_first_failure, &gUsbFailureState, deadline);
+}
+
 static void fail(const char *why)
 {
+    save_usb_first_failure(why);
     if (!u.failed) printf("HOUJI USB: stopped: %s; permanent DMA retained\n",why);
     u.failed=true;
     if (u.cache_mode && u.cache_lock) {
@@ -188,10 +268,13 @@ static void fail(const char *why)
 static int epcmd(unsigned ep,unsigned cmd,uint32_t p0,uint32_t p1,uint32_t p2)
 {
     if (u.failed || ep>=6) return -1;
+    gUsbEndpointTrace.cmd_ep = ep;
+    gUsbEndpointTrace.cmd = cmd;
     wr(EPBASE(ep)+8,p0); wr(EPBASE(ep)+4,p1); wr(EPBASE(ep),p2);
     wr(EPBASE(ep)+12,cmd|ACTIVE);
     for (unsigned n=0;n<1000;n++) {
         uint32_t v=rd(EPBASE(ep)+12);
+        gUsbEndpointTrace.cmd_reg = v;
         if (!(v&ACTIVE)) {
             if ((v>>12)&15) { fail("endpoint command status"); return -1; }
             if ((cmd&15)==START) u.resource[ep]=(v>>16)&0x7f;
@@ -220,11 +303,17 @@ static void transfer(unsigned ep,unsigned buf,unsigned length,unsigned kind)
 }
 static int complete(unsigned ep)
 {
+    gUsbEndpointTrace.trb_ep = ep;
+    gUsbEndpointTrace.trb_size = 0;
+    gUsbEndpointTrace.trb_control = 0;
     if (ep>=6 || !u.busy[ep]) { fail("unexpected completion"); return -1; }
     sync_dma(trb_off[ep],16);
     volatile uint32_t *t=(volatile uint32_t *)(u.dma+trb_off[ep]);
-    unsigned left=t[2]&0xffffff;
-    if ((t[3]&HWO) || (t[2]>>28) || left>u.requested[ep]) {
+    const uint32_t size = t[2], control = t[3];
+    gUsbEndpointTrace.trb_size = size;
+    gUsbEndpointTrace.trb_control = control;
+    unsigned left=size&0xffffff;
+    if ((control&HWO) || (size>>28) || left>u.requested[ep]) {
         fail("invalid DMA completion"); return -1;
     }
     u.busy[ep]=false;
@@ -286,6 +375,8 @@ static void handle_setup(void)
     const uint8_t *s=(const uint8_t *)(u.dma+SETUP);
     uint8_t *data=(uint8_t *)(u.dma+DATA);
     uint16_t value=(uint16_t)(s[2]|(s[3]<<8)),index=(uint16_t)(s[4]|(s[5]<<8)),length=(uint16_t)(s[6]|(s[7]<<8));
+    gUsbEndpointTrace.setup_request = ((uint32_t)s[0] << 24) | ((uint32_t)s[1] << 16) | value;
+    gUsbEndpointTrace.setup_arguments = ((uint32_t)index << 16) | length;
     unsigned n=0;
     int kind=vusb_request(s[0],s[1],value,index,length);
     u.data_in=(s[0]&0x80)!=0;u.set_line=false;
@@ -426,9 +517,11 @@ static void event(uint32_t e)
     if (type==1) {
         int n=complete(ep);if (n<0) return;
         if (status&1) { fail("USB transfer bus error");return; }
-        if (u.cache_mode) {
-            const unsigned want = ep==2 ? 2u : (ep==3 ? 1u : 0u);
-            if (!want || u.cache_wait_kind!=want) { fail("unexpected cache transfer completion");return; }
+        /* Cache mode owns bulk OUT and IN. EP0 still runs the CDC setup/status
+         * state machine, and EP5 completes the CDC notification as before. */
+        if (u.cache_mode && (ep==2 || ep==3)) {
+            const unsigned want = ep==2 ? 2u : 1u;
+            if (u.cache_wait_kind!=want) { fail("unexpected cache transfer completion");return; }
             IOLockLock(u.cache_lock);
             u.cache_wait_length=(unsigned)n;
             u.cache_wait_error=0;
@@ -470,6 +563,9 @@ static void usb_thread(void *arg __unused,wait_result_t result __unused)
             sync_dma(EVENTS,EVENT_SIZE);
             for (unsigned i=0;i<count && !u.failed;i+=4) {
                 uint32_t e=*(volatile uint32_t *)(u.dma+u.pos);
+                uint32_t sequence = os_atomic_load(&gUsbEventSequence, relaxed);
+                os_atomic_store(&gUsbEvents[sequence % UsbEventHistory], e, relaxed);
+                os_atomic_store(&gUsbEventSequence, sequence + 1, release);
                 u.pos=(u.pos+4)%EVENT_SIZE;u.events++;
                 event(e);
             }
