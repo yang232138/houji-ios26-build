@@ -55,6 +55,7 @@ if usb_cache:
         b"HOUJI USB: stopped: %s [first failure replay]",
         b"HOUJI USB EVENTS:",
         b"HOUJI USB FIRST READ:",
+        b"HOUJI USB BULK OUT: requested=%u posted=%u MPS=%u",
         b"HOUJI USB CACHE: md2 bound to verified read-only HFSX USB volume bytes=%llu",
     ):
         if marker not in data:

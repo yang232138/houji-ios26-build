@@ -75,6 +75,7 @@ void houji_usb_debug_start(void);
 #define TX_SIZE 2048
 #define DMA_SIZE 0x20000
 _Static_assert(RX+RX_SIZE<=DMA_SIZE,"USB RX exceeds DMA allocation");
+_Static_assert(RX_SIZE % 512u == 0, "USB RX must cover whole high-speed bulk packets");
 _Static_assert(TX+TX_SIZE<=RX,"USB RX/TX overlap");
 _Static_assert((RX&63)==0,"USB RX cache alignment");
 static const unsigned trb_off[6]={0x1000,0x1040,0x1080,0x10c0,0x1100,0x1140};
@@ -98,6 +99,7 @@ static struct {
     volatile bool cache_wait_done;
     volatile int cache_wait_error;
     volatile unsigned cache_wait_kind, cache_wait_length;
+    unsigned cache_rx_offset, cache_rx_available;
 } u;
 
 static HoujiUfsHandoff gUsbUfsHandoff;
@@ -1199,20 +1201,43 @@ int houji_usb_cache_receive(struct houji_usb_cache_transport *transport,
     IOLockLock(u.cache_lock);
     if (u.failed || u.cache_wait_kind || u.busy[2]) { IOLockUnlock(u.cache_lock); return -1; }
     if (usb_cache_observe() != 0) { IOLockUnlock(u.cache_lock); return -1; }
+    if (u.cache_rx_available) {
+        const size_t bytes = length < u.cache_rx_available ? length : u.cache_rx_available;
+        memcpy(data, (const void *)(u.dma + RX + u.cache_rx_offset), bytes);
+        u.cache_rx_offset += (unsigned)bytes;
+        u.cache_rx_available -= (unsigned)bytes;
+        if (actual) *actual = bytes;
+        IOLockUnlock(u.cache_lock);
+        return 0;
+    }
+    /* DWC3 OUT descriptors span whole USB packets, even when the wire
+     * parser asks for only a 24-byte HCS1 header. Retain any surplus in the
+     * same bounded, private buffer until the parser consumes it. */
+    const unsigned packet = u.mps;
+    if (packet != 64 && packet != 512) { IOLockUnlock(u.cache_lock); return -1; }
+    const unsigned posted = ((unsigned)length + packet - 1) & ~(packet - 1);
+    if (posted != length) {
+        printf("HOUJI USB BULK OUT: requested=%u posted=%u MPS=%u\n",
+               (unsigned)length, posted, packet);
+    }
     u.cache_wait_kind = 2;
     u.cache_wait_done = false;
     u.cache_wait_error = 0;
     u.cache_wait_length = 0;
-    transfer(2, RX, (unsigned)length, T_NORMAL);
+    transfer(2, RX, posted, T_NORMAL);
     int result = usb_cache_wait_locked(transport);
-    if (result == 0 && (u.cache_wait_length > length || usb_cache_observe() != 0)) {
-        if (u.cache_wait_length > length) fail("USB RX length overflow");
+    if (result == 0 && (u.cache_wait_length > posted || usb_cache_observe() != 0)) {
+        if (u.cache_wait_length > posted) fail("USB RX length overflow");
         result = -1;
     }
     if (result == 0) {
-        sync_dma(RX, RX_SIZE);
-        memcpy(data, (void *)(u.dma + RX), u.cache_wait_length);
-        if (actual) *actual = u.cache_wait_length;
+        const unsigned received = u.cache_wait_length;
+        const size_t bytes = length < received ? length : received;
+        sync_dma(RX, posted);
+        memcpy(data, (const void *)(u.dma + RX), bytes);
+        u.cache_rx_offset = (unsigned)bytes;
+        u.cache_rx_available = received - (unsigned)bytes;
+        if (actual) *actual = bytes;
     }
     u.cache_wait_kind = 0;
     IOLockUnlock(u.cache_lock);
