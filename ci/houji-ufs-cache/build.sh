@@ -14,6 +14,17 @@ if [[ -f "$sources/usb-preflight.patch" ]]; then
   git -C "$XNU_SRC" apply "$sources/usb-preflight.patch"
   cp "$sources/HoujiUsbPreflight.h" "$XNU_SRC/iokit/Kernel/houji-ufs-root/"
 fi
+if [[ -f "$sources/usb-cache.patch" ]]; then
+  git -C "$XNU_SRC" apply --check "$sources/usb-cache.patch"
+  git -C "$XNU_SRC" apply "$sources/usb-cache.patch"
+  for name in HoujiUsbCache.h HoujiUsbCacheTransport.h HoujiUsbCacheManifest.h \
+              HoujiUsbLease.h HoujiUsbDmaLayout.h HoujiUsbDmaSession.h \
+              houji-cache-stream.h houji-cache-stream.c \
+              houji-cache-usb-wire.h houji-cache-usb-wire.c \
+              houji-cache-usb-witness.h; do
+    cp "$sources/$name" "$XNU_SRC/iokit/Kernel/houji-ufs-root/"
+  done
+fi
 python3 "$sources/prepare.py" "$XNU_SRC"
 sdk=$(xcrun --sdk macosx --show-sdk-path)
 cp "$sdk/System/Library/Frameworks/Kernel.framework/Headers/IOKit/hid/IOHIDUsageTables.h" \

@@ -1,0 +1,101 @@
+#include "houji-cache-usb-wire.h"
+
+enum { FrameBytes = 24, ChunkBytes = 256 * 1024 };
+
+static void put32(uint8_t *buffer, uint32_t value)
+{
+    for (unsigned i = 0; i < 4; ++i) {
+        buffer[i] = (uint8_t)(value >> (8 * i));
+    }
+}
+
+static uint32_t get32(const uint8_t *buffer)
+{
+    uint32_t value = 0;
+    for (unsigned i = 0; i < 4; ++i) {
+        value |= (uint32_t)buffer[i] << (8 * i);
+    }
+    return value;
+}
+
+int houji_cache_usb_within_deadline(void *context)
+{
+    struct houji_cache_usb_wire *wire = (struct houji_cache_usb_wire *)context;
+    return wire && !wire->failed && wire->within_deadline && wire->within_deadline(wire->transport);
+}
+
+static int transfer(struct houji_cache_usb_wire *wire, uint8_t *buffer, size_t length, int send)
+{
+    while (length) {
+        if (!houji_cache_usb_within_deadline(wire)) {
+            return -1;
+        }
+        size_t actual = 0;
+        int result = send ? wire->transmit(wire->transport, buffer, length, &actual)
+                          : wire->receive(wire->transport, buffer, length, &actual);
+        if (result || !actual || actual > length) {
+            return -1;
+        }
+        buffer += actual;
+        length -= actual;
+    }
+    return houji_cache_usb_within_deadline(wire) ? 0 : -1;
+}
+
+int houji_cache_usb_read(void *context, uint64_t offset, void *data, size_t length, size_t *actual)
+{
+    if (!actual) {
+        return -1;
+    }
+    *actual = 0;
+    struct houji_cache_usb_wire *wire = (struct houji_cache_usb_wire *)context;
+    if (!wire || !wire->transmit || !wire->receive || !data || length != ChunkBytes ||
+        offset % ChunkBytes || offset > wire->volume_bytes || length > wire->volume_bytes - offset ||
+        !houji_cache_usb_within_deadline(wire)) {
+        return -1;
+    }
+
+    wire->ack_pending = 0;
+    uint32_t id = ++wire->last_id;
+    if (!id) {
+        id = ++wire->last_id;
+    }
+    const uint32_t low = (uint32_t)offset;
+    const uint32_t high = (uint32_t)(offset >> 32);
+    uint8_t frame[FrameBytes] = {'H', 'C', 'R', '1'};
+    put32(frame + 4, id);
+    put32(frame + 8, low);
+    put32(frame + 12, high);
+    put32(frame + 16, ChunkBytes);
+    if (transfer(wire, frame, sizeof(frame), 1) != 0 || transfer(wire, frame, sizeof(frame), 0) != 0 ||
+        frame[0] != 'H' || frame[1] != 'C' || frame[2] != 'S' || frame[3] != '1' ||
+        get32(frame + 4) != id || get32(frame + 8) != low || get32(frame + 12) != high ||
+        get32(frame + 16) != ChunkBytes || get32(frame + 20) != 0 ||
+        transfer(wire, (uint8_t *)data, length, 0) != 0) {
+        wire->failed = 1;
+        return -1;
+    }
+    wire->last_offset = offset;
+    wire->ack_pending = 1;
+    *actual = length;
+    return 0;
+}
+
+int houji_cache_usb_ack_verified(struct houji_cache_usb_wire *wire, uint64_t offset, size_t length)
+{
+    if (!wire || !wire->transmit || !wire->ack_pending || offset != wire->last_offset || length != ChunkBytes ||
+        !houji_cache_usb_within_deadline(wire)) {
+        return -1;
+    }
+    wire->ack_pending = 0;
+    uint8_t frame[FrameBytes] = {'H', 'C', 'A', '1'};
+    put32(frame + 4, wire->last_id);
+    put32(frame + 8, (uint32_t)offset);
+    put32(frame + 12, (uint32_t)(offset >> 32));
+    put32(frame + 16, ChunkBytes);
+    if (transfer(wire, frame, sizeof(frame), 1) != 0) {
+        wire->failed = 1;
+        return -1;
+    }
+    return 0;
+}

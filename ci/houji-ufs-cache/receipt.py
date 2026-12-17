@@ -35,6 +35,26 @@ if usb_preflight:
     if b"HOUJI USB PREFLIGHT: SID40" not in data or b"HOUJI USB PREFLIGHT: DWC3" not in data:
         raise SystemExit("Linked kernel missing the USB preflight")
     files += [sources / "usb-preflight.patch", ufs / "HoujiUsbPreflight.h"]
+usb_cache = (sources / "usb-cache.patch").is_file()
+usb_cache_files = (
+    "HoujiUsbCache.h", "HoujiUsbCacheTransport.h", "HoujiUsbCacheManifest.h",
+    "HoujiUsbLease.h", "HoujiUsbDmaLayout.h", "HoujiUsbDmaSession.h",
+    "houji-cache-stream.h", "houji-cache-stream.c",
+    "houji-cache-usb-wire.h", "houji-cache-usb-wire.c", "houji-cache-usb-witness.h",
+)
+if usb_cache:
+    if not usb_preflight:
+        raise SystemExit("USB cache integration requires the USB preflight baseline")
+    for marker in (
+        b"HOUJI USB CACHE: SID40 slot=%u bank=%u translated DMA active",
+        b"HOUJI USB CACHE: witness offset=%llu bytes=%u SHA256 PASS",
+        b"HOUJI USB CACHE: DWC3 running iova=%llx dma=%llx; CDC serial HOUJIDBG001",
+        b"HOUJI USB CACHE: md2 bound to verified read-only HFSX USB volume bytes=%llu",
+    ):
+        if marker not in data:
+            raise SystemExit(f"Linked kernel missing USB cache marker {marker!r}")
+    files += [sources / "usb-cache.patch"]
+    files += [sources / name for name in usb_cache_files]
 receipt = {
     "profile": "houji-23g90-ufs-cache-readonly",
     "uefi_handoff": True,
@@ -42,6 +62,7 @@ receipt = {
     "independent_ram_cache": True,
     "usb_preflight": usb_preflight,
     "usb_preflight_replay": usb_preflight and b"HOUJI USB SNAPSHOT: saved at XNU bring-up" in data,
+    "usb_cache": usb_cache,
     "evidence_class": "host",
     "kernel_sha256": hashlib.sha256(data).hexdigest(),
     "source_sha256": {path.name: hashlib.sha256(path.read_text().encode()).hexdigest()
