@@ -6,6 +6,7 @@
 #include <stdint.h>
 #else
 #include <sys/types.h>
+#include <stdint.h>
 #endif
 
 #define HRU_HEADER 40u
