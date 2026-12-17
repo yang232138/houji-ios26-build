@@ -56,12 +56,15 @@ if usb_cache:
         b"HOUJI USB EVENTS:",
         b"HOUJI USB FIRST READ:",
         b"HOUJI USB BULK OUT: requested=%u posted=%u MPS=%u",
+        b"HOUJI PAC1 p=%d",
+        b"HOUJI PAC2 p=%d",
         b"HOUJI USB CACHE: md2 bound to verified read-only HFSX USB volume bytes=%llu",
     ):
         if marker not in data:
             raise SystemExit(f"Linked kernel missing USB cache marker {marker!r}")
     files += [sources / "usb-cache.patch"]
     files += [sources / name for name in usb_cache_files]
+    files += [sources / "pac-diagnostics.py"]
 receipt = {
     "profile": "houji-23g90-ufs-cache-readonly",
     "uefi_handoff": True,

@@ -1216,7 +1216,9 @@ int houji_usb_cache_receive(struct houji_usb_cache_transport *transport,
     const unsigned packet = u.mps;
     if (packet != 64 && packet != 512) { IOLockUnlock(u.cache_lock); return -1; }
     const unsigned posted = ((unsigned)length + packet - 1) & ~(packet - 1);
-    if (posted != length) {
+    static bool reported_bulk_out;
+    if (posted != length && !reported_bulk_out) {
+        reported_bulk_out = true;
         printf("HOUJI USB BULK OUT: requested=%u posted=%u MPS=%u\n",
                (unsigned)length, posted, packet);
     }
