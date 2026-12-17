@@ -108,8 +108,12 @@ houjiUsbReadLeaseRegisters(const HoujiUsbLease *lease, const HoujiUfsHandoff *uf
     out->ttbr0hi = read(smmu, context + 0x24);
     out->ttbr1lo = read(smmu, context + 0x28);
     out->ttbr1hi = read(smmu, context + 0x2c);
-    if (out->sctlr || out->cbar || out->cba2r || out->ttbr0lo || out->ttbr0hi ||
-        out->ttbr1lo || out->ttbr1hi || read(smmu, context + 0x58)) return HoujiUsbResourcesDirty;
+    /* Match the UEFI UFS handoff's spare-bank rule: no live stream may use
+     * this bank, CBAR/CBA2R are clear, no fault is pending, and SCTLR.M is 0.
+     * A disabled bank can retain stale TTBRs from an earlier firmware stage;
+     * they are inert while M=0 and are rewritten before this context enables. */
+    if ((out->sctlr & 1u) || out->cbar || out->cba2r || read(smmu, context + 0x58))
+        return HoujiUsbResourcesDirty;
     return HoujiUsbLeaseReady;
 }
 

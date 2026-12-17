@@ -777,10 +777,11 @@ static bool usb_cache_pick_lease(void)
         --b;
         if (b == gUsbUfsHandoff.bank || used[b]) continue;
         const unsigned context = (pages + b) * 4096u;
-        if (read_reg(s, context) || read_reg(s, 0x1000 + 4 * b) ||
-            read_reg(s, 0x1800 + 4 * b) || read_reg(s, context + 0x20) ||
-            read_reg(s, context + 0x24) || read_reg(s, context + 0x28) ||
-            read_reg(s, context + 0x2c) || read_reg(s, context + 0x58)) continue;
+        /* A spare disabled bank may carry stale TTBRs while SCTLR.M=0.  The
+         * UEFI UFS handoff uses the same rule; no live stream may use it and
+         * CBAR/CBA2R/FSR must be clear.  Program reads back all fields. */
+        if ((read_reg(s, context) & 1u) || read_reg(s, 0x1000 + 4 * b) ||
+            read_reg(s, 0x1800 + 4 * b) || read_reg(s, context + 0x58)) continue;
         ++gUsbCacheCleanBanks;
         if (bank == banks) bank = b;
     }
