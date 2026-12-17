@@ -1,5 +1,5 @@
 diff --git a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
-index 5de6cd3..c7df29f 100644
+index 5de6cd3..8cb4eb7 100644
 --- a/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
 +++ b/iokit/Kernel/houji-ufs-root/HoujiUfsRead.cpp
 @@ -382,6 +382,7 @@ static void reportCpuFrequencyReadOnly(void) {
@@ -10,7 +10,7 @@ index 5de6cd3..c7df29f 100644
  extern "C" void houji_ufs_root_attach(void) {
    initializeNativeFlags();
    static bool attempted;
-@@ -394,8 +395,13 @@ extern "C" void houji_ufs_root_attach(void) {
+@@ -394,8 +395,15 @@ extern "C" void houji_ufs_root_attach(void) {
      return;
    }
    reportHoujiUsbPreflight();
@@ -19,6 +19,8 @@ index 5de6cd3..c7df29f 100644
 +  if (ensureNative()) {
 +    int usbCache = 0;
 +    PE_parse_boot_argn("houji_usb_cache", &usbCache, sizeof(usbCache));
++    usbCacheDiagRecord("HOUJI USB CACHE SELECT: arg=%d\n", usbCache);
++    scheduleUsbCacheDiag();
 +    if (usbCache == 1 && startHoujiUsbCache()) return;
 +    if (!publishIndependentCache())
 +      nativeStage("independent RAM cache extent missing or invalid");

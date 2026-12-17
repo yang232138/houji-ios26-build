@@ -106,6 +106,10 @@ static HoujiUsbDmaPlatform gUsbPlatform;
 static HoujiUsbDmaSession gUsbSession;
 static HoujiUsbDmaMemory gUsbMemory;
 static vm_offset_t gUsbGcc;
+static int gUsbCacheStage = -1, gUsbCacheLeaseResult = -1;
+static int gUsbCacheLayoutResult = -1, gUsbCacheAttachResult = -1;
+static unsigned gUsbCacheSlot, gUsbCacheBank;
+static uint64_t gUsbCacheDmaPa, gUsbCacheTablePa;
 
 
 /* The root owner must bind before USB startup. No default RAM object exists. */
@@ -759,9 +763,12 @@ static bool usb_cache_pick_lease(void)
     gUsbLease.sid = HoujiUsbSid;
     gUsbLease.slot = slot;
     gUsbLease.bank = bank;
+    gUsbCacheSlot = slot;
+    gUsbCacheBank = bank;
     const enum HoujiUsbLeaseResult result = houjiUsbLeaseCheck(&gUsbLease, &gUsbUfsHandoff,
         usb_cache_read_register, (void *)gUsbGcc, (void *)(u.regs + 0xc000), (void *)s,
         &gUsbLeaseSnapshot);
+    gUsbCacheLeaseResult = (int)result;
     printf("HOUJI USB CACHE: lease slot=%u bank=%u result=%d\n", slot, bank, (int)result);
     return result == HoujiUsbLeaseReady;
 }
@@ -796,20 +803,22 @@ int houji_usb_cache_start(void)
     if (enabled != 1 || attempted) return -1;
     attempted = true;
     if (u.regs || u.smmu || u.dma) return -1;
+    gUsbCacheStage = 1;
     u.mps = 512;
     u.coding[0] = 0; u.coding[1] = 0xc2; u.coding[2] = 1; u.coding[6] = 8;
     printf("HOUJI USB CACHE: SID40 independent SMMU attempt\n");
 
     DTEntry root;
-    void const *compatible = NULL, *target = NULL;
-    unsigned compatible_n = 0, target_n = 0;
+    void const *compatible = NULL;
+    unsigned compatible_n = 0;
     if (SecureDTLookupEntry(NULL, "/", &root) != kSuccess ||
         SecureDTGetProperty(root, "compatible", &compatible, &compatible_n) != kSuccess ||
-        SecureDTGetProperty(root, "target-type", &target, &target_n) != kSuccess ||
-        !huc_board(compatible, compatible_n, target, target_n)) {
+        !huc_token((const char *)compatible, compatible_n, "xiaomi,houji") ||
+        !huc_token((const char *)compatible, compatible_n, "qcom,sm8650")) {
         printf("HOUJI USB CACHE: houji/SM8650 ADT guard refused\n");
         return -1;
     }
+    gUsbCacheStage = 2;
     DTEntry chosen;
     const void *property = NULL;
     unsigned bytes = 0;
@@ -825,6 +834,7 @@ int houji_usb_cache_start(void)
         printf("HOUJI USB CACHE: UEFI UFS handoff not released\n");
         return -1;
     }
+    gUsbCacheStage = 3;
     gUsbGcc = ml_io_map(0x139000, 0x1000);
     u.regs = ml_io_map(0xa600000, 0xe000);
     u.smmu = ml_io_map(0x15000000, HOUJI_UFS_SMMU_BYTES);
@@ -840,6 +850,7 @@ int houji_usb_cache_start(void)
         printf("HOUJI USB CACHE: clock or power gate refused\n");
         return -1;
     }
+    gUsbCacheStage = 4;
     const uint32_t id = rd(0xc120), hw = rd(0xc140);
     const unsigned width = hw >> 24;
     printf("HOUJI USB CACHE: DWC3 id=%08x hw=%08x awidth=%u gctl=%08x dctl=%08x dsts=%08x\n",
@@ -862,12 +873,17 @@ int houji_usb_cache_start(void)
         printf("HOUJI USB CACHE: DWC3 halt refused\n");
         return -1;
     }
+    gUsbCacheStage = 5;
     if (rd(GEVNTCOUNT) & 0xffff) wr(GEVNTCOUNT, rd(GEVNTCOUNT) & 0xffff);
     if (!usb_cache_pick_lease()) return -1;
+    gUsbCacheStage = 6;
 
     if (!usb_cache_alloc_contig(&u.tables, &u.table_pa,
             (size_t)HoujiUsbTablePages * HoujiUsbDmaPage, 0xfff, "SMMU table") ||
         !usb_cache_alloc_contig(&u.dma, &u.pa, DMA_SIZE, 0x3fff, "DWC3 DMA")) return -1;
+    gUsbCacheDmaPa = u.pa;
+    gUsbCacheTablePa = u.table_pa;
+    gUsbCacheStage = 7;
     u.device_dma = UINT64_C(0x10000000);
     if (!vusb_dma_allowed(u.pa, DMA_SIZE, width)) {
         printf("HOUJI USB CACHE: owned DMA width/range guard refused\n");
@@ -875,12 +891,14 @@ int houji_usb_cache_start(void)
     }
     ArmSmmu4KConfig table_config;
     ArmSmmu4KRange ranges[HoujiUsbDmaRangeCount];
-    if (houjiUsbDmaLayout(gPhysBase, gPhysSize, u.pa, u.device_dma, u.table_pa,
-                          &table_config, ranges) != ArmSmmu4KSuccess) {
+    gUsbCacheLayoutResult = (int)houjiUsbDmaLayout(gPhysBase, gPhysSize, u.pa, u.device_dma,
+                                                   u.table_pa, &table_config, ranges);
+    if (gUsbCacheLayoutResult != (int)ArmSmmu4KSuccess) {
         printf("HOUJI USB CACHE: SMMU layout refused ram=%lx bytes=%lx dma=%llx table=%llx\n",
                gPhysBase, gPhysSize, u.pa, u.table_pa);
         return -1;
     }
+    gUsbCacheStage = 8;
     gUsbMemory.ram_base = gPhysBase;
     gUsbMemory.ram_bytes = gPhysSize;
     gUsbMemory.dma_phys = u.pa;
@@ -902,22 +920,26 @@ int houji_usb_cache_start(void)
     memset(&gUsbSession, 0, sizeof(gUsbSession));
     const ArmSmmu4KStatus attach = houjiUsbDmaAttach(&gUsbPlatform, &gUsbLease,
         &gUsbLeaseSnapshot, &gUsbMemory, &gUsbSession);
+    gUsbCacheAttachResult = (int)attach;
     if (attach != ArmSmmu4KSuccess) {
         printf("HOUJI USB CACHE: SMMU attach failed code=%u\n", (unsigned)attach);
         return -1;
     }
+    gUsbCacheStage = 9;
     printf("HOUJI USB CACHE: SID40 slot=%u bank=%u translated DMA active iova=%llx dma=%llx\n",
            gUsbLease.slot, gUsbLease.bank, u.device_dma, u.pa);
     if (houjiUsbDmaObserve(&gUsbPlatform, &gUsbSession) != ArmSmmu4KSuccess) {
         printf("HOUJI USB CACHE: SMMU observation after attach failed\n");
         return -1;
     }
+    gUsbCacheStage = 10;
     u.cache_lock = IOLockAlloc();
     if (!u.cache_lock) {
         printf("HOUJI USB CACHE: wait lock allocation failed\n");
         return -1;
     }
     u.cache_mode = true;
+    gUsbCacheStage = 11;
 
     vm_offset_t qs = ml_io_map(0xa6f8800, 0x100);
     if (!qs) return -1;
@@ -928,6 +950,7 @@ int houji_usb_cache_start(void)
     wr(DCTL, RESET);
     for (i = 0; i < 500 && (rd(DCTL) & RESET); i++) delay(1000);
     if (rd(DCTL) & RESET) { fail("controller reset timeout"); return -1; }
+    gUsbCacheStage = 12;
     sync_dma(0, DMA_SIZE);
     wr(GEVNTADRLO, (uint32_t)u.device_dma);
     wr(GEVNTADRHI, (uint32_t)(u.device_dma >> 32));
@@ -944,6 +967,7 @@ int houji_usb_cache_start(void)
         epcmd(1, SET_RESOURCE, 1, 0, 0)) return -1;
     wr(DALEPENA, 3); setup_arm();
     if (u.failed) return -1;
+    gUsbCacheStage = 13;
     uint32_t hs = read_reg(qs, 0x10), ss = read_reg(qs, 0x30);
     *(volatile uint32_t *)(qs + 0x10) = hs | (1u << 20) | (1u << 28);
     *(volatile uint32_t *)(qs + 0x30) = ss | (1u << 24);
@@ -957,9 +981,23 @@ int houji_usb_cache_start(void)
         fail("poll thread creation"); wr(DCTL, rd(DCTL) & ~RUN); return -1;
     }
     thread_deallocate(thread);
+    gUsbCacheStage = 14;
     printf("HOUJI USB CACHE: DWC3 running iova=%llx dma=%llx; CDC serial HOUJIDBG001\n",
            u.device_dma, u.pa);
     return 0;
+}
+
+void houji_usb_cache_diag_read(struct houji_usb_cache_diag *diag)
+{
+    if (!diag) return;
+    diag->stage = gUsbCacheStage;
+    diag->lease_result = gUsbCacheLeaseResult;
+    diag->layout_result = gUsbCacheLayoutResult;
+    diag->attach_result = gUsbCacheAttachResult;
+    diag->slot = gUsbCacheSlot;
+    diag->bank = gUsbCacheBank;
+    diag->dma = gUsbCacheDmaPa;
+    diag->tables = gUsbCacheTablePa;
 }
 
 int houji_usb_cache_wait_ready(struct houji_usb_cache_transport *transport, unsigned seconds)

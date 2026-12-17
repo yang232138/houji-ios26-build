@@ -21,8 +21,38 @@ static IOLock *gUsbCacheIOLock;
 static uint32_t gUsbCacheLoadedIndex = 0xffffffffu;
 static bool gUsbCacheWitnessPassed;
 static bool gUsbCachePermanentFailed;
+static char gUsbCacheDiagLog[1024];
+static size_t gUsbCacheDiagLength;
 static_assert(sizeof(houjiUsbCacheDigestHex) ==
               (size_t)HOUJI_USB_CACHE_CHUNK_COUNT * 64u + 1u, "USB cache digest table length");
+
+static void usbCacheDiagRecord(const char *format, ...)
+{
+    const size_t remaining = sizeof(gUsbCacheDiagLog) - gUsbCacheDiagLength;
+    if (remaining <= 1) return;
+    char *line = gUsbCacheDiagLog + gUsbCacheDiagLength;
+    va_list args;
+    va_start(args, format);
+    const int written = vsnprintf(line, remaining, format, args);
+    va_end(args);
+    if (written <= 0 || (size_t)written >= remaining) {
+        *line = '\0';
+        return;
+    }
+    gUsbCacheDiagLength += (size_t)written;
+}
+
+static void replayUsbCacheDiag(thread_call_param_t, thread_call_param_t)
+{
+    IOLog("HOUJI USB CACHE SNAPSHOT: saved during XNU bring-up\n%s", gUsbCacheDiagLog);
+}
+
+static void scheduleUsbCacheDiag(void)
+{
+    uint64_t deadline;
+    clock_interval_to_deadline(20, NSEC_PER_SEC, &deadline);
+    thread_call_func_delayed(replayUsbCacheDiag, nullptr, deadline);
+}
 
 static unsigned usbCacheHexNibble(char value)
 {
@@ -189,12 +219,22 @@ static bool startHoujiUsbCache(void)
         return false;
     }
     usbCacheInitWire();
-    if (houji_usb_cache_start() != 0) {
+    const int startResult = houji_usb_cache_start();
+    struct houji_usb_cache_diag diag;
+    houji_usb_cache_diag_read(&diag);
+    usbCacheDiagRecord("HOUJI USB CACHE DIAG: start=%d stage=%d lease=%d layout=%d attach=%d slot=%u bank=%u dma=%llx tbl=%llx\n",
+        startResult, diag.stage, diag.lease_result, diag.layout_result, diag.attach_result,
+        diag.slot, diag.bank, (unsigned long long)diag.dma, (unsigned long long)diag.tables);
+    scheduleUsbCacheDiag();
+    if (startResult != 0) {
         gUsbCachePermanentFailed = true;
         IOLog("HOUJI USB CACHE: SMMU/DWC3 start refused\n");
         return false;
     }
-    if (houji_usb_cache_wait_ready(&gUsbCacheTransport, 45) != 0) {
+    const int ready = houji_usb_cache_wait_ready(&gUsbCacheTransport, 45);
+    usbCacheDiagRecord("HOUJI USB CACHE WAIT: ready=%d failed=%d\n", ready, houji_usb_cache_failed());
+    scheduleUsbCacheDiag();
+    if (ready != 0) {
         gUsbCachePermanentFailed = true;
         IOLog("HOUJI USB CACHE: no CDC host before deadline failed=%d\n",
               houji_usb_cache_failed());
@@ -204,6 +244,9 @@ static bool startHoujiUsbCache(void)
     usbCacheSetDeadline(90);
     const enum houji_cache_result witness = houji_cache_usb_witness(&gUsbCacheManifest,
         &gUsbCacheWire, usbCacheSha256, gUsbCacheChunk, sizeof(gUsbCacheChunk), usbCacheReport);
+    usbCacheDiagRecord("HOUJI USB CACHE WITNESS: result=%u failed=%d\n",
+                       (unsigned)witness, houji_usb_cache_failed());
+    scheduleUsbCacheDiag();
     if (witness != HOUJI_CACHE_OK) {
         gUsbCachePermanentFailed = true;
         IOLog("HOUJI USB CACHE: witness failed result=%u\n", (unsigned)witness);
@@ -217,6 +260,8 @@ static bool startHoujiUsbCache(void)
         return false;
     }
     gUsbCacheWitnessPassed = true;
+    usbCacheDiagRecord("HOUJI USB CACHE MD2: registered=1\n");
+    scheduleUsbCacheDiag();
     IOLog("HOUJI USB CACHE: md2 bound to verified read-only HFSX USB volume bytes=%llu\n",
           (unsigned long long)UINT64_C(5284823040));
     return true;
