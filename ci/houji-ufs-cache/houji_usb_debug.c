@@ -773,17 +773,18 @@ static bool usb_cache_pick_lease(void)
         return false;
     }
     unsigned bank = banks;
-    for (unsigned b = banks; b > stage2;) {
-        --b;
-        if (b == gUsbUfsHandoff.bank || used[b]) continue;
-        const unsigned context = (pages + b) * 4096u;
-        /* A spare disabled bank may carry stale TTBRs while SCTLR.M=0.  The
-         * UEFI UFS handoff uses the same rule; no live stream may use it and
-         * CBAR/CBA2R/FSR must be clear.  Program reads back all fields. */
-        if ((read_reg(s, context) & 1u) || read_reg(s, 0x1000 + 4 * b) ||
-            read_reg(s, 0x1800 + 4 * b) || read_reg(s, context + 0x58)) continue;
-        ++gUsbCacheCleanBanks;
-        if (bank == banks) bank = b;
+    if (banks >= 2) {
+        /* QcomDwc3 smmuIdentity(): the last bank is the shared bypass bank;
+         * take the highest remaining bank no live stream uses and whose
+         * SCTLR.M is clear.  Program rewrites all context fields and FSR. */
+        for (unsigned b = banks - 1; b > stage2;) {
+            --b;
+            if (b < stage2) break;
+            if (b == gUsbUfsHandoff.bank || used[b]) continue;
+            if (read_reg(s, (pages + b) * 4096u) & 1u) continue;
+            ++gUsbCacheCleanBanks;
+            if (bank == banks) bank = b;
+        }
     }
     if (bank == banks) {
         gUsbCachePickFailure = 5;
@@ -983,6 +984,11 @@ int houji_usb_cache_start(void)
     for (i = 0; i < 500 && (rd(DCTL) & RESET); i++) delay(1000);
     if (rd(DCTL) & RESET) { fail("controller reset timeout"); return -1; }
     gUsbCacheStage = 12;
+    /* QcomDwc3 XDCI_CONTROLLER_RESET(): force device role, keep the eUSB2
+     * PHY clock out of suspend, and apply the same post-reset quirk. */
+    wr(GCTL, (rd(GCTL) & ~(3u << 12)) | (2u << 12));
+    wr(0xc200, rd(0xc200) & ~((1u << 6) | (1u << 8)));
+    wr(0xc2c0, rd(0xc2c0) & ~(1u << 17));
     sync_dma(0, DMA_SIZE);
     wr(GEVNTADRLO, (uint32_t)u.device_dma);
     wr(GEVNTADRHI, (uint32_t)(u.device_dma >> 32));
