@@ -68,6 +68,9 @@ if usb_cache:
     if b"HOUJI XPC p=%d signal=5" not in data:
         raise SystemExit("Linked kernel missing xpcproxy SIGTRAP telemetry")
     files += [sources / "xpc-trap-overlay.py"]
+    if b"IOSURFACE published=%u clients=%u attempts=%u creates=%u" not in data or b"Read-only houji display qualification counters" not in data:
+        raise SystemExit("Linked kernel missing the read-only display stage telemetry")
+    files += [sources / "display-stage-overlay.py"]
 receipt = {
     "profile": "houji-23g90-ufs-cache-readonly",
     "uefi_handoff": True,
