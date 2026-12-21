@@ -28,6 +28,10 @@ struct houji_cache_usb_read_report {
 /* The caller serializes requests and supplies a bounded byte stream. A stream
  * failure invalidates this session; reopen and reset the transport to retry. */
 struct houji_cache_usb_wire {
+#ifdef A31_DUAL
+    uint8_t session[32];
+    unsigned role, active, source_error;
+#endif
     void *transport;
     int (*transmit)(void *, const void *, size_t, size_t *);
     int (*receive)(void *, void *, size_t, size_t *);
@@ -42,6 +46,9 @@ struct houji_cache_usb_wire {
 
 /* Adapter for houji_cache_io.read. The existing manifest verifier authenticates
  * the returned bytes before they can become block device data. */
+#ifdef A31_DUAL
+int a31_begin(struct houji_cache_usb_wire *,const uint8_t [16]);
+#endif
 int houji_cache_usb_read(void *, uint64_t, void *, size_t, size_t *);
 int houji_cache_usb_within_deadline(void *);
 /* Only the caller which has authenticated the complete received block may

@@ -43,6 +43,7 @@ python3 "$sources/prepare.py" "$XNU_SRC"
 python3 "$sources/pac-diagnostics.py" "$XNU_SRC"
 python3 "$sources/xpc-trap-overlay.py" "$XNU_SRC"
 python3 "$sources/display-stage-overlay.py" "$XNU_SRC"
+python3 "$sources/a32_integrate.py" "$XNU_SRC"
 sdk=$(xcrun --sdk macosx --show-sdk-path)
 cp "$sdk/System/Library/Frameworks/Kernel.framework/Headers/IOKit/hid/IOHIDUsageTables.h" \
   "$XNU_SRC/iokit/Kernel/arm/hid/IOHIDUsageTables.h"

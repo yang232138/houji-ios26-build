@@ -2,7 +2,7 @@ name: houji standalone read-only UFS cache trial
 
 on:
   push:
-    branches: [ci/houji-ufs-cache-readonly, ci/houji-display-stage-23g90]
+    branches: [ci/resource-a32]
     paths:
       - '.github/workflows/houji-ufs-cache.yml'
       - 'ci/houji-ufs-cache/**'

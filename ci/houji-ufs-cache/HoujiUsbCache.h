@@ -2,6 +2,9 @@
 /* USB SID 0x40 read-only 23G90 cache: manifest-verified 256 KiB chunks. */
 #ifndef HOUJI_USB_CACHE_H
 #define HOUJI_USB_CACHE_H
+#define A31_DUAL 1
+#include "a32_status.h"
+#include <kern/thread_call.h>
 #include "HoujiUsbCacheTransport.h"
 #include "HoujiUsbDmaSession.h"
 #include "houji-cache-stream.h"
@@ -145,6 +148,9 @@ static void usbCacheReport(uint64_t offset, size_t verified, enum houji_cache_re
     }
 }
 
+#ifdef A31_DUAL
+#include "a31_io.inc"
+#else
 static int usbCacheFetchChunk(size_t index)
 {
     if (!gUsbCacheDigestsReady || index >= HOUJI_USB_CACHE_CHUNK_COUNT) return -1;
@@ -210,6 +216,7 @@ static int nativeUsbCacheTransfer(void *context __unused, uint64_t offset, void 
     return error;
 }
 
+#endif
 static int nativeUsbCacheSynchronize(void *context __unused)
 {
     return EROFS;
@@ -217,6 +224,9 @@ static int nativeUsbCacheSynchronize(void *context __unused)
 
 static bool startHoujiUsbCache(void)
 {
+#ifdef A31_DUAL
+    if (gUsbCachePermanentFailed) return false;
+#endif
     if (gUsbCacheWitnessPassed) return true;
     if (gUsbCachePermanentFailed) return false;
     gUsbCacheIOLock = IOLockAlloc();
@@ -256,6 +266,15 @@ static bool startHoujiUsbCache(void)
     }
     IOLog("HOUJI USB CACHE: host CDC serial ready; starting witness\n");
     usbCacheSetDeadline(90);
+#ifdef A31_DUAL
+    uint8_t nonce[16];
+    a32_random(nonce);
+    if (a31_begin(&gUsbCacheWire,nonce)) {
+        gUsbCachePermanentFailed=true;
+        return false;
+    }
+    a32_set(S_PHASE,1);
+#endif
     const enum houji_cache_result witness = houji_cache_usb_witness(&gUsbCacheManifest,
         &gUsbCacheWire, usbCacheSha256, gUsbCacheChunk, sizeof(gUsbCacheChunk), usbCacheReport);
     usbCacheDiagRecord("HOUJI USB CACHE WITNESS: result=%u failed=%d\n",
@@ -268,11 +287,17 @@ static bool startHoujiUsbCache(void)
     }
     gUsbCacheLoadedIndex = (uint32_t)(((UINT64_C(1) << 32) + 262144u) / 262144u);
     static const struct mdev_ops usbCacheOps = {nativeUsbCacheTransfer, nativeUsbCacheSynchronize};
-    if (mdevadd_ops(2, HOUJI_USB_CACHE_BYTES, &usbCacheOps, nullptr) == (dev_t)-1) {
+    dev_t bound=mdevadd_ops(2, HOUJI_USB_CACHE_BYTES, &usbCacheOps, nullptr);
+    if (bound == (dev_t)-1) {
         gUsbCachePermanentFailed = true;
         IOLog("HOUJI USB CACHE: md2 registration failed\n");
         return false;
     }
+#ifdef A31_DUAL
+    a32_set(S_PHASE,2);
+    a31_init(bound,&usbCacheOps);
+    a32_sample_start();
+#endif
     gUsbCacheWitnessPassed = true;
     usbCacheDiagRecord("HOUJI USB CACHE MD2: registered=1\n");
     scheduleUsbCacheDiag();

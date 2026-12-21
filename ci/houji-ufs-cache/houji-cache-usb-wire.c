@@ -54,6 +54,9 @@ transfer(struct houji_cache_usb_wire *wire, uint8_t *buffer, size_t length, int 
     return report;
 }
 
+#ifdef A31_DUAL
+#include "a31_frames.inc"
+#endif
 int houji_cache_usb_read(void *context, uint64_t offset, void *data, size_t length, size_t *actual)
 {
     if (!actual) {
@@ -67,6 +70,10 @@ int houji_cache_usb_read(void *context, uint64_t offset, void *data, size_t leng
         return -1;
     }
 
+#ifdef A31_DUAL
+    if (!wire->active || wire->ack_pending || wire->last_id==UINT32_MAX ||
+        wire->role>1 || wire->source_error) { wire->failed=1; return -1; }
+#endif
     wire->ack_pending = 0;
     uint32_t id = ++wire->last_id;
     if (!id) {
@@ -83,6 +90,28 @@ int houji_cache_usb_read(void *context, uint64_t offset, void *data, size_t leng
     put32(frame + 8, low);
     put32(frame + 12, high);
     put32(frame + 16, ChunkBytes);
+#ifdef A31_DUAL
+    uint8_t extended[88];
+    a31_encode(wire,frame,extended);
+    report.request = transfer(wire, extended, sizeof(extended), 1);
+    if (report.request.result == HOUJI_USB_TRANSFER_OK) {
+        report.header = transfer(wire,extended,sizeof(extended),0);
+        if (report.header.result == HOUJI_USB_TRANSFER_OK) {
+            frame[2]='S';
+            uint8_t expected[88];
+            a31_encode(wire,frame,expected);
+            report.header_valid = a31_equal(expected,extended,88);
+            if (!report.header_valid && wire->role==1) {
+                put32(expected+80,0);
+                put32(expected+84,2);
+                if (a31_equal(expected,extended,88)) {
+                    wire->source_error=1;
+                    return -1;
+                }
+            }
+        }
+    }
+#else
     report.request = transfer(wire, frame, sizeof(frame), 1);
     if (report.request.result == HOUJI_USB_TRANSFER_OK) {
         report.header = transfer(wire, frame, sizeof(frame), 0);
@@ -92,6 +121,7 @@ int houji_cache_usb_read(void *context, uint64_t offset, void *data, size_t leng
             get32(frame + 4) == id && get32(frame + 8) == low && get32(frame + 12) == high &&
             get32(frame + 16) == ChunkBytes && get32(frame + 20) == 0;
     }
+#endif
     if (report.header_valid) {
         report.data = transfer(wire, (uint8_t *)data, length, 0);
     }
@@ -120,7 +150,30 @@ int houji_cache_usb_ack_verified(struct houji_cache_usb_wire *wire, uint64_t off
     put32(frame + 8, (uint32_t)offset);
     put32(frame + 12, (uint32_t)(offset >> 32));
     put32(frame + 16, ChunkBytes);
+#ifdef A31_DUAL
+    uint8_t extended[88+4*S_COUNT];
+    a31_encode(wire,frame,extended);
+    /* Append only on an already scheduled ACK. Serialized by the transfer owner. */
+    static unsigned emitted,previous_phase,previous_time,previous_error;
+    const unsigned phase=__atomic_load_n(&a32_words[S_PHASE],__ATOMIC_ACQUIRE);
+    const unsigned at=__atomic_load_n(&a32_words[S_CLOCK],__ATOMIC_ACQUIRE);
+    const unsigned err=__atomic_load_n(&a32_words[S_REGERR],__ATOMIC_ACQUIRE);
+    size_t used=88;
+    if (emitted<16 && (phase!=previous_phase || err!=previous_error ||
+        (at>=previous_time && at-previous_time>=16000))) {
+        extended[2]='K';
+        for(unsigned i=0;i<S_COUNT;i++)
+            put32(extended+88+i*4,__atomic_load_n(&a32_words[i],__ATOMIC_ACQUIRE));
+        used=sizeof(extended);
+        emitted++;
+        previous_phase=phase;
+        previous_time=at;
+        previous_error=err;
+    }
+    if (transfer(wire, extended, used, 1).result != HOUJI_USB_TRANSFER_OK) {
+#else
     if (transfer(wire, frame, sizeof(frame), 1).result != HOUJI_USB_TRANSFER_OK) {
+#endif
         wire->failed = 1;
         return -1;
     }

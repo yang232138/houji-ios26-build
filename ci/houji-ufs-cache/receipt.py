@@ -71,6 +71,11 @@ if usb_cache:
     if b"IOSURFACE published=%u clients=%u attempts=%u creates=%u" not in data or b"Read-only houji display qualification counters" not in data:
         raise SystemExit("Linked kernel missing the read-only display stage telemetry")
     files += [sources / "display-stage-overlay.py"]
+if b"A31 resource preparation errno=%d" not in data or b"houji.md" not in data:
+    raise SystemExit("Missing A32 markers")
+files += [xnu / "bsd/dev" / k for k in ("memdev.c","a31_gate.inc","a32_status.h","houji_a32_status.c")]
+files += [ufs / k for k in ("a31_frames.inc","a31_io.inc","a31_pins.h")]
+files += [sources / "a32_integrate.py"]
 receipt = {
     "profile": "houji-23g90-ufs-cache-readonly",
     "uefi_handoff": True,
