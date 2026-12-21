@@ -2,6 +2,8 @@
 
 This experimental branch builds the standalone arm64e kernel for houji on macOS 26
 with Xcode 26.6. The baseline is commit 5cce5292ef775eb859615ec30b6de8b7ecc64e9d.
+The build host is a macOS 26 Intel runner. The compiler target remains
+arm64e/HOUJI, with the original link and PAC verification steps.
 The kernel retains md2 and both original dyld witnesses. An optional 8 MiB
 read-only resource carrier is eligible for slot 3 only after 32 chunk checks,
 a whole-volume check and a serialized slot check. No app data is included.
