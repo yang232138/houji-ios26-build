@@ -1,0 +1,70 @@
+{
+  "lsd": {
+    "path": "/usr/libexec/lsd",
+    "exists": true,
+    "bytes": 58368,
+    "sha256": "8a5c049766e12a5de5b2273b5e3b9fcbae11f7d320f6a8acf8493c42982e5ea1",
+    "cdhash_from_previous_audit": "f82a0739d153f41392346facee2de5edd739a4e0"
+  },
+  "plist": {
+    "path": "/System/Library/LaunchDaemons/com.apple.lsd.plist",
+    "exists": true,
+    "bytes": 829,
+    "sha256": "5fdb86a88d0b65fa614a9ea8521810bdae86581fb2eaa0305796fd8376d30205",
+    "Label": "com.apple.lsd",
+    "ProgramArguments": [
+      "/usr/libexec/lsd"
+    ],
+    "UserName": "mobile",
+    "MachServices": [
+      "com.apple.lsd.advertisingidentifiers",
+      "com.apple.lsd.appprotection",
+      "com.apple.lsd.diagnostics",
+      "com.apple.lsd.extensions",
+      "com.apple.lsd.icons",
+      "com.apple.lsd.installation",
+      "com.apple.lsd.mapdb",
+      "com.apple.lsd.modifydb",
+      "com.apple.lsd.open",
+      "com.apple.lsd.openurl",
+      "com.apple.lsd.personaobserver",
+      "com.apple.lsd.plugin",
+      "com.apple.lsd.rebuild",
+      "com.apple.lsd.xpc"
+    ],
+    "RunAtLoad": null,
+    "KeepAlive": null,
+    "ThrottleInterval": 1,
+    "LaunchEvents": null
+  },
+  "required_dylibs_present_in_current_dyld_cache": {
+    "/System/Library/Frameworks/MobileCoreServices.framework/MobileCoreServices": true,
+    "/System/Library/Frameworks/Foundation.framework/Foundation": true,
+    "/usr/lib/libobjc.A.dylib": true,
+    "/usr/lib/libSystem.B.dylib": true,
+    "/System/Library/Frameworks/CoreServices.framework/CoreServices": true
+  },
+  "passwd_mobile": true,
+  "group_mobile": true,
+  "data_paths": {
+    "/private/var/keybags": "missing",
+    "/private/var/keybags/backup": "missing",
+    "/private/var/PersonaVolumes": "missing",
+    "/private/var/containers": "missing",
+    "/private/var/mobile/Containers": "missing",
+    "/private/var/mobile/Library/Preferences": "data",
+    "/private/var/mobile/Library/UserManagement": "missing",
+    "/private/var/db/DarwinDirectory": "data",
+    "/private/var/db/DarwinDirectory/local/users": "data",
+    "/private/var/mobile/Library/Caches/com.apple.LaunchServices": "missing",
+    "/private/var/root/Library/Caches/com.apple.LaunchServices": "missing"
+  },
+  "binaries_absent": {
+    "/usr/libexec/ReportCrash": true,
+    "/usr/libexec/containermanagerd": true
+  },
+  "osanalytics_framework_present": true,
+  "changed_this_round": [],
+  "passwd_mobile_record": "mobile:*:501:501:Mobile User:/var/mobile:/bin/sh",
+  "group_mobile_record": "mobile:*:501:mobile"
+}

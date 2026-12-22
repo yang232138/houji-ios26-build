@@ -1,0 +1,8 @@
+{"stage": "armed", "at": "2026-12-22T21:12:52.714825+08:00", "time_ns": 466676328000000, "pre_boot_id_hash": "31c17910ea6cd3926dddf44ebbfd469b3899f40a40f325cdf53a290142dc3d0b", "product": "houji", "boot_completed": 1}
+{"stage": "bootloader_requested", "at": "2026-12-22T21:12:53.069457+08:00", "time_ns": 466676687000000}
+{"stage": "bootloader_verified", "at": "2026-12-22T21:12:59.815126+08:00", "time_ns": 466683421000000, "product": "houji"}
+{"stage": "boot_result", "at": "2026-12-22T21:13:01.412748+08:00", "time_ns": 466685031000000, "rc": 0, "output": "Sending 'boot.img' (51528 KB)                      OKAY [  1.339s]\nBooting                                            OKAY [  0.135s]\nFinished. Total time: 1.521s\n"}
+{"stage": "collector_stopped", "at": "2026-12-22T21:18:23.903239+08:00", "time_ns": 467007515000000, "rc": 1}
+{"stage": "passive_recovery_check", "at": "2026-12-22T21:18:23.906840+08:00", "time_ns": 467007515000000}
+{"stage": "adb_returned", "at": "2026-12-22T21:18:40.265445+08:00", "time_ns": 467023875000000}
+{"stage": "android_recovered", "at": "2026-12-22T21:18:44.742335+08:00", "time_ns": 467028359000000, "boot_completed": 1, "product": "houji", "post_boot_id_hash": "256754bf0ad063d477b45462272dbfd5261f76e6bf4ca4bf9c47ac46fdeaf2c8"}

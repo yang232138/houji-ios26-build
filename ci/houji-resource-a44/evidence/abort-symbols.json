@@ -1,0 +1,287 @@
+{
+  "addresses": [
+    {
+      "index": 0,
+      "raw": "b1684501a4d06fcc",
+      "canonical": "0x1a4d06fcc",
+      "unslid": "0x18f0defcc",
+      "slide": "0x15c28000",
+      "module": "/usr/lib/system/libsystem_c.dylib",
+      "module_base": "0x18f068000",
+      "module_offset": "0x76fcc",
+      "uuid": "ff429821-80de-3a68-99cb-0b2e707e8d48",
+      "function_start": "0x18f0def38",
+      "function_end": "0x18f0defd8",
+      "offset_in_function": "0x94",
+      "function_symbols": [
+        [
+          "0x18f0def38",
+          "_abort"
+        ]
+      ],
+      "nearest_symbol": {
+        "va": "0x18f0def38",
+        "name": "_abort",
+        "offset": "0x94"
+      }
+    },
+    {
+      "index": 1,
+      "raw": "35789501973b3390",
+      "canonical": "0x1973b3390",
+      "unslid": "0x18178b390",
+      "slide": "0x15c28000",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_base": "0x181691000",
+      "module_offset": "0xfa390",
+      "uuid": "78773e26-1acc-38c3-a9f2-fc4ac80e7f60",
+      "function_start": "0x18178b390",
+      "function_end": "0x18178b41c",
+      "offset_in_function": "0x0",
+      "function_symbols": [
+        [
+          "0x18178b390",
+          "<redacted>"
+        ]
+      ],
+      "nearest_symbol": {
+        "va": "0x18178b390",
+        "name": "<redacted>",
+        "offset": "0x0"
+      }
+    },
+    {
+      "index": 2,
+      "raw": "965b0101973b941c",
+      "canonical": "0x1973b941c",
+      "unslid": "0x18179141c",
+      "slide": "0x15c28000",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_base": "0x181691000",
+      "module_offset": "0x10041c",
+      "uuid": "78773e26-1acc-38c3-a9f2-fc4ac80e7f60",
+      "function_start": "0x1817913e4",
+      "function_end": "0x18179146c",
+      "offset_in_function": "0x38",
+      "function_symbols": [
+        [
+          "0x1817913e4",
+          "<redacted>"
+        ]
+      ],
+      "nearest_symbol": {
+        "va": "0x1817913e4",
+        "name": "<redacted>",
+        "offset": "0x38"
+      }
+    },
+    {
+      "index": 3,
+      "raw": "4d573681d3c541e4",
+      "canonical": "0x1d3c541e4",
+      "unslid": "0x1be02c1e4",
+      "slide": "0x15c28000",
+      "module": "/usr/lib/system/libdispatch.dylib",
+      "module_base": "0x1be011000",
+      "module_offset": "0x1b1e4",
+      "uuid": "49c0cd3e-a696-3b11-ba92-5755f0c3c6e3",
+      "function_start": "0x1be02c1d4",
+      "function_end": "0x1be02c1ec",
+      "offset_in_function": "0x10",
+      "function_symbols": [
+        [
+          "0x1be02c1d4",
+          "<redacted>"
+        ]
+      ],
+      "nearest_symbol": {
+        "va": "0x1be02c1d4",
+        "name": "<redacted>",
+        "offset": "0x10"
+      }
+    },
+    {
+      "index": 4,
+      "raw": "5b5b2901d3c4a2e0",
+      "canonical": "0x1d3c4a2e0",
+      "unslid": "0x1be0222e0",
+      "slide": "0x15c28000",
+      "module": "/usr/lib/system/libdispatch.dylib",
+      "module_base": "0x1be011000",
+      "module_offset": "0x112e0",
+      "uuid": "49c0cd3e-a696-3b11-ba92-5755f0c3c6e3",
+      "function_start": "0x1be0222a8",
+      "function_end": "0x1be022364",
+      "offset_in_function": "0x38",
+      "function_symbols": [
+        [
+          "0x1be0222a8",
+          "<redacted>"
+        ]
+      ],
+      "nearest_symbol": {
+        "va": "0x1be0222a8",
+        "name": "<redacted>",
+        "offset": "0x38"
+      }
+    },
+    {
+      "index": 5,
+      "raw": "1562c101972ebc38",
+      "canonical": "0x1972ebc38",
+      "unslid": "0x1816c3c38",
+      "slide": "0x15c28000",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_base": "0x181691000",
+      "module_offset": "0x32c38",
+      "uuid": "78773e26-1acc-38c3-a9f2-fc4ac80e7f60",
+      "function_start": "0x1816c3b00",
+      "function_end": "0x1816c3dc0",
+      "offset_in_function": "0x138",
+      "function_symbols": [
+        [
+          "0x1816c3b00",
+          "<redacted>"
+        ]
+      ],
+      "nearest_symbol": {
+        "va": "0x1816c3b00",
+        "name": "<redacted>",
+        "offset": "0x138"
+      }
+    },
+    {
+      "index": 6,
+      "raw": "4515a981972ebadc",
+      "canonical": "0x1972ebadc",
+      "unslid": "0x1816c3adc",
+      "slide": "0x15c28000",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_base": "0x181691000",
+      "module_offset": "0x32adc",
+      "uuid": "78773e26-1acc-38c3-a9f2-fc4ac80e7f60",
+      "function_start": "0x1816c3a74",
+      "function_end": "0x1816c3b00",
+      "offset_in_function": "0x68",
+      "function_symbols": [
+        [
+          "0x1816c3a74",
+          "<redacted>"
+        ]
+      ],
+      "nearest_symbol": {
+        "va": "0x1816c3a74",
+        "name": "<redacted>",
+        "offset": "0x68"
+      }
+    },
+    {
+      "index": 7,
+      "raw": "f486381973b38fc",
+      "canonical": "0x1973b38fc",
+      "unslid": "0x18178b8fc",
+      "slide": "0x15c28000",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_base": "0x181691000",
+      "module_offset": "0xfa8fc",
+      "uuid": "78773e26-1acc-38c3-a9f2-fc4ac80e7f60",
+      "function_start": "0x18178b8e8",
+      "function_end": "0x18178b948",
+      "offset_in_function": "0x14",
+      "function_symbols": [
+        [
+          "0x18178b8e8",
+          "<redacted>"
+        ]
+      ],
+      "nearest_symbol": {
+        "va": "0x18178b8e8",
+        "name": "<redacted>",
+        "offset": "0x14"
+      }
+    },
+    {
+      "index": 8,
+      "raw": "63305e0197425300",
+      "canonical": "0x197425300",
+      "unslid": "0x1817fd300",
+      "slide": "0x15c28000",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_base": "0x181691000",
+      "module_offset": "0x16c300",
+      "uuid": "78773e26-1acc-38c3-a9f2-fc4ac80e7f60",
+      "function_start": "0x1817fcfe4",
+      "function_end": "0x1817fde18",
+      "offset_in_function": "0x31c",
+      "function_symbols": [
+        [
+          "0x1817fcfe4",
+          "__LSServerMain"
+        ]
+      ],
+      "nearest_symbol": {
+        "va": "0x1817fcfe4",
+        "name": "__LSServerMain",
+        "offset": "0x31c"
+      }
+    },
+    {
+      "index": 9,
+      "raw": "760eb58195d4dc1c",
+      "canonical": "0x195d4dc1c",
+      "unslid": "0x180125c1c",
+      "slide": "0x15c28000",
+      "module": "/usr/lib/dyld",
+      "module_base": "0x180121000",
+      "module_offset": "0x4c1c",
+      "uuid": "0f8d35b6-556f-3e34-8eaa-80ab54047dc5",
+      "function_start": "0x18012410c",
+      "function_end": "0x180125c84",
+      "offset_in_function": "0x1b10",
+      "function_symbols": [
+        [
+          "0x18012410c",
+          "<redacted>"
+        ]
+      ],
+      "nearest_symbol": {
+        "va": "0x18012410c",
+        "name": "<redacted>",
+        "offset": "0x1b10"
+      }
+    },
+    {
+      "index": 10,
+      "raw": "500c180000000000",
+      "canonical": "0x0",
+      "status": "invalid/zero after PAC mask"
+    }
+  ],
+  "slide": "0x15c28000",
+  "mask": "0xfffffffff",
+  "mask_note": "Raw userabort addresses carry high arm64e pointer-auth/tag bits. Low 36 bits followed by subtracting the recorded slide yield executable ranges in the verified 23G90 cache for 10/11 values; the remaining value becomes zero (end of FP walk). This mask is an empirical canonical-address recovery, not a claimed PAC key recovery. No debugger key or signed pointer modification was used.",
+  "source": {
+    "source_sha256": "641ef64301efb09d49139fb04473c025263b5266d1ed4c4e4f7defb2830c272b",
+    "checked_main_file_chunks": [
+      48,
+      49,
+      50,
+      51
+    ],
+    "text_records": 4317,
+    "uuid": "cc670b30-8fdb-34da-afab-7aee1251384b"
+  },
+  "frames_raw": [
+    "b1684501a4d06fcc",
+    "35789501973b3390",
+    "965b0101973b941c",
+    "4d573681d3c541e4",
+    "5b5b2901d3c4a2e0",
+    "1562c101972ebc38",
+    "4515a981972ebadc",
+    "f486381973b38fc",
+    "63305e0197425300",
+    "760eb58195d4dc1c",
+    "500c180000000000"
+  ]
+}

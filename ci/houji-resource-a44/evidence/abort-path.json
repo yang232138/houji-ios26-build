@@ -1,0 +1,174 @@
+{
+  "scope": "first captured lsd userabort sample; PID14; callback thread; 16 userabort lines in buffer; only first stack stored by helper",
+  "frame_sequence": [
+    {
+      "i": 0,
+      "module": "/usr/lib/system/libsystem_c.dylib",
+      "module_offset": "0x76fcc",
+      "function_start": "0x18f0def38",
+      "offset_in_function": "0x94",
+      "nearest_symbol": {
+        "va": "0x18f0def38",
+        "name": "_abort",
+        "offset": "0x94"
+      }
+    },
+    {
+      "i": 1,
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0xfa390",
+      "function_start": "0x18178b390",
+      "offset_in_function": "0x0",
+      "nearest_symbol": {
+        "va": "0x18178b390",
+        "name": "<redacted>",
+        "offset": "0x0"
+      }
+    },
+    {
+      "i": 2,
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0x10041c",
+      "function_start": "0x1817913e4",
+      "offset_in_function": "0x38",
+      "nearest_symbol": {
+        "va": "0x1817913e4",
+        "name": "<redacted>",
+        "offset": "0x38"
+      }
+    },
+    {
+      "i": 3,
+      "module": "/usr/lib/system/libdispatch.dylib",
+      "module_offset": "0x1b1e4",
+      "function_start": "0x1be02c1d4",
+      "offset_in_function": "0x10",
+      "nearest_symbol": {
+        "va": "0x1be02c1d4",
+        "name": "<redacted>",
+        "offset": "0x10"
+      }
+    },
+    {
+      "i": 4,
+      "module": "/usr/lib/system/libdispatch.dylib",
+      "module_offset": "0x112e0",
+      "function_start": "0x1be0222a8",
+      "offset_in_function": "0x38",
+      "nearest_symbol": {
+        "va": "0x1be0222a8",
+        "name": "<redacted>",
+        "offset": "0x38"
+      }
+    },
+    {
+      "i": 5,
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0x32c38",
+      "function_start": "0x1816c3b00",
+      "offset_in_function": "0x138",
+      "nearest_symbol": {
+        "va": "0x1816c3b00",
+        "name": "<redacted>",
+        "offset": "0x138"
+      }
+    },
+    {
+      "i": 6,
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0x32adc",
+      "function_start": "0x1816c3a74",
+      "offset_in_function": "0x68",
+      "nearest_symbol": {
+        "va": "0x1816c3a74",
+        "name": "<redacted>",
+        "offset": "0x68"
+      }
+    },
+    {
+      "i": 7,
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0xfa8fc",
+      "function_start": "0x18178b8e8",
+      "offset_in_function": "0x14",
+      "nearest_symbol": {
+        "va": "0x18178b8e8",
+        "name": "<redacted>",
+        "offset": "0x14"
+      }
+    },
+    {
+      "i": 8,
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0x16c300",
+      "function_start": "0x1817fcfe4",
+      "offset_in_function": "0x31c",
+      "nearest_symbol": {
+        "va": "0x1817fcfe4",
+        "name": "__LSServerMain",
+        "offset": "0x31c"
+      }
+    },
+    {
+      "i": 9,
+      "module": "/usr/lib/dyld",
+      "module_offset": "0x4c1c",
+      "function_start": "0x18012410c",
+      "offset_in_function": "0x1b10",
+      "nearest_symbol": {
+        "va": "0x18012410c",
+        "name": "<redacted>",
+        "offset": "0x1b10"
+      }
+    },
+    {
+      "i": 10,
+      "module": null,
+      "module_offset": null,
+      "function_start": null,
+      "offset_in_function": null,
+      "nearest_symbol": null
+    }
+  ],
+  "abort_path": {
+    "frame0": "libsystem_c.dylib:_abort+0x94",
+    "frame1_return_address": "0x18178b390",
+    "aborting_function_start": "0x18178b07c",
+    "aborting_function_end": "0x18178b390",
+    "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+    "module_uuid": "78773e26-1acc-38c3-a9f2-fc4ac80e7f60",
+    "abort_call_site": "0x18178b38c",
+    "abort_stub": "0x186bda550",
+    "abort_target": "0x18f0def38",
+    "abort_target_symbol": "_abort",
+    "abort_call_verified": "disassembly of stub: adrp x16,#0x18f0de000; add x16,x16,#0xf38 (=0x18f0def38); br x16; the call at 0x18178b38c returns to 0x18178b390, explaining the frame-1 return address exactly at the following function start",
+    "container_imports": [
+      "_container_query_create",
+      "_container_query_set_class",
+      "_container_query_set_persona_unique_string",
+      "_container_query_operation_set_flags",
+      "_container_query_get_single_result",
+      "_container_get_path",
+      "_container_copy_sandbox_token",
+      "_container_query_free",
+      "_container_query_get_last_error",
+      "_container_error_copy_unlocalized_description"
+    ],
+    "class_argument": 10,
+    "flags": "0x900000001",
+    "persona_argument": "loaded from a global via [x8]; runtime string value not captured",
+    "failure_branches_ending_in_abort": [
+      "container_query_create returned NULL (branch 0x18178b0a0 -> 0x18178b35c)",
+      "container_query_get_single_result returned NULL (0x18178b0e8 -> 0x18178b2fc; get_last_error + container_error_copy_unlocalized_description)",
+      "container_get_path returned NULL (0x18178b108 -> 0x18178b344)",
+      "sandbox token/path-dependent failures converge on the same final log/free then 0x18178b38c"
+    ],
+    "interpretation": "lsd did not abort in dyld or on an arbitrary assertion. The selected CoreServices function makes a required platform-container query (class 10) with a persona string, and multiple query/path/token failure branches reach the same final _abort. The system image lacks /usr/libexec/containermanagerd (and /private/var/containers etc). This identifies the failing dependency path; it does not by itself reveal whether query_create, get_single_result, get_path, or token acquisition failed, nor the error description/code."
+  },
+  "limits": [
+    "No PC/LR/SP independent of the return-address walk was printed by existing user_abort_trace.",
+    "Apple private symbol names are literal <redacted> in LC_SYMTAB; disassembly/stub resolution was used to identify the actual imports.",
+    "usermanagerd userabort count was 0 in the late kmsgbuf snapshot; its stack was not captured. U1 u,0,0,0.",
+    "High PAC/tag bits: low 36 bits form canonical cache addresses for 10/11 entries; one entry becomes 0 and is treated as end-of-walk, not an executable return address."
+  ]
+}

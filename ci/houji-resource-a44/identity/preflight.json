@@ -1,0 +1,46 @@
+{
+  "result": "PASS",
+  "image_sha256": "54e99d281d03670c04b929d09785e794db746ee8bd8b7facd37c3779dc7192bd",
+  "image_bytes": 52764672,
+  "expanded": 71303168,
+  "crc32": "a3f449c2",
+  "ram_crc32": "e20e90bc",
+  "free_clusters": 557,
+  "cluster_bytes": 1024,
+  "guard_margin": 74700,
+  "fat": {
+    "Payloads/restore.lzma": [
+      549888,
+      42555756,
+      42556416
+    ],
+    "Payloads/kernel.macho": [
+      43106304,
+      24195256,
+      24196096
+    ],
+    "Payloads/kernel.macho.adt": [
+      67302400,
+      10796,
+      11264
+    ],
+    "Drivers/DarwinBoot.efi": [
+      67313664,
+      56832,
+      57344
+    ],
+    "EFI/UniXNU/unixnu.toml": [
+      67371008,
+      680,
+      1024
+    ],
+    "Payloads/cache-sample.lzma": [
+      67372032,
+      210748,
+      210944
+    ]
+  },
+  "kernel": "2ac003ff624239acba2ac87f043e8c03d8c546b0",
+  "boot_args": "-v serial=0 debug=0x14e keepsyms=1 cpus=1 rd=md0 houji_native_root=0 houji_return_recovery=1 houji_trial_seconds=300 sweetiolog=- launchdsuffix=houji-data houji_ufs_cache_readonly=1 houji_usb_cache=1 systrace=1 systrace_name=SpringBoard",
+  "device_tested": false
+}
