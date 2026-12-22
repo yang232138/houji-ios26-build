@@ -1,0 +1,161 @@
+{
+  "D1": {
+    "node": "added",
+    "fb_pub": 1,
+    "opens": 0,
+    "clients": 0,
+    "in_mask": 0,
+    "out_mask": 0,
+    "surface_pub": 1,
+    "surface_clients": 0,
+    "attempts": 0,
+    "creates": 0,
+    "bb": 0,
+    "sb": 0,
+    "swaps": 0,
+    "copies": 0
+  },
+  "D2": {
+    "node": "added",
+    "fb_pub": 1,
+    "opens": 0,
+    "clients": 0,
+    "in_mask": 0,
+    "out_mask": 0,
+    "surface_pub": 1,
+    "surface_clients": 0,
+    "attempts": 0,
+    "creates": 0,
+    "bb": 0,
+    "sb": 0,
+    "swaps": 0,
+    "copies": 0
+  },
+  "W1": {
+    "ms": 198620,
+    "SpringBoard": {
+      "pid": 9,
+      "flags": 0,
+      "running": 0,
+      "waiting": 1,
+      "uninterruptible": 1,
+      "other": 0,
+      "pageins": 1706,
+      "sent": 76,
+      "received": 16,
+      "cpu_observer_value": 38800
+    },
+    "backboardd": {
+      "pid": 7,
+      "flags": 0,
+      "running": 0,
+      "waiting": 3,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 1096,
+      "sent": 62,
+      "received": 26,
+      "cpu_observer_value": 11631
+    },
+    "runningboardd": {
+      "pid": 4,
+      "flags": 0,
+      "running": 0,
+      "waiting": 3,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 931,
+      "sent": 79,
+      "received": 30,
+      "cpu_observer_value": 10676
+    },
+    "usermanagerd": "absent"
+  },
+  "W2": {
+    "ms": 230778,
+    "SpringBoard": {
+      "pid": 9,
+      "flags": 0,
+      "running": 0,
+      "waiting": 3,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 2061,
+      "sent": 103,
+      "received": 16,
+      "cpu_observer_value": 45944
+    },
+    "backboardd": {
+      "pid": 7,
+      "flags": 0,
+      "running": 0,
+      "waiting": 3,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 1096,
+      "sent": 62,
+      "received": 26,
+      "cpu_observer_value": 11631
+    },
+    "runningboardd": {
+      "pid": 4,
+      "flags": 0,
+      "running": 0,
+      "waiting": 3,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 931,
+      "sent": 79,
+      "received": 30,
+      "cpu_observer_value": 10676
+    },
+    "usermanagerd": "absent"
+  },
+  "S0": {
+    "u": {
+      "state": 2,
+      "pid": 0,
+      "ever": 1,
+      "first_ms": 108585,
+      "last_ms": 138592,
+      "span_ms": 30007,
+      "early_seen": 4,
+      "late_seen": 0,
+      "polls": 32,
+      "early_changes": 1,
+      "early_exits": 1,
+      "late_changes": 0,
+      "late_exits": 0
+    },
+    "s": {
+      "state": 1,
+      "pid": 9,
+      "ever": 1,
+      "first_ms": 108585,
+      "last_ms": 230776,
+      "span_ms": 122191,
+      "early_seen": 10,
+      "late_seen": 32,
+      "polls": 32,
+      "early_changes": 0,
+      "early_exits": 0,
+      "late_changes": 0,
+      "late_exits": 0
+    },
+    "l": {
+      "state": 0,
+      "pid": 0,
+      "ever": 0,
+      "first_ms": 0,
+      "last_ms": 0,
+      "span_ms": 0,
+      "early_seen": 0,
+      "late_seen": 0,
+      "polls": 32,
+      "early_changes": 0,
+      "early_exits": 0,
+      "late_changes": 0,
+      "late_exits": 0
+    }
+  }
+}

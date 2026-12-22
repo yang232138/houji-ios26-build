@@ -1,0 +1,149 @@
+{
+  "frames": [
+    {
+      "start_time_ns": 448017328000000,
+      "request": 8,
+      "text": "RM1 md3-ready open=1 blocks=16384 rdev=1000003",
+      "end_time_ns": 448024468000000,
+      "start_s": 56.422,
+      "end_s": 63.562
+    },
+    {
+      "start_time_ns": 448024515000000,
+      "request": 194,
+      "text": "RM2 mount-request md3 to /Applications ro",
+      "end_time_ns": 448030265000000,
+      "start_s": 63.609,
+      "end_s": 69.359
+    },
+    {
+      "start_time_ns": 448030609000000,
+      "request": 366,
+      "text": "RM2 mount-ret=0 errno=0",
+      "end_time_ns": 448034390000000,
+      "start_s": 69.703,
+      "end_s": 73.484
+    },
+    {
+      "start_time_ns": 448034562000000,
+      "request": 473,
+      "text": "RM3 vfs-ok dev=md3 path=/Applications ro=1 nosuid=1 nodev=1 noexec=1",
+      "end_time_ns": 448046234000000,
+      "start_s": 73.656,
+      "end_s": 85.328
+    },
+    {
+      "start_time_ns": 448046375000000,
+      "request": 818,
+      "text": "RM4 file-ok path=Preferences.app/Info.plist bytes=2988 sha256=match",
+      "end_time_ns": 448063781000000,
+      "start_s": 85.469,
+      "end_s": 102.875
+    },
+    {
+      "start_time_ns": 448189000000000,
+      "request": 4180,
+      "text": "F0 0,0,0,0,0,0,0,0",
+      "end_time_ns": 448190281000000,
+      "start_s": 228.094,
+      "end_s": 229.375
+    },
+    {
+      "start_time_ns": 448190281000000,
+      "request": 4218,
+      "text": "X1 s,0,0,0,0,0",
+      "end_time_ns": 448191296000000,
+      "start_s": 229.375,
+      "end_s": 230.39
+    },
+    {
+      "start_time_ns": 448191296000000,
+      "request": 4248,
+      "text": "D1 added,1,0,0,0,0,1,0,0,0,0,0,0,0",
+      "end_time_ns": 448193812000000,
+      "start_s": 230.39,
+      "end_s": 232.906
+    },
+    {
+      "start_time_ns": 448193828000000,
+      "request": 4318,
+      "text": "D2 added,1,0,0,0,0,1,0,0,0,0,0,0,0",
+      "end_time_ns": 448196187000000,
+      "start_s": 232.922,
+      "end_s": 235.281
+    },
+    {
+      "start_time_ns": 448196187000000,
+      "request": 4388,
+      "text": "X1 u,8,148596,148596,86000000,6",
+      "end_time_ns": 448198359000000,
+      "start_s": 235.281,
+      "end_s": 237.453
+    },
+    {
+      "start_time_ns": 448198359000000,
+      "request": 4452,
+      "text": "B0 8,148597,2,0,0,0,1,1",
+      "end_time_ns": 448199984000000,
+      "start_s": 237.453,
+      "end_s": 239.078
+    },
+    {
+      "start_time_ns": 448199984000000,
+      "request": 4500,
+      "text": "Q5 198624,230776,32,0,0,0,0,2,0,0",
+      "end_time_ns": 448202296000000,
+      "start_s": 239.078,
+      "end_s": 241.39
+    },
+    {
+      "start_time_ns": 448202296000000,
+      "request": 4568,
+      "text": "S0 u,2,0,1,108585,138592,30007,4,0,32,1,1,0,0",
+      "end_time_ns": 448205406000000,
+      "start_s": 241.39,
+      "end_s": 244.5
+    },
+    {
+      "start_time_ns": 448205406000000,
+      "request": 4660,
+      "text": "S0 s,1,9,1,108585,230776,122191,10,32,32,0,0,0,0",
+      "end_time_ns": 448208859000000,
+      "start_s": 244.5,
+      "end_s": 247.953
+    },
+    {
+      "start_time_ns": 448208875000000,
+      "request": 4758,
+      "text": "S0 l,0,0,0,0,0,0,0,0,32,0,0,0,0",
+      "end_time_ns": 448211031000000,
+      "start_s": 247.969,
+      "end_s": 250.125
+    },
+    {
+      "start_time_ns": 448211031000000,
+      "request": 4822,
+      "text": "W1 198620 9,0,10100,6aa,4c,10,9790 7,0,30000,448,3e,1a,2d6f 4,0,30000,3a3,4f,1e,29b4 -",
+      "end_time_ns": 448216937000000,
+      "start_s": 250.125,
+      "end_s": 256.031
+    },
+    {
+      "start_time_ns": 448216937000000,
+      "request": 4996,
+      "text": "W2 230778 9,0,30000,80d,67,10,b378 7,0,30000,448,3e,1a,2d6f 4,0,30000,3a3,4f,1e,29b4 -",
+      "end_time_ns": 448222843000000,
+      "start_s": 256.031,
+      "end_s": 261.937
+    },
+    {
+      "start_time_ns": 448222843000000,
+      "request": 5170,
+      "text": "MOUNT PASS canonical",
+      "end_time_ns": 448224265000000,
+      "start_s": 261.937,
+      "end_s": 263.359
+    }
+  ],
+  "errors": []
+}

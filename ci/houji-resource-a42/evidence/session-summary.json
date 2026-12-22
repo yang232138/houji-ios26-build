@@ -1,0 +1,12 @@
+{
+  "pairs": 5211,
+  "io_pairs": 3676,
+  "status_pairs": 1535,
+  "pending": 0,
+  "median_ms": 31.0,
+  "p95_ms": 32.0,
+  "max_ms": 141.0,
+  "bytes": 1366032384,
+  "resource_ack": 32,
+  "contiguous": true
+}
