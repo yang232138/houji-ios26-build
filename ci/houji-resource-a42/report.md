@@ -260,6 +260,10 @@ M5 无饥饿已证而严格 3:1 序列仍缺真机逐事件证据；M8/M9 未达
   `2ac003ff624239acba2ac87f043e8c03d8c546b0`（本地 `89af7b6…` 同 tree），
   Actions run [`50982523335`](https://github.com/yang232138/houji-ios26-build/actions/runs/50982523335)
   成功。A4.2 未改内核源，未再触发云端构建。
+- A4.2 归档提交：branch `ci/resource-a42`，commit
+  [`c9aad39fec7580b272ea6ff967e0bac1833b5fc2`](https://github.com/yang232138/houji-ios26-build/commit/c9aad39fec7580b272ea6ff967e0bac1833b5fc2)
+  （只增加 `ci/houji-resource-a42/**` 源码/脚本/报告/紧凑证据；未改动内核
+  workflow 触发路径，因此没有新的 Actions 运行）。
 
 ## 11. 下一轮最小缺口
 
@@ -270,4 +274,3 @@ M5 无饥饿已证而严格 3:1 序列仍缺真机逐事件证据；M8/M9 未达
    不是 helper 能读 Info.plist；后者已通过。检查为何挂载后 md3 在 44 个请求
    后无后续增长。
 3. 图形链继续等待 M8/M9：D1/D2 的 clients/attempts/creates/swaps 仍全零。
-
