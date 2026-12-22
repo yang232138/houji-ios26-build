@@ -202,9 +202,17 @@ class=10 的公开枚举名称未取得；不要凭名称猜它对应哪个容�
   以及所有16次abort是否同栈（只保存了首条）。没有捕获到函数调用的
   返回值、x0..x3寄存器或错误字符串，不能把它写成“已确认某文件缺失”。
 - 系统确实没有 `/usr/libexec/containermanagerd`、没有相关
-  LaunchDaemon/containermanagerd_system，Data也没有containers目录。
-  “缺容器管理daemon/容器根目录导致此查询失败”现在是**有具体调用路径支持
-  的首选下一步修复方向**，但A4.4没有二次启动验证它，不能声称已修复。
+  LaunchDaemon/containermanagerd_system，Data也没有containers目录；这是
+  一个有具体调用路径支持的候选，但**不能单独作为已证根因**。同一23G90
+  的K80历史`.ips`曾把高度相似的崩溃路径解析为 `_LSServerMain ->
+  -[_LSDefaults preSydroFSecurePreferencesFileURL] -> -[_LSDefaults
+  userContainerURL]` SIGABRT，当时原因是 SYSTEM_PROXY persona 下容器查询
+  返回 INVALID_PERSONA，而非单有/单无daemon。本轮栈的CoreServices层数和
+  `container_query_set_persona_unique_string` 使用与这一历史路径一致，
+  但Apple私有符号为`<redacted>`，未能在本轮独立证明OS方法名。
+- 因而下一轮最小验证必须并列区分：**无效persona（例如SYSTEM_PROXY/
+  INVALID_PERSONA）**与**缺containermanagerd服务/容器根目录**；不能只补
+  daemon就宣称修复。A4.4没有二次启动验证任何修复，不能声称已修复。
 - 原版 `/usr/libexec/ReportCrash` 仍缺失。OSAnalytics.framework存在，
   但本轮没有取得ReportCrash/OSA栈；收据来源是既有内核userabort。
 

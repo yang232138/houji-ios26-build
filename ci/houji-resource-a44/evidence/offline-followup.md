@@ -68,14 +68,49 @@ An additional read-only HFS mount of `work/a44/system-a44.hfs` confirmed:
    after the usermanagerd exit and again later. This should exercise the
    existing first-usermanagerd-exit `user_abort_trace` without a rebuild.
 2. Update the helper to preserve both early and late `userabort` samples.
-3. If adding UMAN dependencies, start with the original containermanagerd
-   daemon + its original launchd job/dependency closure from a matching
-   donor; keep all other A4.4 settings unchanged. The A4.4 disassembly path
-   points to container query/path failure, and the daemon is absent here,
-   but this causal fix has not been boot-verified.
+3. Capture the container error/return code first and distinguish invalid
+   persona from a missing containermanagerd service. Earlier attempts added
+   the original containermanagerd daemon plus jobs and it repeatedly
+   crashed; simply adding it again is not a justified mono-causal fix.
 4. For the lsd container failure, save the return value/errno and
    `container_error_copy_unlocalized_description` text in the same round;
    the current A4.4 U trace does not contain them.
+
+## Round-2 offline additions
+
+- Official XNU lifecycle documentation confirms `TUNABLE_WRITEABLE` variables
+  are parsed from boot arguments using their key string. The key here is
+  exactly `exception_log_max_pid`; a boot arg such as
+  `exception_log_max_pid=1000` is the intended next diagnostic injection.
+  This still has to be carried through the A4.5 preflight/gate allowed
+  boot_args delta.
+- `llvm-nm -u` on the original A4.4 `/usr/libexec/usermanagerd` lists both
+  `_abort` and `_abort_with_reason` (plus `__os_assert_log`, `_exit`). The
+  binary contains both a normal `__pthread_kill`-style abort import and a
+  reason-carrying abort import. We have no runtime return address, so we
+  cannot say which one its first SIGABRT used. This reinforces that the
+  correct next step is the existing exit-path `user_abort_trace` plus an
+  early kmsgbuf snapshot; it is not justified to conclude that usermanagerd
+  had no abort trace because it was killed externally.
+- K80 history (same 23G90 build) parsed an lsd `.ips` crash at
+  `_LSServerMain -> -[_LSDefaults preSydroFSecurePreferencesFileURL] ->
+  -[_LSDefaults userContainerURL]` and attributed it to SYSTEM_PROXY/persona
+  invalid-container results (INVALID_PERSONA). The A4.4 anonymous
+  CoreServices stack sits between `__LSServerMain` and `_abort`, calls the
+  container query APIs including `container_query_set_persona_unique_string`,
+  and is therefore fully consistent with that historical `userContainerURL`
+  failure. The private symbol names in this build are literally `<redacted>`,
+  so this is a strong historical mapping, not an independently resolved
+  Objective-C method name.
+- Consequence: the next minimal test must distinguish **invalid persona /
+  SYSTEM_PROXY** from **missing containermanagerd service or container dirs**.
+  Merely adding containermanagerd cannot be declared the fix; earlier
+  same-project attempts (attempt14–18) added containermanagerd and it itself
+  repeatedly crashed, while K80 only cleared the lsd path with a persona
+  handling change (a K80-specific kernel patch that must not be blindly
+  copied to houji). The A4.4 stack gives the target function and API family,
+  not the returned container error code.
+- No second boot was performed; all statements above are offline evidence.
 
 The raw offline script is `work/a44/offline-followup.sh`; it is local tooling
 and not required to interpret the JSON evidence.
