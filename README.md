@@ -16,7 +16,35 @@ The mount observer is passive. Registration does not imply a mount or an
 application launch. A lost session requires a fresh transport.
 
 The workflow checks the standalone kernel and emits a build receipt.
-This branch has no device boot step. No on-device results are claimed.
+This branch has no device boot step.
+
+## A4 device observation
+
+One RAM-only trial on houji used the kernel built at
+`b41f3bb36b5ebb537d2f26b7c92e743168d31d60` with the 300-second return
+timer. The host stopped serving at the first observed queue saturation.
+Android returned automatically and reported boot completion. No retry ran.
+
+| Check | Evidence before the stop |
+| --- | --- |
+| Dual-volume transport | v3 exchange and verified acknowledgements on both volumes |
+| md2 | Registration and both witness reads, including the offset above 4 GiB. The host matched 464 acknowledged transfers. One final request was outstanding at shutdown. |
+| HFSX and dyld | The first 158 offsets matched the working single-volume trace. Acknowledged blocks covered the starts of all 84 cache files. The mount receipt and per-file validation were unavailable. |
+| Resource identity and registration | 32 of 32 blocks acknowledged in order. Phase 5 confirms the whole-volume check and registration as md3 with errno 0. |
+| Resource access | Zero post-verification reads at the last snapshot. Neither VFS sample showed an md3 mount. No application file access was established. |
+| Arbitration | 548 dyld grants, 33 resource grants including registration, 200 waits, 10 full-queue events, zero sampled timeouts or bad responses. Contended 3:1 fairness remains unverified. |
+| Graphics | No late process or display frames arrived. Process state, surface creation, swaps and a visible iOS UI remain unverified. |
+
+The per-volume waiting queue in [enter31](ci/houji-ufs-cache/a31_io.inc)
+has two slots. When both are occupied, a healthy channel returns
+`EAGAIN` to the next caller. The shared counter cannot identify the
+affected caller or show how the upper layer handled the error.
+
+The proposed next step is an offline pressure test of bounded admission
+and error propagation, with separate counters per volume. Keep one block
+in flight, the existing arbitration policy and all integrity checks.
+Require separate evidence for a read-only mount, an ordinary file read,
+and a visible frame before claiming those milestones.
 
 CI inputs only. Firmware or keys never enter this repository.
 
