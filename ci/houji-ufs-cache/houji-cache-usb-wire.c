@@ -158,10 +158,20 @@ int houji_cache_usb_ack_verified(struct houji_cache_usb_wire *wire, uint64_t off
     const unsigned phase=__atomic_load_n(&a32_words[S_PHASE],__ATOMIC_ACQUIRE);
     const unsigned at=__atomic_load_n(&a32_words[S_CLOCK],__ATOMIC_ACQUIRE);
     const unsigned err=__atomic_load_n(&a32_words[S_REGERR],__ATOMIC_ACQUIRE);
+    static unsigned prev_md2,prev_files,prev_fault;
+    const unsigned md2=__atomic_load_n(&a32_words[S_MD2],__ATOMIC_ACQUIRE);
+    unsigned files=0;
+    for (unsigned j=S_MAP0;j<=S_MAP2;j++)
+        files+=(unsigned)__builtin_popcount(__atomic_load_n(&a32_words[j],__ATOMIC_ACQUIRE));
+    const unsigned milestone=files==84?3u:(files>=42?2u:(files?1u:0u));
+    const unsigned fault=!!(__atomic_load_n(&a32_words[S_DQ+Q_REJECT],__ATOMIC_ACQUIRE) |
+                            __atomic_load_n(&a32_words[S_RQ+Q_REJECT],__ATOMIC_ACQUIRE) |
+                            __atomic_load_n(&a32_words[S_MISMATCH],__ATOMIC_ACQUIRE));
     size_t used=88;
-    if (emitted<16 && (phase!=previous_phase || err!=previous_error ||
+    if (emitted<24 && (prev_md2!=md2 || prev_files!=milestone || prev_fault!=fault || phase!=previous_phase || err!=previous_error ||
         (at>=previous_time && at-previous_time>=16000))) {
-        extended[2]='K';
+        extended[2]='Q';
+        prev_md2=md2; prev_files=milestone; prev_fault=fault;
         for(unsigned i=0;i<S_COUNT;i++)
             put32(extended+88+i*4,__atomic_load_n(&a32_words[i],__ATOMIC_ACQUIRE));
         used=sizeof(extended);

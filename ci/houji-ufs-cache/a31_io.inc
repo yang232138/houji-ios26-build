@@ -8,6 +8,7 @@ static struct {
     void *q[2][2];
     unsigned n[2], burst;
     bool busy,ready,attempted;
+    thread_t owner;
     int error[2];
     dev_t bound;
     const struct mdev_ops *dyld;
@@ -26,40 +27,118 @@ static void fail31(int err)
     IOLockWakeup(gUsbCacheIOLock,&arb31,false);
 }
 
-/* Only the owner can touch wire/cache state. Queue lock never spans USB. */
-static int enter31(unsigned v)
+/* Caller holds no transport lock while parked. Two FIFO admission slots per
+ * volume, plus a bounded upstream FIFO of stack-resident callers. Only the
+ * selected head owns the wire. No heap or pageable work on this path. */
+struct Wait41 { Wait41 *next; };
+static struct {
+    Wait41 *head, *tail;
+    unsigned count;
+} parked41[2];
+static const unsigned limit41=64;
+static void promote41(unsigned v)
 {
-    auto l=gUsbCacheIOLock;
-    uint64_t until;
-    clock_interval_to_deadline(60,NSEC_PER_SEC,&until);
-    IOLockLock(l);
+    auto &p=parked41[v];
+    while (p.head && arb31.n[v]<2) {
+        auto w=p.head;
+        p.head=w->next;
+        if (!p.head) p.tail=nullptr;
+        --p.count;
+        arb31.q[v][arb31.n[v]++]=w;
+    }
+}
+static void depart41(unsigned v,Wait41 *w)
+{
     auto &n=arb31.n[v];
     auto &q=arb31.q[v];
-    if (!arb31.ready || arb31.error[v] || n>=2) {
-        if(n>=2) a32_inc(S_QFULL);
-        const int e=arb31.error[v]?arb31.error[v]:(!arb31.ready?ENXIO:EAGAIN);
-        IOLockUnlock(l);
-        return e;
+    for (unsigned i=0;i<n;i++) if (q[i]==w) {
+        if (i+1<n) q[i]=q[i+1];
+        q[--n]=nullptr;
+        promote41(v);
+        return;
     }
-    if(arb31.busy || n) a32_inc(S_WAIT);
-    q[n++]=&until;
-    int error=0;
+    auto &p=parked41[v];
+    Wait41 *prev=nullptr;
+    for (auto cur=p.head;cur;prev=cur,cur=cur->next) if (cur==w) {
+        if (prev) prev->next=cur->next; else p.head=cur->next;
+        if (p.tail==cur) p.tail=prev;
+        --p.count;
+        return;
+    }
+}
+static int enter31(unsigned v)
+{
+    const unsigned s=v?S_RQ:S_DQ;
+    a32_inc(s+Q_REQ);
+    if (!a41_sleepable()) {
+        a32_inc(s+Q_REJECT);
+        a32_set(s+Q_ERRNO,EDEADLK);
+        return EDEADLK;
+    }
+    auto l=gUsbCacheIOLock;
+    const uint64_t start=mach_absolute_time();
+    uint64_t until;
+    clock_interval_to_deadline(60,NSEC_PER_SEC,&until);
+    Wait41 w={nullptr};
+    IOLockLock(l);
+    auto &p=parked41[v];
+    const unsigned depth=arb31.n[v]+p.count;
+    int error=arb31.error[v];
+    if (!error && !arb31.ready) error=ENXIO;
+    if (!error && arb31.busy && arb31.owner==current_thread()) error=EDEADLK;
+    if (!error && depth>=limit41) {
+        a32_inc(S_QFULL);
+        a32_inc(s+Q_FULL);
+        error=EBUSY;
+    }
+    if (error) {
+        a32_inc(s+Q_REJECT);
+        a32_set(s+Q_ERRNO,(uint32_t)error);
+        IOLockUnlock(l);
+        return error;
+    }
+    a32_inc(s+Q_ENQ);
+    const bool waits=arb31.busy || depth;
+    if (waits) { a32_inc(S_WAIT); a32_inc(s+Q_WAIT); }
+    if (depth>=2) a32_inc(s+Q_PRESSURE);
+    if (depth+1>__atomic_load_n(&a32_words[s+Q_PEAK],__ATOMIC_RELAXED))
+        a32_set(s+Q_PEAK,depth+1);
+    if (p.tail) p.tail->next=&w; else p.head=&w;
+    p.tail=&w;
+    ++p.count;
+    a32_set(s+Q_DEPTH,depth+1);
+    promote41(v);
     for (;;) {
         if (arb31.error[v]) { error=arb31.error[v]; break; }
         if (mach_absolute_time()>=until) { a32_inc(S_TIMEOUT); error=ETIMEDOUT; break; }
         const unsigned pick=arb31.n[0] && (!arb31.n[1] || arb31.burst<3) ? 0 : 1;
-        if (!arb31.busy && v==pick && q[0]==&until) {
+        if (!arb31.busy && v==pick && arb31.q[v][0]==&w) {
             if (houji_usb_cache_failed()) { error=EIO; fail31(error); break; }
             arb31.busy=true;
+            arb31.owner=current_thread();
+            a32_inc(s+Q_GRANT);
             a32_inc(v?S_RGRANT:S_DGRANT);
             arb31.burst=v ? 0 : (arb31.burst<3?arb31.burst+1:3);
             break;
         }
+        /* A mapped UPL may be held. Only session cancellation and the
+         * original absolute deadline terminate a non-interruptible wait. */
         IOLockSleepDeadline(l,&arb31,until,THREAD_UNINT);
     }
-    if (q[0]==&until && n==2) q[0]=q[1];
-    q[--n]=nullptr;
-    if (error) IOLockWakeup(l,&arb31,false);
+    depart41(v,&w);
+    a32_inc(s+Q_DEQ);
+    a32_set(s+Q_DEPTH,arb31.n[v]+p.count);
+    if (waits) {
+        uint64_t ns=0;
+        absolutetime_to_nanoseconds(mach_absolute_time()-start,&ns);
+        a41_add_us(s+Q_US,ns);
+    }
+    if (error) {
+        a32_inc(s+Q_REJECT);
+        a32_set(s+Q_ERRNO,(uint32_t)error);
+        if (error==ETIMEDOUT) a32_inc(s+Q_TIMEOUT);
+        IOLockWakeup(l,&arb31,false);
+    }
     IOLockUnlock(l);
     return error;
 }
@@ -99,6 +178,23 @@ static int block31(unsigned v,uint64_t offset,uint8_t *out,size_t bytes,SHA256_C
         if (v && rwire31.source_error && !houji_usb_cache_failed()) arb31.error[1]=err;
         else fail31(err);
     }
+    const unsigned q=v?S_RQ:S_DQ;
+    if (!err) {
+        a41_add32(q+Q_BYTES,(uint32_t)bytes);
+        if (__atomic_load_n(&a32_words[S_DEVICE],__ATOMIC_ACQUIRE)==3 &&
+            !__atomic_load_n(&a32_words[q+Q_FIRST_READ],__ATOMIC_ACQUIRE)) {
+            uint64_t ns=0;
+            absolutetime_to_nanoseconds(mach_absolute_time(),&ns);
+            a32_set(q+Q_FIRST_READ,(uint32_t)(ns/1000000));
+        }
+        a32_inc(q+Q_DONE);
+    }
+    else {
+        a32_set(q+Q_ERRNO,(uint32_t)err);
+        a32_inc(q+Q_FAILED);
+        if (err==ETIMEDOUT) a32_inc(q+Q_TIMEOUT);
+    }
+    arb31.owner=nullptr;
     arb31.busy=false;
     IOLockWakeup(gUsbCacheIOLock,&arb31,false);
     IOLockUnlock(gUsbCacheIOLock);
@@ -156,6 +252,8 @@ static void prepare31(thread_call_param_t,thread_call_param_t)
             e=a31_register_resource(arb31.bound,arb31.dyld,&ops,&arb31,&number);
             if (!e) { a32_set(S_DEVICE,number); a32_set(S_PHASE,5); }
             IOLockLock(gUsbCacheIOLock);
+            a32_inc(S_RQ+(e?Q_FAILED:Q_DONE));
+            arb31.owner=nullptr;
             arb31.busy=false;
             IOLockWakeup(gUsbCacheIOLock,&arb31,false);
             IOLockUnlock(gUsbCacheIOLock);

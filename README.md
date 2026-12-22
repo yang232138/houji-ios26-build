@@ -35,16 +35,41 @@ Android returned automatically and reported boot completion. No retry ran.
 | Arbitration | 548 dyld grants, 33 resource grants including registration, 200 waits, 10 full-queue events, zero sampled timeouts or bad responses. Contended 3:1 fairness remains unverified. |
 | Graphics | No late process or display frames arrived. Process state, surface creation, swaps and a visible iOS UI remain unverified. |
 
-The per-volume waiting queue in [enter31](ci/houji-ufs-cache/a31_io.inc)
-has two slots. When both are occupied, a healthy channel returns
-`EAGAIN` to the next caller. The shared counter cannot identify the
-affected caller or show how the upper layer handled the error.
+## A4.1 bounded admission and observation (offline validation)
 
-The proposed next step is an offline pressure test of bounded admission
-and error propagation, with separate counters per volume. Keep one block
-in flight, the existing arbitration policy and all integrity checks.
-Require separate evidence for a read-only mount, an ordinary file read,
-and a visible frame before claiming those milestones.
+The A4 two-slot admission ring is retained. A third caller no longer gets an
+immediate `EAGAIN`: it enters a per-volume, bounded FIFO of stack-resident
+waiters (64 admitted requests per volume, including the two ring slots),
+sleeps on the existing `IOLock` with one absolute 60-second deadline, and is
+admitted by the same single-owner 3:1 arbiter. Interrupt context and callers
+with preemption disabled are refused with `EDEADLK` before any admission.
+A same-thread re-entry while that thread owns the wire is also refused.
+Completing a transfer, an error, or a waiter timeout wakes all sleepers;
+each waiter either owns the wire, is still in exactly one queue, or has left.
+No heap object or pageable work is added on this path.
+
+The 39-word extended status was expanded to 55 words. Each md2/md3 group now
+records requests, admissions/dequeues, wait attempts, grants, full/reject
+counts, current/peak depth, timed wait microseconds, timeouts, successful and
+failed completions, the last errno, successful transfer bytes, and the first
+successful transfer timestamp after phase 5 registration. Existing global
+grant/read counters and the 16 base words remain. Status extensions stay
+bounded to 24 ACKs; the host decoder checks the 20-bit file mask.
+
+The read-open completion hook (after `vn_open_auth_finish` succeeded) records
+only metadata for the 84 stock dyld cache files on readonly md2 at the
+canonical mount point: name, expected byte size and a three-word bitmap.
+There are no lookups, opens, mounts or policy changes from the observer.
+Sampling also publishes md2 mount state independently of md3 registration.
+This candidate does not yet claim a read-only md3 mount, a normal-file
+access, or a visible frame; those remain separate milestones.
+
+Host model tests (actual `enter31` fragment compiled against XNU-like lock
+shims) cover single-volume compatibility, dual-volume saturation, steady
+3:1 ordering, bounded admission, timeout cleanup, completion/timeout races,
+error wakeup, duplicate completion, self-deadlock rejection, and the
+non-sleepable context gate. They are offline evidence only; device code
+compilation and a single RAM-only trial remain separate checks.
 
 CI inputs only. Firmware or keys never enter this repository.
 

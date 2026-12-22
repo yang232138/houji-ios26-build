@@ -33,6 +33,15 @@ def main(x):
         raise ValueError('lsd1 attachment source differs')
     if 'bsd/dev/houji_usb_debug.c' not in f.read_text() or 'houji_a32_status.c' in f.read_text():
         raise ValueError('unexpected device inputs')
+    # Observe only the successful read-open return. No authorization edits.
+    vn=x/'bsd/vfs/vfs_vnops.c'
+    before=vn.read_text()
+    anchor='\t*fmodep = fmode;\n\treturn 0;'
+    finish='error = vn_open_auth_finish(vp, fmode, ctx);'
+    if before.count(anchor)!=1 or before.count(finish)!=1 or before.index(anchor)<before.index(finish):
+        raise ValueError('open completion anchor drift')
+    hook='\tif ((fmode & FREAD) && !(fmode & O_EVTONLY)) {\n\t\textern void a41_observe_open(vnode_t);\n\t\ta41_observe_open(vp);\n\t}\n'
+    vn.write_text(before.replace(anchor,hook+anchor))
     code=bind_memdev(md.read_text())
     for k in ['a31_gate.inc','a32_status.h','houji_a32_status.c']:
         shutil.copyfile(here/k,b/k)
