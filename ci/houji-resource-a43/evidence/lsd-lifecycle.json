@@ -1,0 +1,146 @@
+{
+  "observed": true,
+  "early_first_pid": 14,
+  "first_sample_ms": 152793,
+  "bsd": {
+    "valid": true,
+    "pid": 14,
+    "ppid": 1,
+    "bsd_status": 2,
+    "uid": 501,
+    "gid": 501,
+    "ruid": 501,
+    "rgid": 501
+  },
+  "late": {
+    "current_pid": 0,
+    "initial_watch": 14,
+    "late_watch": 0,
+    "watch_error": 0,
+    "lookup_errors": 0,
+    "launchd_mentions": 0,
+    "seen_polls": 4,
+    "late_changes": 5,
+    "late_exits": 3,
+    "first_seen_ms": 153800,
+    "last_seen_ms": 168329
+  },
+  "events": [
+    {
+      "kind": "E1",
+      "service": "l",
+      "previous_ms": 154803,
+      "ms": 155152,
+      "pid": 14,
+      "flags": 2248146944,
+      "data": 6,
+      "decoded": {
+        "kind": "signal",
+        "signal": 6,
+        "name": "SIGABRT",
+        "core_dump": false,
+        "exit_status": null
+      }
+    },
+    {
+      "kind": "C1",
+      "service": "l",
+      "previous_ms": 154803,
+      "ms": 155152,
+      "pid": 14,
+      "next_pid": 0,
+      "bsd_error": 3,
+      "parent": 0,
+      "status": 0,
+      "path_result": -3
+    },
+    {
+      "kind": "C1",
+      "service": "l",
+      "previous_ms": 162195,
+      "ms": 163251,
+      "pid": 0,
+      "next_pid": 21,
+      "bsd_error": 0,
+      "parent": 0,
+      "status": 0,
+      "path_result": 0
+    },
+    {
+      "kind": "E1",
+      "service": "l",
+      "previous_ms": 163251,
+      "ms": 163289,
+      "pid": 21,
+      "flags": 2248146944,
+      "data": 6,
+      "decoded": {
+        "kind": "signal",
+        "signal": 6,
+        "name": "SIGABRT",
+        "core_dump": false,
+        "exit_status": null
+      }
+    },
+    {
+      "kind": "C1",
+      "service": "l",
+      "previous_ms": 163251,
+      "ms": 163289,
+      "pid": 21,
+      "next_pid": 0,
+      "bsd_error": 3,
+      "parent": 0,
+      "status": 0,
+      "path_result": -3
+    },
+    {
+      "kind": "C1",
+      "service": "l",
+      "previous_ms": 167326,
+      "ms": 168329,
+      "pid": 0,
+      "next_pid": 25,
+      "bsd_error": 0,
+      "parent": 0,
+      "status": 0,
+      "path_result": 0
+    },
+    {
+      "kind": "E1",
+      "service": "l",
+      "previous_ms": 168329,
+      "ms": 168657,
+      "pid": 25,
+      "flags": 2248146944,
+      "data": 6,
+      "decoded": {
+        "kind": "signal",
+        "signal": 6,
+        "name": "SIGABRT",
+        "core_dump": false,
+        "exit_status": null
+      }
+    },
+    {
+      "kind": "C1",
+      "service": "l",
+      "previous_ms": 168329,
+      "ms": 168657,
+      "pid": 25,
+      "next_pid": 0,
+      "bsd_error": 3,
+      "parent": 0,
+      "status": 0,
+      "path_result": -3
+    }
+  ],
+  "log_summary": {
+    "bytes": 104108,
+    "matched_lines": 41,
+    "shown": 1
+  },
+  "partial_log": "[  152.531882]: lsd[14] triggered unnest of range 0x1f2000000->0x1f6000000 of DYLD shared region",
+  "all_exits_signal": 6,
+  "absent_after_last_exit_until_ms": 230939
+}

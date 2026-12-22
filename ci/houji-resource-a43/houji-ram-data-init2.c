@@ -1,0 +1,1202 @@
+#include "houji-ram-data-abi.h"
+#include <stdbool.h>
+
+/* A4.3 diagnostic-only controls for this candidate helper. */
+#define HOUJI_A43_EARLY_LIFECYCLE_TRIAL 1
+#define HOUJI_A43_QUIET_RM 1
+#define HOUJI_A43_LIFE_TRIAL 1
+static void observe_resource_mount(void);
+
+/* XNU hfs_mount_args for an ordinary HFS+ device mount. */
+struct hfs_mount_args {
+    const char *device;
+    uid_t uid;
+    gid_t gid;
+    mode_t mask;
+    uint32_t encoding;
+    int timezone[2];
+    int flags;
+    int journal_buffer_size;
+    int journal_flags;
+    int journal_disable;
+};
+
+/* Diagnostic-first variant of the RAM Data bootstrap.
+ *
+ * The first version returned 1 on the first failed check. Because this binary
+ * runs as PID 1, that exit is a kernel panic, so a single device boot yielded
+ * only one error line. Record the results independently so the same boot
+ * captures the original launchd's behavior after the checks.
+ */
+
+static int g_pass;
+static int g_total;
+
+static const char mobile_tmp[] = "/private/var/mobile/tmp";
+static const char stock_service[] = "/usr/sbin/syslogd";
+static const int data_flags = MNT_NOSUID | MNT_NODEV | MNT_NOEXEC;
+
+static int is_readonly_system(const struct statfs *root)
+{
+    return (root->f_flags & MNT_RDONLY) != 0 && strcmp(root->f_mntonname, "/") == 0 &&
+           strcmp(root->f_fstypename, "hfs") == 0 &&
+           (strcmp(root->f_mntfromname, "root_device") == 0 ||
+            strcmp(root->f_mntfromname, "/dev/md0") == 0 ||
+            strcmp(root->f_mntfromname, "md0") == 0);
+}
+
+static int is_ram_data(const struct statfs *data)
+{
+    return strcmp(data->f_mntfromname, "/dev/md1") == 0 &&
+           strcmp(data->f_mntonname, "/private/var") == 0 &&
+           strcmp(data->f_fstypename, "hfs") == 0 &&
+           (data->f_flags & (MNT_RDONLY | data_flags)) == (unsigned int)data_flags;
+}
+
+#if defined(HOUJI_UFS_CACHE_TRIAL)
+extern int houji_cache_runtime_main(int, char **);
+extern int houji_cache_dyld_probe_main(void);
+extern void HoujiCacheStatus(const char *);
+#if defined(HOUJI_STOCK_GRAPHICS_DEEP_TRIAL)
+extern void HoujiCacheFreezeAll(void);
+extern void HoujiCacheThawAll(void);
+#endif
+
+static int starts_with(const char *text, const char *prefix)
+{
+    while (*prefix != '\0') {
+        if (*text++ != *prefix++) return 0;
+    }
+    return 1;
+}
+
+static bool send_dyld_log(void)
+{
+    const int fd = open("/private/var/dyld-probe.log", 0);
+    if (fd < 0) {
+        HoujiCacheStatus("DYLDLOG unavailable");
+        return false;
+    }
+    char chunk[281];
+    size_t used = 0;
+    while (used < sizeof(chunk) - 1) {
+        const long count = read(fd, chunk + used, sizeof(chunk) - 1 - used);
+        if (count <= 0) break;
+        used += (size_t)count;
+    }
+    close(fd);
+    chunk[used] = '\0';
+    const bool direct_rejection = strstr(chunk, "cannot be run directly.") != NULL;
+    for (size_t start = 0, segment = 0; start < used; start += 140, ++segment) {
+        char line[160];
+        size_t count = used - start;
+        if (count > 140) count = 140;
+        for (size_t i = start; i < start + count; ++i) {
+            if ((unsigned char)chunk[i] < 0x20 || chunk[i] == 0x7f) chunk[i] = ' ';
+        }
+        snprintf(line, sizeof(line), "DLOG%zu:%.*s", segment, (int)count, chunk + start);
+        HoujiCacheStatus(line);
+    }
+    return direct_rejection;
+}
+
+static void send_shared_region_log(int child)
+{
+    static char kernel_log[256 * 1024];
+    int length = proc_kmsgbuf(kernel_log, sizeof(kernel_log));
+    if (length <= 0) {
+        HoujiCacheStatus("KLOG unavailable");
+        return;
+    }
+    if ((size_t)length > sizeof(kernel_log)) length = (int)sizeof(kernel_log);
+    kernel_log[length - 1] = '\0';
+    char prefix[2][40];
+    snprintf(prefix[0], sizeof(prefix[0]), "HOUJI PAC1 p=%d ", child);
+    snprintf(prefix[1], sizeof(prefix[1]), "HOUJI PAC2 p=%d ", child);
+    const char *pac[2] = {NULL, NULL};
+    char lookup[32];
+    snprintf(lookup, sizeof(lookup), ":%d]", child);
+    char xpc_prefix[40];
+    snprintf(xpc_prefix, sizeof(xpc_prefix), "HOUJI XPC p=%d ", child);
+    unsigned xpc_records = 0;
+    const char *legacy_fault = NULL;
+    for (char *line = kernel_log; line != NULL && *line != '\0';) {
+        char *next = strstr(line, "\n");
+        if (next != NULL) *next++ = '\0';
+        for (unsigned record = 0; record < 2; ++record) {
+            const char *match = strstr(line, prefix[record]);
+            if (match != NULL) pac[record] = match;
+        }
+        if (strstr(line, lookup) && strstr(line, "FATAL exception:")) {
+            legacy_fault = strstr(line, "FATAL exception:");
+        }
+        const char *xpc = strstr(line, xpc_prefix);
+        if (xpc != NULL && xpc_records < 38) {
+            HoujiCacheStatus(xpc);
+            ++xpc_records;
+        }
+        line = next;
+    }
+    for (unsigned record = 0; record < 2; ++record) {
+        if (pac[record] != NULL) HoujiCacheStatus(pac[record]);
+    }
+    if (legacy_fault != NULL) HoujiCacheStatus(legacy_fault);
+    if (pac[0] == NULL && pac[1] == NULL && xpc_records == 0) {
+        char line[64];
+        snprintf(line, sizeof(line), "PAC context unavailable pid=%d", child);
+        HoujiCacheStatus(line);
+    }
+}
+
+static void execute_cache_probe(const char *name, char **args, char **envp)
+{
+    const int child = fork();
+    if (child == 0) {
+        const int logfd = open("/private/var/dyld-probe.log", O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        if (logfd < 0 || dup2(logfd, 1) < 0 || dup2(logfd, STDERR_FILENO) < 0) _exit(126);
+        if (logfd > STDERR_FILENO) close(logfd);
+        execve(args[0], args, envp);
+        dprintf(STDERR_FILENO, "exec failed errno=%d\n", errno);
+        _exit(127);
+    }
+    char line[96];
+    if (child < 0) {
+        snprintf(line, sizeof(line), "PROBE %s fork_errno=%d", name, errno);
+        HoujiCacheStatus(line);
+        return;
+    }
+    snprintf(line, sizeof(line), "PROBE %s pid=%d", name, child);
+    HoujiCacheStatus(line);
+    int status = 0;
+    int wait_result = 0;
+    (void)alarm(120);
+    for (unsigned attempt = 0; attempt < 60; ++attempt) {
+        wait_result = wait4(child, &status, 1 /* WNOHANG */, NULL);
+        if (wait_result != 0) break;
+        sleep(1);
+    }
+    const bool timed_out = wait_result == 0;
+    if (timed_out) {
+        (void)kill(child, 9);
+        wait_result = wait4(child, &status, 0, NULL);
+    }
+    (void)alarm(0);
+    snprintf(line, sizeof(line), "PROBE %s pid=%d wait=%d status=0x%x timeout=%u",
+             name, child, wait_result, (unsigned)status, (unsigned)timed_out);
+    HoujiCacheStatus(line);
+    send_shared_region_log(child);
+    if (send_dyld_log() && strcmp(name, "stock-xpcproxy") == 0) {
+        HoujiCacheStatus("STOCK MAIN PASS xpcproxy direct-invocation rejection");
+    }
+}
+
+static int run_dyld_probe(void)
+{
+    alarm(180);
+    const int result = houji_cache_dyld_probe_main();
+    alarm(0);
+    return result;
+}
+
+#if defined(HOUJI_STOCK_PID1_TRIAL)
+static int find_stock_service(const char *executable);
+
+static void stock_pid1_status(const char *stage, char *status, size_t capacity)
+{
+    char path[PROC_PIDPATHINFO_MAXSIZE];
+    const int path_result = proc_pidpath(1, path, sizeof(path));
+    const int path_errno = path_result <= 0 ? errno : 0;
+    int spawned = -1;
+    size_t size = sizeof(spawned);
+    const int query = sysctlbyname("kern.initproc_spawned", &spawned, &size, NULL, 0);
+    const int query_errno = query ? errno : 0;
+    snprintf(status, capacity, "PID1 %s path=%.52s path_err=%d ack=%d ack_err=%d",
+             stage, path_result > 0 ? path : "(unknown)", path_errno,
+             query == 0 && size == sizeof(spawned) ? spawned : -1, query_errno);
+}
+
+#if defined(HOUJI_STOCK_GRAPHICS_DEEP_TRIAL)
+struct houji_proc_taskinfo {
+    uint64_t virtual_size;
+    uint64_t resident_size;
+    uint64_t total_user;
+    uint64_t total_system;
+    uint64_t threads_user;
+    uint64_t threads_system;
+    int32_t policy;
+    int32_t faults;
+    int32_t pageins;
+    int32_t cow_faults;
+    int32_t messages_sent;
+    int32_t messages_received;
+    int32_t syscalls_mach;
+    int32_t syscalls_unix;
+    int32_t csw;
+    int32_t threadnum;
+    int32_t numrunning;
+    int32_t priority;
+};
+
+static void activity_field(char *out, size_t capacity, int pid)
+{
+    if (pid <= 0) {
+        snprintf(out, capacity, "-");
+        return;
+    }
+    struct houji_proc_taskinfo info;
+    if (proc_pidinfo(pid, 4, 0, &info, sizeof(info)) != (int)sizeof(info)) {
+        snprintf(out, capacity, "%d:?", pid);
+        return;
+    }
+    const unsigned long long cpu_ms =
+        (unsigned long long)((info.total_user + info.total_system) / 1000000ULL);
+    snprintf(out, capacity, "%d:%d:%llu:%d", pid, info.threadnum, cpu_ms, info.numrunning);
+}
+#endif
+
+#if defined(HOUJI_STOCK_GRAPHICS_TRIAL)
+static void graph_activity_status(const char *stage, char *status, size_t capacity)
+{
+    const int backboardd = find_stock_service("/usr/libexec/backboardd");
+    const int runningboardd = find_stock_service("/usr/libexec/runningboardd");
+    const int usermanagerd = find_stock_service("/usr/libexec/usermanagerd");
+    const int springboard = find_stock_service("/System/Library/CoreServices/SpringBoard.app/SpringBoard");
+    const int length = snprintf(status, capacity,
+             "GRAPH %s children backboardd=%d runningboardd=%d usermanagerd=%d SpringBoard=%d",
+             stage, backboardd, runningboardd, usermanagerd, springboard);
+#if defined(HOUJI_STOCK_GRAPHICS_DEEP_TRIAL)
+    if (length > 0 && (size_t)length < capacity) {
+        char b[24], r[24], u[24], s[24];
+        activity_field(b, sizeof(b), backboardd);
+        activity_field(r, sizeof(r), runningboardd);
+        activity_field(u, sizeof(u), usermanagerd);
+        activity_field(s, sizeof(s), springboard);
+        (void)snprintf(status + length, capacity - (size_t)length,
+                       " act=%s,%s,%s,%s", b, r, u, s);
+    }
+#endif
+}
+#endif
+
+static void report_stock_pid1(const char *stage)
+{
+    char status[180];
+#if !defined(HOUJI_STOCK_GRAPHICS_DEEP_TRIAL)
+    stock_pid1_status(stage, status, sizeof(status));
+    HoujiCacheStatus(status);
+    snprintf(status, sizeof(status), "PID1 %s children notifyd=%d syslogd=%d xpcproxy=%d SpringBoard=%d",
+             stage, find_stock_service("/usr/sbin/notifyd"),
+             find_stock_service("/usr/sbin/syslogd"),
+             find_stock_service("/usr/libexec/xpcproxy"),
+             find_stock_service("/System/Library/CoreServices/SpringBoard.app/SpringBoard"));
+    HoujiCacheStatus(status);
+#endif
+#if defined(HOUJI_STOCK_GRAPHICS_TRIAL)
+    graph_activity_status(stage, status, sizeof(status));
+    HoujiCacheStatus(status);
+#endif
+}
+
+#if defined(HOUJI_STOCK_GRAPHICS_TRIAL)
+#if defined(HOUJI_STOCK_DISPLAY_STAGE_TRIAL)
+#if defined(HOUJI_STOCK_USERSTATE_TRIAL)
+#include "houji-userstate-observer.h"
+#if defined(HOUJI_STOCK_PREFDIR_TRIAL)
+#include "houji-preferences-probe.h"
+#endif
+#endif
+static void report_display_stage(char *snapshot)
+{
+    for (char *line = snapshot; line && *line;) {
+        char *next = strstr(line, "\n");
+        if (next) *next++ = '\0';
+        if (starts_with(line, "HOUJI26 FRAMEBUFFER:") ||
+            starts_with(line, "HOUJI26 DISPLAY STARTUP:") ||
+            starts_with(line, "IOSURFACE ") || starts_with(line, "DISPLAY QUERY ")) {
+            HoujiCacheStatus(line);
+        }
+        line = next;
+    }
+}
+#if defined(HOUJI_STOCK_PREFTRACE_TRIAL)
+#include "houji-preftrace-report.h"
+#include "houji-faultdiag-report.h"
+#endif
+#endif
+#if defined(HOUJI_STOCK_REPORTER_TRIAL)
+#include "houji-reporter-observer.h"
+#endif
+static void report_stock_graphics_faults(void)
+{
+    static char log[256 * 1024];
+    const int length = proc_kmsgbuf(log, sizeof(log));
+    if (length <= 0 || (size_t)length > sizeof(log)) {
+        HoujiCacheStatus("GRAPH kernel_log unavailable");
+        return;
+    }
+    log[length - 1] = '\0';
+    unsigned reported = 0;
+    unsigned fb = 0, disp = 0, bl = 0, mini = 0;
+    char last_fb[180] = "", last_disp[180] = "", last_bl[180] = "", last_mini[180] = "";
+    for (char *line = log; line && *line;) {
+        char *next = strstr(line, "\n");
+        if (next) *next++ = '\0';
+        char *message = strstr(line, "HOUJI XPC p=");
+        if (!message) message = strstr(line, "HOUJI26 BACKBOARDD FIRST FAULT");
+        if (!message) message = strstr(line, "HOUJI PAC1");
+        if (message && reported < 10) {
+            HoujiCacheStatus(message);
+            ++reported;
+        }
+        if (strstr(line, "HOUJI26 FRAMEBUFFER:")) {
+            ++fb;
+            snprintf(last_fb, sizeof(last_fb), "%s", line);
+        }
+        if (strstr(line, "HOUJI26 DISPLAY STARTUP:")) {
+            ++disp;
+            snprintf(last_disp, sizeof(last_disp), "%s", line);
+        }
+        if (strstr(line, "HOUJI BACKLIGHT SNAPSHOT:")) {
+            ++bl;
+            snprintf(last_bl, sizeof(last_bl), "%s", line);
+        }
+        if (strstr(line, "MiniIOMobileFramebuffer:")) {
+            ++mini;
+            snprintf(last_mini, sizeof(last_mini), "%s", line);
+        }
+        line = next;
+    }
+    char result[160];
+    snprintf(result, sizeof(result), "GRAPH kernel_log matched=%u fb=%u disp=%u bl=%u mini=%u",
+             reported, fb, disp, bl, mini);
+    HoujiCacheStatus(result);
+#if defined(HOUJI_STOCK_GRAPHICS_DEEP_TRIAL)
+    if (fb) HoujiCacheStatus(last_fb);
+    if (disp) HoujiCacheStatus(last_disp);
+    if (bl) HoujiCacheStatus(last_bl);
+    if (mini) HoujiCacheStatus(last_mini);
+#endif
+}
+#endif
+#endif
+
+static void report_cache_failure(const char *reason, int error)
+{
+    static char kernel_log[64 * 1024];
+    errno = 0;
+    const int length = proc_kmsgbuf(kernel_log, sizeof(kernel_log));
+    const int log_error = length <= 0 ? errno : 0;
+    /* Snapshot before the rest of launchd's early output, then print after it. */
+    sleep(7);
+    dprintf(STDERR_FILENO, "HOUJI UFS CACHE: %s errno=%d\n", reason, error);
+    if (length <= 0 || (size_t)length > sizeof(kernel_log)) {
+        dprintf(STDERR_FILENO, "HOUJI UFS CACHE: kernel log unavailable errno=%d\n", log_error);
+        return;
+    }
+    kernel_log[length - 1] = '\0';
+    unsigned matched = 0;
+    for (char *line = kernel_log; line && *line && matched < 16;) {
+        char *next = strstr(line, "\n");
+        if (next != NULL) *next++ = '\0';
+        char *stage = strstr(line, "HOUJI NATIVE UFS:");
+        if (stage == NULL) stage = strstr(line, "HOUJI UFS CACHE:");
+        if (stage != NULL) {
+            dprintf(STDERR_FILENO, "HOUJI UFS KLOG: %.144s\n", stage);
+            ++matched;
+        }
+        line = next;
+    }
+    if (matched == 0)
+        dprintf(STDERR_FILENO, "HOUJI UFS CACHE: no UFS stages in retained kernel log\n");
+}
+
+#if defined(HOUJI_UFS_CACHE_TRIAL) && defined(HOUJI_STOCK_PID1_TRIAL)
+/* A4.2: the verified resource carrier was registered as md3 but no prior
+ * component ever opened or mounted it. Wait for mdInited via its disk-size
+ * ioctl, then mount the fixed A1 volume at the canonical empty mount point. */
+extern int ioctl(int, unsigned long, ...);
+extern void HoujiCacheSha256(const uint8_t *, size_t, uint8_t[32]);
+enum {
+    HoujiDKIOCGETBLOCKSIZE = 0x40000000u | (4u << 16) | ('d' << 8) | 24u,
+    HoujiDKIOCGETBLOCKCOUNT = 0x40000000u | (8u << 16) | ('d' << 8) | 25u
+};
+static void resource_status_line(const char *line)
+{
+#if defined(HOUJI_A43_QUIET_RM)
+    /* Do not put ~240 one-byte md2 status reads (~46 s) in front of the
+     * lifecycle observer.  A4.2 already proved mount/file semantics; A4.3
+     * relies on the existing a32 vfs/resource_read counters for regression. */
+    (void)line;
+#else
+    HoujiCacheStatus(line);
+#endif
+}
+static void observe_resource_mount(void)
+{
+    static const char source[] = "/dev/md3";
+    static const char target[] = "/Applications";
+    static const char info_path[] = "/Applications/Preferences.app/Info.plist";
+    static const uint8_t info_sha[32] = {
+        0xa7,0xfe,0x9e,0xd1,0xaf,0x17,0x73,0x9e,0xd7,0xdb,0xc4,0x63,0x59,0xf1,0xe2,0xd5,
+        0xba,0xf5,0x9e,0xad,0x95,0xbe,0xa6,0x85,0x2e,0x61,0x7e,0x46,0x54,0xfa,0x2e,0x78
+    };
+    const int flags = MNT_RDONLY | MNT_NOSUID | MNT_NODEV | MNT_NOEXEC;
+    struct statfs rootfs, datafs, before, after;
+    struct stat node;
+    uint32_t blockbytes = 0;
+    uint64_t blocks = 0;
+    int fd = -1, ready = 0, opened = 0, last_errno = 0, rc = -1, err = 0;
+    char msg[180];
+    if (statfs("/", &rootfs) != 0 || statfs("/private/var", &datafs) != 0) {
+        resource_status_line("RM0 statfs-root-fail");
+        return;
+    }
+    if (lstat(target, &node) != 0 || !S_ISDIR(node.st_mode) ||
+        node.st_uid != 0 || node.st_gid != 80 || (node.st_mode & 07777) != 0775) {
+        snprintf(msg, sizeof(msg), "RM0 target-bad errno=%d", errno);
+        resource_status_line(msg);
+        return;
+    }
+    if (statfs(target, &before) != 0 ||
+        memcmp(&before.f_fsid, &rootfs.f_fsid, sizeof(rootfs.f_fsid)) != 0) {
+        resource_status_line("RM0 target-not-on-rootfs");
+        return;
+    }
+    for (int attempt = 0; attempt < 30; ++attempt) {
+        errno = 0;
+        fd = open(source, 0);
+        if (fd < 0) { last_errno = errno; sleep(1); continue; }
+        blockbytes = 0; blocks = 0; errno = 0;
+        if (ioctl(fd, HoujiDKIOCGETBLOCKSIZE, &blockbytes) == 0 &&
+            ioctl(fd, HoujiDKIOCGETBLOCKCOUNT, &blocks) == 0 &&
+            blockbytes == 512 && blocks == 16384) {
+            opened = 1; close(fd); fd = -1; ready = 1; break;
+        }
+        last_errno = errno;
+        close(fd); fd = -1;
+        sleep(1);
+    }
+    if (!ready) {
+        snprintf(msg, sizeof(msg), "RM1 md3-not-ready open_errno=%d blocks=%llu", last_errno, (unsigned long long)blocks);
+        resource_status_line(msg);
+        return;
+    }
+    if (lstat(source, &node) != 0 || !S_ISBLK(node.st_mode)) {
+        snprintf(msg, sizeof(msg), "RM1 md3-node-bad errno=%d", errno);
+        resource_status_line(msg);
+        return;
+    }
+    snprintf(msg, sizeof(msg), "RM1 md3-ready open=%d blocks=%llu rdev=%x", opened,
+             (unsigned long long)blocks, (unsigned)(node.st_rdev));
+    resource_status_line(msg);
+    resource_status_line("RM2 mount-request md3 to /Applications ro");
+    errno = 0;
+    rc = mount("hfs", target, flags,
+               &(struct hfs_mount_args){.device = source, .journal_disable = 1});
+    err = errno;
+    snprintf(msg, sizeof(msg), "RM2 mount-ret=%d errno=%d", rc, err);
+    resource_status_line(msg);
+    if (rc != 0) return;
+    errno = 0;
+    if (statfs(target, &after) != 0) {
+        snprintf(msg, sizeof(msg), "RM3 vfs-statfs-fail errno=%d", errno);
+        resource_status_line(msg);
+        return;
+    }
+    if (strcmp(after.f_mntfromname, source) != 0 ||
+        strcmp(after.f_mntonname, target) != 0 ||
+        strcmp(after.f_fstypename, "hfs") != 0 ||
+        (after.f_flags & (unsigned)flags) != (unsigned)flags ||
+        memcmp(&after.f_fsid, &rootfs.f_fsid, sizeof(rootfs.f_fsid)) == 0 ||
+        memcmp(&after.f_fsid, &datafs.f_fsid, sizeof(datafs.f_fsid)) == 0) {
+        snprintf(msg, sizeof(msg), "RM3 vfs-check-fail errno=%d flags=%x", errno, after.f_flags);
+        resource_status_line(msg);
+        return;
+    }
+    resource_status_line("RM3 vfs-ok dev=md3 path=/Applications ro=1 nosuid=1 nodev=1 noexec=1");
+    errno = 0;
+    fd = open(info_path, 0);
+    if (fd < 0) {
+        snprintf(msg, sizeof(msg), "RM4 file-open-fail errno=%d", errno);
+        resource_status_line(msg);
+        return;
+    }
+    uint8_t reading[4096];
+    size_t used = 0;
+    while (used < sizeof(reading)) {
+        long got = read(fd, reading + used, sizeof(reading) - used);
+        if (got <= 0) break;
+        used += (size_t)got;
+    }
+    close(fd);
+    uint8_t digest[32];
+    HoujiCacheSha256(reading, used, digest);
+    int match = used == 2988 && memcmp(digest, info_sha, sizeof(digest)) == 0;
+    if (!match) {
+        snprintf(msg, sizeof(msg), "RM4 file-mismatch bytes=%zu", used);
+        resource_status_line(msg);
+        return;
+    }
+    resource_status_line("RM4 file-ok path=Preferences.app/Info.plist bytes=2988 sha256=match");
+}
+#endif
+
+#if defined(HOUJI_A43_LIFE_TRIAL)
+enum { A43LogCapacity = 1, A43LogChars = 140 };
+static char g_a43_log_lines[A43LogCapacity][A43LogChars];
+static unsigned g_a43_log_shown, g_a43_log_matches, g_a43_log_bytes;
+
+/* Read-only snapshot of the just-drained kernel log.  Keep at most two short
+ * lines that mention lsd or a launchd error; this is a bounded diagnostic,
+ * not a kernel log stream. */
+static void a43_capture_log(void)
+{
+    static char log[256 * 1024];
+    const int length = proc_kmsgbuf(log, sizeof(log));
+    if (length <= 0 || (size_t)length > sizeof(log)) return;
+    log[length - 1] = '\0';
+    g_a43_log_bytes = (unsigned)length;
+    for (char *line = log; *line;) {
+        char *end = line;
+        while (*end && *end != '\n') ++end;
+        const bool more = *end == '\n';
+        if (more) *end = '\0';
+        if (strstr(line, "lsd") != NULL ||
+            (strstr(line, "launchd") != NULL &&
+             (strstr(line, "failed") != NULL || strstr(line, "error") != NULL ||
+              strstr(line, "spawn") != NULL || strstr(line, "exec") != NULL))) {
+            ++g_a43_log_matches;
+            if (g_a43_log_shown < A43LogCapacity) {
+                snprintf(g_a43_log_lines[g_a43_log_shown], A43LogChars, "%.130s", line);
+                ++g_a43_log_shown;
+            }
+        }
+        if (!more) break;
+        line = end + 1;
+    }
+}
+
+/* Q5 already reports life->count/dropped.  These explicit records are the
+ * missing output path for the already-recorded late-life kqueue events. */
+static void a43_report_life(const struct houji_late_life *life,
+                            const struct houji_userstate_snapshot *state)
+{
+    char out[180];
+    const struct houji_service_lifecycle *l = &state->service[5];
+    snprintf(out, sizeof(out), "L1 %llu,%llu,%u,%u,%u,%u,%u,%u",
+             life->begin_ms, life->end_ms, life->polls, life->queue_errors,
+             life->count, life->dropped, (unsigned)life->log_available,
+             (unsigned)life->manifest_failure);
+    HoujiCacheStatus(out);
+    /* L0 l: early phase: first_pid,last_pid,seen,changes,exits,query_errors,
+     * first_exit_pid,last_exit_pid,watch_failures,watch_error,
+     * first_flags,first_data,last_flags,last_data. */
+    snprintf(out, sizeof(out), "L0 l,%d,%d,%u,%u,%u,%u,%d,%d,%u,%d,%08x,%08x,%08x,%08x",
+             l->first_pid, l->last_pid, l->seen, l->changes, l->exits, l->query_errors,
+             l->first_exit_pid, l->exit_pid, l->watch_failures, l->watch_error,
+             l->first_event_flags, l->first_event_data, l->event_flags, l->event_data);
+    HoujiCacheStatus(out);
+    if (l->last_bsd_valid)
+        snprintf(out, sizeof(out), "L2 l,1,%u,%u,%u,%u,%u,%u,%u",
+                 l->last_bsd.pid, l->last_bsd.ppid, l->last_bsd.status,
+                 l->last_bsd.uid, l->last_bsd.gid, l->last_bsd.ruid, l->last_bsd.rgid);
+    else
+        snprintf(out, sizeof(out), "L2 l,0");
+    HoujiCacheStatus(out);
+    /* L3 l: current,initial_watch,late_watch,watch_error,lookup_errors,
+     * launchd_mentions,seen_polls,late_changes,late_exits,first_seen,last_seen. */
+    snprintf(out, sizeof(out), "L3 l,%d,%d,%d,%d,%u,%u,%u,%u,%u,%llu,%llu",
+             life->current[5], life->initial_watch[5], life->watch_pid[5],
+             life->watch_error[5], life->lookup_errors[5], life->launchd_mentions[5],
+             life->seen_polls[5], life->late_changes[5], life->late_exits[5],
+             life->first_seen_ms[5], life->last_seen_ms[5]);
+    HoujiCacheStatus(out);
+    const char labels[] = "bruscl";
+    for (unsigned i = 0; i < life->count; ++i) {
+        const struct houji_late_event *e = &life->events[i];
+        if (e->service != 5) continue;
+        if (e->kind == 'E')
+            snprintf(out, sizeof(out), "E1 %c,%llu,%llu,%d,%08x,%08x",
+                     labels[e->service], e->previous_ms, e->ms, e->pid, e->flags, e->data);
+        else
+            snprintf(out, sizeof(out), "C1 %c,%llu,%llu,%d,%d,%d,%d,%d,%d",
+                     labels[e->service], e->previous_ms, e->ms, e->pid, e->next_pid,
+                     e->bsd_error, e->parent, e->status, e->path_result);
+        HoujiCacheStatus(out);
+    }
+    snprintf(out, sizeof(out), "G0 %u,%u,%u", g_a43_log_bytes, g_a43_log_matches, g_a43_log_shown);
+    HoujiCacheStatus(out);
+    for (unsigned i = 0; i < g_a43_log_shown; ++i) {
+        snprintf(out, sizeof(out), "G1 %s", g_a43_log_lines[i]);
+        HoujiCacheStatus(out);
+    }
+}
+#endif
+
+static int observe_ufs_cache(char **envp)
+{
+    static char source[] = "/dev/md2";
+    static char target[] = "/System/Library/Caches/com.apple.dyld";
+    static char helper[] = "houji-cache-runtime";
+    /* The verified stock cache contains executable text pages. Keep the
+     * read-only/nosuid/nodev guards but permit the shared cache mapping;
+     * MNT_NOEXEC would refuse the file-backed executable mappings. */
+    const int flags = MNT_RDONLY | MNT_NOSUID | MNT_NODEV;
+    struct statfs data, system, volume;
+
+    alarm(20);
+    if (getppid() != 1 || statfs("/private/var", &data) != 0 || !is_ram_data(&data) ||
+        statfs("/", &system) != 0 || !is_readonly_system(&system)) {
+        dprintf(STDERR_FILENO, "HOUJI UFS CACHE: RAM root or Data identity check failed\n");
+        return 1;
+    }
+#if defined(HOUJI_STOCK_PID1_TRIAL)
+    char pre_mount_status[180];
+    stock_pid1_status("pre_mount", pre_mount_status, sizeof(pre_mount_status));
+#endif
+    struct stat node;
+    if (lstat(source, &node) != 0) {
+        report_cache_failure("/dev/md2 lookup failed", errno);
+        return 1;
+    }
+    if (!S_ISBLK(node.st_mode)) {
+        report_cache_failure("/dev/md2 is not a block device", 0);
+        return 1;
+    }
+    if (lstat(target, &node) != 0 || !S_ISDIR(node.st_mode)) {
+        dprintf(STDERR_FILENO, "HOUJI UFS CACHE: canonical cache mount point missing\n");
+        return 1;
+    }
+    if (statfs(target, &volume) != 0 ||
+        memcmp(&volume.f_fsid, &system.f_fsid, sizeof(system.f_fsid)) != 0) {
+        dprintf(STDERR_FILENO, "HOUJI UFS CACHE: canonical mount point is outside RAM root\n");
+        return 1;
+    }
+    if (mount("hfs", target, flags,
+              &(struct hfs_mount_args){.device = source, .journal_disable = 1}) != 0) {
+        int mount_errno = errno;
+        report_cache_failure("read-only HFSX mount failed with /dev/md2 present", mount_errno);
+        return 1;
+    }
+    if (statfs(target, &volume) != 0 || strcmp(volume.f_mntfromname, source) != 0 ||
+        strcmp(volume.f_mntonname, target) != 0 || strcmp(volume.f_fstypename, "hfs") != 0 ||
+        (volume.f_flags & flags) != (unsigned int)flags ||
+        memcmp(&volume.f_fsid, &data.f_fsid, sizeof(data.f_fsid)) == 0 ||
+        memcmp(&volume.f_fsid, &system.f_fsid, sizeof(system.f_fsid)) == 0) {
+        dprintf(STDERR_FILENO, "HOUJI UFS CACHE: mounted filesystem identity refused\n");
+        return 1;
+    }
+    dprintf(STDERR_FILENO, "HOUJI UFS CACHE: /dev/md2 mounted read-only for file readback\n");
+#if defined(HOUJI_STOCK_PID1_TRIAL)
+    /* The pre-mount sanity alarm must not fire while the first status is
+     * being serialised behind the graphics services' cache reads. */
+    alarm(0);
+#endif
+#if defined(HOUJI_UFS_CACHE_TRIAL) && defined(HOUJI_STOCK_PID1_TRIAL) && !defined(HOUJI_A43_EARLY_LIFECYCLE_TRIAL)
+    observe_resource_mount();
+#endif
+#if defined(HOUJI_STOCK_REPORTER_TRIAL)
+    reporter_observe();
+    return 0;
+#endif
+#if defined(HOUJI_STOCK_GRAPHICS_DEEP_TRIAL)
+#if defined(HOUJI_STOCK_DISPLAY_STAGE_TRIAL)
+    char display[768] = {0};
+#if defined(HOUJI_STOCK_USERSTATE_TRIAL)
+    struct houji_userstate_snapshot userstate = {0};
+    observe_userstate(&userstate);
+#else
+    char snapshot_b[180];
+    sleep(90);
+    graph_activity_status("t90", snapshot_b, sizeof(snapshot_b));
+#endif
+    size_t display_size = sizeof(display);
+    const int display_result = sysctlbyname("kern.houji_display_stage", display, &display_size, NULL, 0);
+    const int display_error = display_result ? errno : 0;
+    if (display_result || display_size == 0 || display_size > sizeof(display) || display[display_size - 1] != '\0') {
+        snprintf(display, sizeof(display), "DISPLAY QUERY error=%d length=%zu", display_error, display_size);
+    }
+#if defined(HOUJI_STOCK_PREFDIR_TRIAL) && !defined(HOUJI_STOCK_WAITLATE_TRIAL)
+    char thread_states[180];
+    observe_thread_states(&userstate, thread_states, sizeof(thread_states));
+#if !defined(HOUJI_STOCK_WAITIO_TRIAL)
+    char preferences[180];
+    observe_preference_transaction(preferences, sizeof(preferences));
+#endif
+#endif
+#if defined(HOUJI_STOCK_WAITLATE_TRIAL)
+    /* Keep the stock tasks runnable through the late sample. Transmit once, after both snapshots. */
+    struct preftrace_timebase late_base = {0};
+    (void)mach_timebase_info(&late_base);
+#if defined(HOUJI_STOCK_LATE_LIFE_TRIAL)
+    struct houji_late_life late_life = {0};
+    observe_late_life(&userstate, &late_base, &late_life);
+#if defined(HOUJI_A43_LIFE_TRIAL)
+    a43_capture_log();
+#endif
+#else
+    const unsigned long long now_ms = preftrace_millis(mach_absolute_time(), &late_base);
+    if (late_base.denom && now_ms < 230000) {
+        unsigned remaining = (unsigned)((230000 - now_ms) / 1000);
+        while (remaining) remaining = sleep(remaining);
+    }
+#endif
+    struct waitio_interval late_resources = {0};
+    sample_waitio(&userstate, &late_resources, true);
+    char late_display[768] = {0}, late_time[96];
+    size_t late_size = sizeof(late_display);
+    const int late_result = sysctlbyname("kern.houji_display_stage", late_display, &late_size, NULL, 0);
+    if (late_result || !late_size || late_size > sizeof(late_display) || late_display[late_size - 1] != '\0')
+        snprintf(late_display, sizeof(late_display), "DISPLAY QUERY error=%d", late_result ? errno : -1);
+    snprintf(late_time, sizeof(late_time), "A2 %llu,%u,%d",
+             preftrace_millis(late_resources.guest_ticks, &late_base), late_resources.available_pages,
+             late_resources.memory_error);
+    HoujiCacheFreezeAll();
+    sleep(2);
+    /* Explicit references keep the original static reporters type-checked. */
+    (void)report_waitio_anchor; (void)report_preftrace_display; (void)report_late_life;
+    (void)report_preftrace_userstate; (void)report_stock_graphics_faults;
+    fd_report(&late_life, &late_base, display, late_display, &userstate, &late_resources);
+    HoujiCacheThawAll();
+#if defined(HOUJI_A43_LIFE_TRIAL)
+    /* Keep the reliable W/D/S0 stream first and thaw the stock tasks before
+     * the extra records.  The compact lifecycle records are deferred only
+     * until after fd_report (A4.1 finished it near 268s). */
+    a43_report_life(&late_life, &userstate);
+#endif
+    return 0;
+#else
+    HoujiCacheFreezeAll();
+    sleep(2);
+#if defined(HOUJI_STOCK_WAITIO_TRIAL)
+    report_waitio_anchor(&userstate);
+#endif
+    HoujiCacheStatus("MOUNT PASS canonical");
+#if defined(HOUJI_STOCK_PREFTRACE_TRIAL)
+    report_preftrace_display(display, "D1");
+    report_preftrace_userstate(&userstate);
+    HoujiCacheStatus(thread_states);
+#if defined(HOUJI_STOCK_WAITIO_TRIAL)
+    report_waitio_tasks(&userstate);
+    report_stock_graphics_faults();
+#else
+    report_um_wait(&userstate);
+    HoujiCacheStatus(preferences);
+    report_preftrace_run('w', &trace_writer);
+    if (trace_reader.start) report_preftrace_run('r', &trace_reader);
+    report_preftrace_faults();
+    struct preftrace_faults fault_summary = preftrace_faults(trace_ring_after, trace_ring_after_valid);
+    if (!trace_ring_after_valid || fault_summary.xpc || fault_summary.backboard || fault_summary.other)
+        report_stock_graphics_faults();
+#endif
+#else
+    report_display_stage(display);
+#if defined(HOUJI_STOCK_USERSTATE_TRIAL)
+    report_userstate(&userstate);
+#if defined(HOUJI_STOCK_PREFDIR_TRIAL)
+    HoujiCacheStatus(thread_states);
+    HoujiCacheStatus(preferences);
+#endif
+#else
+    HoujiCacheStatus(snapshot_b);
+#endif
+    report_stock_graphics_faults();
+#endif
+    HoujiCacheThawAll();
+#if defined(HOUJI_STOCK_WAITIO_TRIAL)
+    /* One additional display-only observation after the original tasks resume. */
+    struct preftrace_timebase late_timebase = {0};
+    (void)mach_timebase_info(&late_timebase);
+    if (late_timebase.denom && preftrace_millis(mach_absolute_time(), &late_timebase) < 230000) {
+        sleep(25);
+        char late_display[768] = {0}, late_time[48];
+        size_t late_size = sizeof(late_display);
+        const int late_result = sysctlbyname("kern.houji_display_stage", late_display, &late_size, NULL, 0);
+        if (late_result || !late_size || late_size > sizeof(late_display) || late_display[late_size - 1] != '\0')
+            snprintf(late_display, sizeof(late_display), "DISPLAY QUERY error=%d", late_result ? errno : -1);
+        snprintf(late_time, sizeof(late_time), "A2 %llu", preftrace_millis(mach_absolute_time(), &late_timebase));
+        HoujiCacheFreezeAll();
+        HoujiCacheStatus(late_time);
+        report_preftrace_display(late_display, "D2");
+        HoujiCacheThawAll();
+    }
+#endif
+    return 0;
+#endif /* HOUJI_STOCK_WAITLATE_TRIAL */
+#else
+    char snapshot_a[180], snapshot_b[180];
+    sleep(60);
+    graph_activity_status("t60", snapshot_a, sizeof(snapshot_a));
+    sleep(30);
+    graph_activity_status("t90", snapshot_b, sizeof(snapshot_b));
+    HoujiCacheFreezeAll();
+    sleep(2);
+    HoujiCacheStatus("MOUNT PASS canonical");
+    HoujiCacheStatus(snapshot_a);
+    HoujiCacheStatus(snapshot_b);
+    report_stock_graphics_faults();
+    HoujiCacheThawAll();
+    return 0;
+#endif
+#endif
+    HoujiCacheStatus("MOUNT PASS canonical");
+#if defined(HOUJI_STOCK_PID1_TRIAL)
+#if !defined(HOUJI_STOCK_GRAPHICS_DEEP_TRIAL)
+    HoujiCacheStatus(pre_mount_status);
+#endif
+    report_stock_pid1("mounted");
+#endif
+    char *args[] = {helper, source, target, NULL};
+    const int cache_result = houji_cache_runtime_main(3, args);
+
+#if defined(HOUJI_STOCK_PID1_TRIAL)
+    report_stock_pid1("cache_checked");
+    sleep(12);
+    report_stock_pid1("settled");
+#if defined(HOUJI_STOCK_GRAPHICS_DEEP_TRIAL)
+    sleep(10);
+    report_stock_pid1("settled2");
+#endif
+#if defined(HOUJI_STOCK_GRAPHICS_TRIAL)
+    report_stock_graphics_faults();
+#endif
+    return cache_result;
+#endif
+
+    char *child_env[64];
+    unsigned env_count = 0;
+    for (unsigned i = 0; envp != NULL && envp[i] != NULL && env_count < 60; ++i) {
+        if (starts_with(envp[i], "DYLD_SHARED_CACHE_DIR=")) continue;
+        child_env[env_count++] = envp[i];
+    }
+    child_env[env_count++] = "DYLD_SHARED_CACHE_DIR=/System/Library/Caches/com.apple.dyld/";
+    child_env[env_count] = NULL;
+    int hw_page = 0;
+    size_t hw_page_size = sizeof(hw_page);
+    const int hw_query = sysctlbyname("hw.pagesize", &hw_page, &hw_page_size, NULL, 0);
+    char pages[88];
+    snprintf(pages, sizeof(pages), "PAGES userspace=%d hw_query=%d hw=%d", getpagesize(), hw_query, hw_page);
+    HoujiCacheStatus(pages);
+
+    /* dyld was already initialized before md2 existed. Exec a fresh process
+     * now that the verified stock cache is at its canonical path so dyld
+     * itself performs the mapping and library load we need to verify. */
+    char *stock[] = {"/usr/libexec/xpcproxy", NULL};
+    execute_cache_probe("stock-xpcproxy", stock, child_env);
+    char *helper_probe[] = {"/usr/appleinternal/sbin/launchd.houji-data", "--dyld-probe", NULL};
+    execute_cache_probe("arm64-helper", helper_probe, child_env);
+    return cache_result;
+}
+#endif
+
+static int find_stock_service(const char *executable)
+{
+    int children[128];
+    int bytes = proc_listpids(PROC_PPID_ONLY, 1, children, sizeof(children));
+    if (bytes < 0 || (size_t)bytes > sizeof(children) || bytes % sizeof(int) != 0) {
+        return -1;
+    }
+    for (size_t i = 0; i < (size_t)bytes / sizeof(int); ++i) {
+        char path[PROC_PIDPATHINFO_MAXSIZE];
+        if (children[i] > 1 && proc_pidpath(children[i], path, sizeof(path)) > 0 &&
+            strcmp(path, executable) == 0) {
+            return children[i];
+        }
+    }
+    return 0;
+}
+
+#if defined(HOUJI_NOTIFY_TRIAL)
+static void report_memory(void)
+{
+    uint64_t memory_bytes = 0;
+    uint64_t page_bytes = 0;
+    uint32_t available_pages = 0;
+    size_t memory_length = sizeof(memory_bytes);
+    size_t page_length = sizeof(page_bytes);
+    size_t available_length = sizeof(available_pages);
+    if (sysctlbyname("hw.memsize", &memory_bytes, &memory_length, NULL, 0) != 0 ||
+        sysctlbyname("hw.pagesize", &page_bytes, &page_length, NULL, 0) != 0 ||
+        sysctlbyname("kern.memorystatus_available_pages", &available_pages, &available_length, NULL, 0) != 0) {
+        dprintf(STDERR_FILENO, "HOUJI VERIFY: memory query failed errno=%d\n", errno);
+        return;
+    }
+    if (memory_length != sizeof(memory_bytes) || page_length != sizeof(page_bytes) ||
+        available_length != sizeof(available_pages) || page_bytes == 0 || available_pages == UINT32_MAX) {
+        dprintf(STDERR_FILENO, "HOUJI VERIFY: memory statistics unavailable\n");
+        return;
+    }
+    dprintf(STDERR_FILENO, "HOUJI VERIFY: XNU memory=%llu bytes; available=%llu bytes (%u pages)\n",
+            (unsigned long long)memory_bytes, (unsigned long long)(page_bytes * available_pages), available_pages);
+}
+#endif
+
+#if defined(HOUJI_TRANSPORT_TRIAL)
+static void report_firmware_transport(void)
+{
+    char bootargs[1024];
+    size_t bytes = sizeof(bootargs);
+    const char key[] = " houji_usb_census=";
+    if (sysctlbyname("kern.bootargs", bootargs, &bytes, NULL, 0) != 0 ||
+        bytes == 0 || bytes > sizeof(bootargs) || bootargs[bytes - 1] != '\0') {
+        dprintf(STDERR_FILENO, "HOUJI TRANSPORT: boot arguments unavailable\n");
+        return;
+    }
+    const char *field = strstr(bootargs, key);
+    if (field == NULL) {
+        dprintf(STDERR_FILENO, "HOUJI TRANSPORT: firmware census unavailable\n");
+        return;
+    }
+    field += sizeof(key) - 1;
+    size_t length = 0;
+    while (length < 84 && ((field[length] >= '0' && field[length] <= '9') ||
+                           field[length] == ',' || field[length] == '-')) {
+        ++length;
+    }
+    if (length == 0 || (field[length] != '\0' && field[length] != ' ')) {
+        dprintf(STDERR_FILENO, "HOUJI TRANSPORT: invalid firmware census\n");
+        return;
+    }
+    dprintf(STDERR_FILENO, "HOUJI TRANSPORT: host,usb,function,fs,block,present,removable = %.*s\n",
+            (int)length, field);
+}
+#endif
+
+static int observe_startup(int initially_missing)
+{
+    if (getppid() != 1) {
+        return 1;
+    }
+    int tmp_verified = 0;
+    int data_ok = 0;
+    int pid = 0;
+#if defined(HOUJI_NOTIFY_TRIAL)
+    int prior_notify_pid = 0;
+#else
+    int previous_pid = 0;
+#endif
+    for (int elapsed = 5; elapsed <= 80; elapsed += 5) {
+        sleep(5);
+        char init_path[PROC_PIDPATHINFO_MAXSIZE];
+        if (proc_pidpath(1, init_path, sizeof(init_path)) <= 0 || strcmp(init_path, "/sbin/launchd") != 0) {
+#if defined(HOUJI_NOTIFY_TRIAL)
+            prior_notify_pid = 0;
+#else
+            previous_pid = 0;
+#endif
+            continue;
+        }
+        struct statfs data;
+        struct statfs system;
+        data_ok = statfs("/private/var", &data) == 0 && is_ram_data(&data) &&
+                  statfs("/", &system) == 0 && is_readonly_system(&system) &&
+                  memcmp(&system.f_fsid, &data.f_fsid, sizeof(data.f_fsid)) != 0;
+
+        struct stat entry;
+        struct statfs tmp_volume;
+        if (!tmp_verified && data_ok && initially_missing && lstat(mobile_tmp, &entry) == 0 &&
+            S_ISDIR(entry.st_mode) && statfs(mobile_tmp, &tmp_volume) == 0 &&
+            memcmp(&tmp_volume.f_fsid, &data.f_fsid, sizeof(data.f_fsid)) == 0) {
+            const char probe[] = "/private/var/mobile/tmp/.houji-observe-write";
+            if (mkdir(probe, 0700) == 0) {
+                if (rmdir(probe) == 0) {
+                    tmp_verified = 1;
+                    dprintf(STDERR_FILENO,
+                            "HOUJI VERIFY: mobile/tmp created on /dev/md1; write/remove OK; owner=%u:%u mode=%o\n",
+                            entry.st_uid, entry.st_gid, entry.st_mode & 07777);
+                } else {
+                    dprintf(STDERR_FILENO, "HOUJI VERIFY: mobile/tmp probe cleanup errno=%d\n", errno);
+                }
+            }
+        }
+        pid = find_stock_service(stock_service);
+#if defined(HOUJI_NOTIFY_TRIAL)
+        int notify_pid = find_stock_service("/usr/sbin/notifyd");
+        if (elapsed == 15 || elapsed == 40 || elapsed == 80) {
+            dprintf(STDERR_FILENO, "HOUJI VERIFY: t=%ds notifyd_pid=%d\n", elapsed, notify_pid);
+            report_memory();
+        }
+        if (notify_pid > 1 && prior_notify_pid == notify_pid && data_ok && tmp_verified) {
+            dprintf(STDERR_FILENO,
+                    "HOUJI VERIFY: /usr/sbin/notifyd pid=%d parent=launchd[1]; seen twice 5s apart\n",
+                    notify_pid);
+            report_memory();
+#if defined(HOUJI_TRANSPORT_TRIAL)
+            report_firmware_transport();
+#endif
+            return 0;
+        }
+        prior_notify_pid = notify_pid;
+#else
+        if (pid > 1 && previous_pid == pid && data_ok && tmp_verified) {
+            dprintf(STDERR_FILENO, "HOUJI VERIFY: root RO; /private/var md1 RW; mobile/tmp verified\n");
+            dprintf(STDERR_FILENO, "HOUJI VERIFY: /usr/sbin/syslogd pid=%d parent=launchd[1]; seen twice 5s apart\n", pid);
+            return 0;
+        }
+        previous_pid = pid;
+#endif
+        if (elapsed == 15 || elapsed == 40 || elapsed == 80) {
+            dprintf(STDERR_FILENO, "HOUJI VERIFY: t=%ds launchd[1] active; md1=%d tmp=%d syslogd_pid=%d\n",
+                    elapsed, data_ok, tmp_verified, pid);
+        }
+    }
+    dprintf(STDERR_FILENO, "HOUJI VERIFY: observation ended; md1=%d tmp=%d last_syslogd_pid=%d\n",
+            data_ok, tmp_verified, pid);
+#if defined(HOUJI_TRANSPORT_TRIAL)
+    report_firmware_transport();
+#endif
+    return 1;
+}
+
+static void report(const char *name, int ok, const char *format, ...)
+{
+    ++g_total;
+    if (ok) {
+        ++g_pass;
+    }
+    dprintf(STDERR_FILENO, "HOUJI-CHECK %-22s %s", name, ok ? "PASS" : "FAIL");
+    if (format != NULL) {
+        dprintf(STDERR_FILENO, " ");
+        va_list arguments;
+        va_start(arguments, format);
+        vdprintf(STDERR_FILENO, format, arguments);
+        va_end(arguments);
+    }
+    dprintf(STDERR_FILENO, "\n");
+}
+
+int main(int argc, char **argv, char **envp)
+{
+#if defined(HOUJI_STOCK_PREFTRACE_TRIAL) && !defined(HOUJI_STOCK_WAITIO_TRIAL)
+    if (argc == 3 && getpid() != 1 &&
+        (strcmp(argv[1], "--prefdir-write") == 0 || strcmp(argv[1], "--prefdir-read") == 0)) {
+        int fd;
+        char extra;
+        if (sscanf(argv[2], "%d%c", &fd, &extra) != 1 || fd < 3) return 18;
+        trace_fd = fd;
+        if (fcntl(trace_fd, 2 /* F_SETFD */, 1 /* FD_CLOEXEC */) < 0) {
+            PREF_MARK(18, errno);
+            return 18;
+        }
+        return preference_probe_main(strcmp(argv[1], "--prefdir-write") == 0);
+    }
+#endif
+    if (argc == 2 && getpid() != 1) {
+#if defined(HOUJI_UFS_CACHE_TRIAL)
+#if defined(HOUJI_STOCK_PREFDIR_TRIAL) && !defined(HOUJI_STOCK_WAITIO_TRIAL)
+        if (strcmp(argv[1], "--prefdir-write") == 0) return preference_probe_main(true);
+        if (strcmp(argv[1], "--prefdir-read") == 0) return preference_probe_main(false);
+#endif
+        if (strcmp(argv[1], "--dyld-probe") == 0) {
+            return run_dyld_probe();
+        }
+        if (strcmp(argv[1], "--observe-ufs-cache") == 0) {
+            return observe_ufs_cache(envp);
+        }
+#endif
+        return observe_startup(strcmp(argv[1], "--tmp-initially-missing") == 0);
+    }
+    if (getpid() != 1) {
+        return 1;
+    }
+
+    int console = open("/dev/console", O_RDWR);
+    if (console >= 0) {
+        for (int fd = 0; fd < 3; ++fd) {
+            if (dup2(console, fd) < 0) {
+                break;
+            }
+        }
+        if (console > STDERR_FILENO) {
+            close(console);
+        }
+    }
+
+    dprintf(STDERR_FILENO, "HOUJI RAM DATA: two-volume bootstrap, system read-only + Data writable\n");
+
+    struct statfs system;
+    int system_status = statfs("/", &system);
+    int system_ok = system_status == 0 && is_readonly_system(&system);
+    report("system-root", system_ok, "%.80s flags=0x%x readonly=%d",
+           system_status == 0 ? system.f_mntfromname : "(statfs failed)",
+           system_status == 0 ? system.f_flags : 0,
+           system_status == 0 ? (system.f_flags & MNT_RDONLY) != 0 : 0);
+
+    /* This RAM image has no executables on Data. */
+    errno = 0;
+    int mount_status = mount("hfs", "/private/var", data_flags, &(struct hfs_mount_args){.device = "/dev/md1"});
+    int mount_errno = errno;
+    int mounted = mount_status == 0;
+
+    struct statfs data;
+    int data_status = mounted ? statfs("/private/var", &data) : -1;
+    int data_ok = system_ok && mounted && data_status == 0 && is_ram_data(&data) &&
+                  memcmp(&system.f_fsid, &data.f_fsid, sizeof(data.f_fsid)) != 0;
+    report("data-mount", data_ok, "errno=%d %.80s flags=0x%x writable=%d",
+           mount_errno, data_status == 0 ? data.f_mntfromname : "(not mounted)",
+           data_status == 0 ? data.f_flags : 0,
+           data_status == 0 ? (data.f_flags & MNT_RDONLY) == 0 : 0);
+
+    errno = 0;
+    struct passwd *mobile = getpwnam("mobile");
+    int passwd_errno = errno;
+    int passwd_ok = mobile != NULL && mobile->pw_uid == 501 && mobile->pw_gid == 501;
+    report("resolve-mobile", passwd_ok, "uid=%u gid=%u home=%s errno=%d",
+           mobile != NULL ? mobile->pw_uid : 0, mobile != NULL ? mobile->pw_gid : 0,
+           mobile != NULL && mobile->pw_dir != NULL ? mobile->pw_dir : "(none)", passwd_errno);
+
+    errno = 0;
+    struct group *group = getgrnam("mobile");
+    int group_errno = errno;
+    report("resolve-mobile-group", group != NULL && group->gr_gid == 501, "gid=%u errno=%d",
+           group != NULL ? group->gr_gid : 0, group_errno);
+
+    struct stat home;
+    int home_status = lstat("/private/var/mobile", &home);
+    int home_ok = home_status == 0 && S_ISDIR(home.st_mode) && home.st_uid == 501 &&
+                  home.st_gid == 501 && (home.st_mode & 07777) == 0711;
+    report("mobile-home", home_ok, "uid=%u gid=%u mode=%o",
+           home_status == 0 ? home.st_uid : 0, home_status == 0 ? home.st_gid : 0,
+           home_status == 0 ? (home.st_mode & 07777) : 0);
+
+    /* launchd creates /private/var/mobile/tmp itself; only prove the tree is
+     * writable, then remove the probe so the real create is still observable. */
+    const char *probe = "/private/var/mobile/.houji-ram-data-check";
+    errno = 0;
+    int mkdir_status = data_ok ? mkdir(probe, 0700) : -1;
+    int mkdir_errno = data_ok ? errno : mount_errno;
+    int rmdir_status = mkdir_status == 0 ? rmdir(probe) : -1;
+    report("data-writable", mkdir_status == 0 && rmdir_status == 0, "mkdir errno=%d rmdir=%d",
+           mkdir_errno, rmdir_status);
+
+    errno = 0;
+    int initially_missing = lstat(mobile_tmp, &home) < 0 && errno == ENOENT;
+    dprintf(STDERR_FILENO, "HOUJI-CHECK %-22s %s\n", "tmp-initially-missing",
+            initially_missing ? "YES" : "NO");
+
+    dprintf(STDERR_FILENO, "HOUJI RAM DATA: %d/%d checks passed\n", g_pass, g_total);
+    int observer = fork();
+    if (observer == 0) {
+        char *observe[] = {"/usr/appleinternal/sbin/launchd.houji-data",
+#if defined(HOUJI_UFS_CACHE_TRIAL)
+                           "--observe-ufs-cache", NULL};
+#else
+                           initially_missing ? "--tmp-initially-missing" : "--observe", NULL};
+#endif
+        execve(observe[0], observe, envp);
+        dprintf(STDERR_FILENO, "HOUJI VERIFY: observer exec failed errno=%d\n", errno);
+        return 1;
+    }
+    if (observer < 0) {
+        dprintf(STDERR_FILENO, "HOUJI VERIFY: observer fork failed errno=%d\n", errno);
+    }
+    dprintf(STDERR_FILENO, "HOUJI RAM DATA: handing off to /sbin/launchd\n");
+
+    char *arguments[] = {"/sbin/launchd", NULL};
+    execve(arguments[0], arguments, envp);
+
+    int exec_errno = errno;
+    dprintf(STDERR_FILENO, "HOUJI RAM DATA: execve /sbin/launchd failed errno=%d: %s\n",
+            exec_errno, strerror(exec_errno));
+    return 1;
+}

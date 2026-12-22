@@ -1,0 +1,19 @@
+{
+  "hfs_bytes": 226492416,
+  "hfs_crc32": "5da059a3",
+  "hfs_sha256": "af4599fd9c476f954c9feed84f9b48a810d8034b27ba0889efc483a060bce418",
+  "compressed_bytes": 42549861,
+  "compressed_sha256": "03b531bcc1a2268839769ed35a2305df21bd09fbfe0ca370dea2e23be1fa376a",
+  "system": {
+    "bytes": 201326592,
+    "block_size": 4096,
+    "blocks": 49152,
+    "sha256": "28e0ef25b2d5870e611b9dbf0b6b7b7a87502919bcae97b2725c8c48b1421f88"
+  },
+  "data": {
+    "bytes": 25165824,
+    "block_size": 4096,
+    "blocks": 6144,
+    "sha256": "7c881c13eead461749eaa1a95721d18d17d754280847caf6dabb6c3f89f751d6"
+  }
+}
