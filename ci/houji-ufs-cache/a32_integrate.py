@@ -36,7 +36,8 @@ def main(x):
     # Observe only the successful read-open return. No authorization edits.
     vn=x/'bsd/vfs/vfs_vnops.c'
     before=vn.read_text()
-    anchor='\t*fmodep = fmode;\n\treturn 0;'
+    # apple-xnu ac9718fb (used by ci/houji-public-ram/assemble.sh).
+    anchor='\t*fmodep = fmode;\n\tnameidone(ndp);\n\treturn 0;'
     finish='error = vn_open_auth_finish(vp, fmode, ctx);'
     if before.count(anchor)!=1 or before.count(finish)!=1 or before.index(anchor)<before.index(finish):
         raise ValueError('open completion anchor drift')

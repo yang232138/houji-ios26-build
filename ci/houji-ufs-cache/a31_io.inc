@@ -76,7 +76,6 @@ static int enter31(unsigned v)
         return EDEADLK;
     }
     auto l=gUsbCacheIOLock;
-    const uint64_t start=mach_absolute_time();
     uint64_t until;
     clock_interval_to_deadline(60,NSEC_PER_SEC,&until);
     Wait41 w={nullptr};
@@ -98,8 +97,6 @@ static int enter31(unsigned v)
         return error;
     }
     a32_inc(s+Q_ENQ);
-    const bool waits=arb31.busy || depth;
-    if (waits) { a32_inc(S_WAIT); a32_inc(s+Q_WAIT); }
     if (depth>=2) a32_inc(s+Q_PRESSURE);
     if (depth+1>__atomic_load_n(&a32_words[s+Q_PEAK],__ATOMIC_RELAXED))
         a32_set(s+Q_PEAK,depth+1);
@@ -108,6 +105,8 @@ static int enter31(unsigned v)
     ++p.count;
     a32_set(s+Q_DEPTH,depth+1);
     promote41(v);
+    bool waited=false;
+    uint64_t wait_start=0;
     for (;;) {
         if (arb31.error[v]) { error=arb31.error[v]; break; }
         if (mach_absolute_time()>=until) { a32_inc(S_TIMEOUT); error=ETIMEDOUT; break; }
@@ -123,14 +122,20 @@ static int enter31(unsigned v)
         }
         /* A mapped UPL may be held. Only session cancellation and the
          * original absolute deadline terminate a non-interruptible wait. */
+        if (!waited) {
+            waited=true;
+            wait_start=mach_absolute_time();
+            a32_inc(S_WAIT);
+            a32_inc(s+Q_WAIT);
+        }
         IOLockSleepDeadline(l,&arb31,until,THREAD_UNINT);
     }
     depart41(v,&w);
     a32_inc(s+Q_DEQ);
     a32_set(s+Q_DEPTH,arb31.n[v]+p.count);
-    if (waits) {
+    if (waited) {
         uint64_t ns=0;
-        absolutetime_to_nanoseconds(mach_absolute_time()-start,&ns);
+        absolutetime_to_nanoseconds(mach_absolute_time()-wait_start,&ns);
         a41_add_us(s+Q_US,ns);
     }
     if (error) {
