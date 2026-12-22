@@ -323,6 +323,14 @@ fd_report之前发；本次首条lsd事件未被日志挡住。
   `outputs/resource-a43/sha256.txt`。
 - 唯一一次 boot：`armed.json` + 一份`boot_result`；`link_closed` 的
   `pending=false`，是trial结束，不是中途坏包。
+- 云端基线：仓库 `yang232138/houji-ios26-build`；A4.2归档tip
+  `63892485c9da9fe7d89c4f656ae3ebc12df9d491`；内核/回执仍为 A4.1
+  commit `2ac003ff624239acba2ac87f043e8c03d8c546b0` 和
+  [Actions run 50982523335](https://github.com/yang232138/houji-ios26-build/actions/runs/50982523335)。
+  A4.3未改内核源，未触发新Actions。
+- A4.3归档源提交：branch `ci/resource-a43`，commit
+  [`4ff00034f157744dd51e2abd61b7b9cdbf46ce41`](https://github.com/yang232138/houji-ios26-build/commit/4ff00034f157744dd51e2abd61b7b9cdbf46ce41)
+  （只加 `ci/houji-resource-a43/**` 源码/脚本/报告/紧凑证据）。
 
 ## 11. 下一步最短因果实验
 
@@ -338,4 +346,3 @@ fd_report之前发；本次首条lsd事件未被日志挡住。
 4. 若保留 G1 日志：应在 L1/L0/L3/E1/C1 后、时间窗口内**立刻发一条消息**
    或压缩为更短摘要，并设定时间守卫；本轮证明整个 `G1` 130字符在后期
    来不及发完。
-
