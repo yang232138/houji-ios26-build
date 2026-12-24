@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""A4.5 diagnostic-only overlay for osfmk/arm64/user_exception_trace.c.
+"""A4.7 diagnostic-only overlay for osfmk/arm64/user_exception_trace.c.
 
 Extends the existing user_abort_trace() only for the first SIGABRT trace of
-lsd and usermanagerd.  It prints PC/LR/SP and the x20/x19 slots that _abort
-saves from its caller (the CoreServices container-query branch keeps the
-container_error_copy_unlocalized_description() result in caller x20).
-If that saved pointer reads as a printable user string, it also prints the
-string (bounded to 159 bytes).  No control flow, signal, return value or
-reported path is changed.
+lsd and usermanagerd.  It prints PC/LR/SP, the caller's saved x20/x19 slots,
+the still-live saved-state x21-x24, and a bounded 128-byte copyin preview of
+the x20 pointer.  The 128-byte preview is for diagnosing a possible freed
+container-error description: the A4.6 exit hook found no printable C string
+at x20.  No control flow, signal, return value or abort path is changed.
 """
 from pathlib import Path
 import sys
@@ -39,7 +38,7 @@ assert fn.count(anchor) == 1
 fn = fn.replace(anchor, anchor + extra)
 
 tail = '\tprintf("\\n");\n}\n'
-detail = r'''
+detail = r'''	printf("\n");
 	{
 		const char *detail_name = proc ? proc_name_address(proc) : NULL;
 		if (detail_name != NULL &&
@@ -53,6 +52,12 @@ detail = r'''
 				    (unsigned long long)get_saved_state_pc(state),
 				    (unsigned long long)get_saved_state_lr(state),
 				    (unsigned long long)get_saved_state_sp(state));
+				printf("userabort_gregs: %s[%d] x21=0x%llx x22=0x%llx x23=0x%llx x24=0x%llx\n",
+				    detail_name, proc_pid(proc),
+				    (unsigned long long)get_saved_state_reg(state, 21),
+				    (unsigned long long)get_saved_state_reg(state, 22),
+				    (unsigned long long)get_saved_state_reg(state, 23),
+				    (unsigned long long)get_saved_state_reg(state, 24));
 				if (have_saved) {
 					printf("userabort_saved: %s[%d] x20=0x%llx x19=0x%llx\n",
 					    detail_name, proc_pid(proc),
@@ -79,6 +84,42 @@ detail = r'''
 						printf("userabort_str: %s[%d] \"%s\"\n",
 						    detail_name, proc_pid(proc), detail_text);
 					}
+					{
+						unsigned char rawbytes[128];
+						unsigned got = 0, printable = 0, run = 0, best = 0;
+						for (unsigned off = 0; off < sizeof(rawbytes); off += 32) {
+							if (copyin((user_addr_t)(saved20 + off),
+							    rawbytes + off, 32) != 0) break;
+							got += 32;
+						}
+						if (got > 0) {
+							printf("userabort_raw: %s[%d] n=%u ",
+							    detail_name, proc_pid(proc), got);
+							for (unsigned i = 0; i < got && i < 64; i++) {
+								printf("%02x", rawbytes[i]);
+							}
+							printf("\n");
+							for (unsigned i = 0; i < got; i++) {
+								if (rawbytes[i] >= 0x20 && rawbytes[i] < 0x7f) {
+									run++;
+									if (run >= 4) printable = 1;
+									if (run > best) best = run;
+								} else {
+									run = 0;
+								}
+							}
+							if (printable) {
+								char rawsan[129];
+								for (unsigned i = 0; i < got; i++) {
+									unsigned char dc = rawbytes[i];
+									rawsan[i] = (dc >= 0x20 && dc < 0x7f) ? (char)dc : '.';
+								}
+								rawsan[got] = '\0';
+								printf("userabort_heap: %s[%d] best=%u \"%s\"\n",
+								    detail_name, proc_pid(proc), best, rawsan);
+							}
+						}
+					}
 				}
 			}
 		}
@@ -89,4 +130,4 @@ assert fn.count(tail) == 1
 fn = fn.replace(tail, detail)
 s = s[:start] + fn + s[end:]
 src.write_text(s)
-print('A45_ABORT_REGS_OVERLAY_APPLIED', src, 'bytes', src.stat().st_size)
+print('A47_ABORT_REGS_OVERLAY_APPLIED', src, 'bytes', src.stat().st_size)
