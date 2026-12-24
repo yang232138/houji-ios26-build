@@ -346,7 +346,8 @@ V2L l,13,1ab2befcc,19d96b390,19d97141c,1da20c1e4,1da2022e0,19d8a3c38,19d8a3adc,1
 - 内核：未改，复用 A4.5 commit 942e9e00… / run 51557962636 /
   kernel SHA 1bf70777…。
 - GitHub 归档分支：`ci/resource-a46`（基于 `ci/resource-a45` tip
-  `69914938…`）；归档提交见最终会话回报/`outputs/resource-a46/commit.json`。
+  `69914938…`）；初始归档提交 `786ef862b0212e8cb6209e095915a9e16cc7a883`。
+  文档更新与最终 tip 见 `outputs/resource-a46/commit.json`。
 - 全部验证/证据哈希清单见 `outputs/resource-a46.sha256`（preboot gate
   使用的37条）和交付清单 `outputs/resource-a46/delivery.sha256`。
 
