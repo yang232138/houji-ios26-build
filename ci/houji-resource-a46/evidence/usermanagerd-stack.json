@@ -1,0 +1,113 @@
+{
+  "status": "no usermanagerd abort in A4.6",
+  "a46": {
+    "present": true,
+    "abort_lines_early": 0,
+    "abort_lines_late": 0,
+    "no_userabort": true,
+    "s0": {
+      "state": 1,
+      "pid": 8,
+      "ever": 1,
+      "first_ms": 91176,
+      "last_ms": 230419,
+      "span_ms": 139243,
+      "early_seen": 9,
+      "late_seen": 66,
+      "polls": 66,
+      "early_changes": 0,
+      "early_exits": 0,
+      "late_changes": 0,
+      "late_exits": 0
+    },
+    "last_sample_ms": 313613,
+    "usersession_kb_stat": "r=-1",
+    "usermanagement_dir_stat": "r=-1",
+    "did_not_abort": true,
+    "session_setup_done_evidence": false,
+    "interpretation": "The original userabort path is gone and PID8 stayed alive through the last poll (230419ms), but no positive USERMANAGERD SESSION SETUP DONE/usersession record was captured. This confirms removal of the original abort, not completion of session initialization."
+  },
+  "a45_baseline": {
+    "source": "A4.5 V1E/V2E userabort records, PID 8 (first usermanagerd exit; exit-hook user_abort_trace)",
+    "runtime_addresses_after_pac_mask": [
+      "0x24223d640",
+      "0x102d4ec4c",
+      "0x102d86df8",
+      "0x103148c1c",
+      "0x0"
+    ],
+    "shared_cache_slide": "0xf2fc000",
+    "usermanagerd_slide": "0x2d30000",
+    "slide_derivation": "0x102d4ec4c - 0x10001ec4c = 0x2d30000 is 0x4000-aligned and maps the two inner usermanagerd addresses into executable code; independent call-site literals confirm it.",
+    "frames": [
+      {
+        "index": 0,
+        "normalized_unslid": "0x232f41640",
+        "module": "/usr/lib/system/libsystem_kernel.dylib",
+        "module_uuid": "18665b3f-6d51-33ab-b9e9-63062200ec42",
+        "offset": "0x34640",
+        "symbol": "libsystem_kernel function at this address (LC_SYMTAB name is <redacted>); preceding bytes decode as pacibsp/sub/stp function prologue"
+      },
+      {
+        "index": 1,
+        "runtime": "0x102d4ec4c",
+        "normalized_unslid": "0x10001ec4c",
+        "module": "/usr/libexec/usermanagerd",
+        "function_start": "0x10001e458",
+        "offset_in_function": "0x7f4",
+        "return_after_call_at": "0x10001ec48",
+        "call_instruction": "bl\t0x1000b08d0 ; symbol stub for: _abort_with_reason",
+        "caller_function_literals": [
+          "Loaded persona manifest",
+          "Persona state: %@",
+          "Found nextsession bag with previous uid %d, next uid %d. Restarting user switch...",
+          "Failed to load persona manifest: %{darwin.errno}d",
+          "Daemon failed to load persona manifest."
+        ],
+        "abort_reason_registers": {
+          "w0": "2",
+          "w1": "6",
+          "x2": "address of literal \"Daemon failed to load persona manifest.\"",
+          "x3": "0"
+        },
+        "meaning": "The caller prepared abort_with_reason with the manifest-failure message and called it; this return address is immediately after the call."
+      },
+      {
+        "index": 2,
+        "runtime": "0x102d86df8",
+        "normalized_unslid": "0x100056df8",
+        "module": "/usr/libexec/usermanagerd",
+        "function_start": "0x100056ae0",
+        "offset_in_function": "0x318",
+        "return_after_call_at": "0x100056df4",
+        "call_instruction": "bl\t0x10001e458",
+        "nearby_literals": [
+          "Starting usermanagerd...",
+          "USERMANAGERD SESSION SETUP DONE",
+          "STARTING EARLYBOOT SETUP",
+          "DONE EARLYBOOT SETUP"
+        ],
+        "meaning": "The session-setup/main-side caller returned after the function at 0x10001e458 (which contains the manifest abort)."
+      },
+      {
+        "index": 3,
+        "runtime": "0x103148c1c",
+        "after_usermanagerd_slide": "0x100418c1c",
+        "status": "no mapping in usermanagerd executable segments; not treated as a code symbol",
+        "note": "The frame-pointer walk produced this extra word after the two confirmed code return addresses; the final word is 0 (walk terminator)."
+      },
+      {
+        "index": 4,
+        "value": "0x0",
+        "status": "frame-walk terminator, not an address"
+      }
+    ],
+    "lsd_first_abort_saved_stack": {
+      "note": "The corresponding TL6 line was captured: userabort_saved: lsd[14] x20=0x1010727e0 x19=0x1010719a0. No userabort_str/userabort_detail T line reached the host before the 540-character budget was exhausted at partial TE4, so the container error text/domain/code remain unconfirmed.",
+      "raw_x20_pointer": "0x1010727e0",
+      "raw_x19_value": "0x1010719a0"
+    },
+    "limits": "The first two usermanagerd frames are independently confirmed by the call instruction and the manifest-failure literal. The third frame is unresolved. The exact manifest path/errno, and all lsd container error fields, remain unknown."
+  },
+  "note": "A4.6 did not capture a new usermanagerd stack because its original abort path is gone."
+}

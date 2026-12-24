@@ -1,0 +1,34 @@
+{
+  "system_sha256": "d8a5d74026ef0afef5696d16378dccccd88ce67cb1a211a2f13c11056b430b59",
+  "data_sha256": "e588922fa8ea1b01808b3e45a801ced801b9deaa18332e2969f54425274cc5d3",
+  "root_sha256": "fc72d249c989ecadc25afe4910981aa5d2318e3764ca39ee52e54d46f92ac36b",
+  "root_crc32": "52324c58",
+  "Applications": {
+    "type": "dir",
+    "uid": 0,
+    "gid": 80,
+    "mode": "0o775",
+    "size": null
+  },
+  "Applications_children": [],
+  "helper": {
+    "sha256": "e3e5d06268ea644ecdcc5dc51e5ad5dfafbfc41ac75de1ac750b94b435b3779b",
+    "size": 105008,
+    "cdhash": "bf64c8c70e7d3e96434a909e37ebdd2c34e75918",
+    "arch": "arm64",
+    "uid": 0,
+    "gid": 0,
+    "mode": "0o755"
+  },
+  "hfs_entries": 328,
+  "persona": {
+    "path": "/private/var/keybags/persona.kb",
+    "bytes": 133,
+    "sha256": "68a5d13f0e3ac61e8e8451ff048b2aee03b0cfabd8ad40f345ef8f175e0c286f",
+    "uid": 0,
+    "gid": 0,
+    "mode": "0o600",
+    "keybags_mode": "0o700"
+  },
+  "status": "PASS"
+}

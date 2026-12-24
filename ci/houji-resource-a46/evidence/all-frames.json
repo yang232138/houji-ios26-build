@@ -1,0 +1,165 @@
+{
+  "frames": [
+    {
+      "request": 4144,
+      "start_time_ns": 668781171000000,
+      "end_time_ns": null,
+      "start_s": 206.265,
+      "text": "C0 E:l0/0/0:u0/0/0;L:l70/56/0:u0/0/0",
+      "complete": true
+    },
+    {
+      "request": 4314,
+      "start_time_ns": 668788328000000,
+      "end_time_ns": null,
+      "start_s": 213.422,
+      "text": "V0 50486,0,0,0,0,1;110069,16,0,16,0,1",
+      "complete": true
+    },
+    {
+      "request": 4472,
+      "start_time_ns": 668794125000000,
+      "end_time_ns": null,
+      "start_s": 219.219,
+      "text": "KLld 70,0 userabort_detail: lsd[13] pc=0x24f0f81d0 lr=0x1ff07d7dc sp=0x16f2e3220",
+      "complete": true
+    },
+    {
+      "request": 4716,
+      "start_time_ns": 668809796000000,
+      "end_time_ns": null,
+      "start_s": 234.89,
+      "text": "KLlx 56,0 userabort_saved: lsd[13] x20=0x10134b1d0 x19=0x101349950",
+      "complete": true
+    },
+    {
+      "request": 4850,
+      "start_time_ns": 668819484000000,
+      "end_time_ns": null,
+      "start_s": 244.578,
+      "text": "V1L l,13,1c1e0000,11",
+      "complete": true
+    },
+    {
+      "request": 4892,
+      "start_time_ns": 668820921000000,
+      "end_time_ns": null,
+      "start_s": 246.015,
+      "text": "V2L l,13,1ab2befcc,19d96b390,19d97141c,1da20c1e4,1da2022e0,19d8a3c38,19d8a3adc,19d96b8fc,19d9dd300,19c305c1c,0",
+      "complete": true
+    },
+    {
+      "request": 5114,
+      "start_time_ns": 668836437000000,
+      "end_time_ns": null,
+      "start_s": 261.531,
+      "text": "R0 pk r=0 sz=133 mode=600 uid=0 gid=0",
+      "complete": true
+    },
+    {
+      "request": 5190,
+      "start_time_ns": 668841218000000,
+      "end_time_ns": null,
+      "start_s": 266.312,
+      "text": "R0 uk r=-1",
+      "complete": true
+    },
+    {
+      "request": 5212,
+      "start_time_ns": 668841968000000,
+      "end_time_ns": null,
+      "start_s": 267.062,
+      "text": "R0 kd r=0 sz=102 mode=700 uid=0 gid=0",
+      "complete": true
+    },
+    {
+      "request": 5288,
+      "start_time_ns": 668847375000000,
+      "end_time_ns": null,
+      "start_s": 272.469,
+      "text": "R0 ud r=-1",
+      "complete": true
+    },
+    {
+      "request": 5310,
+      "start_time_ns": 668851234000000,
+      "end_time_ns": null,
+      "start_s": 276.328,
+      "text": "F0 0,0,0,0,0,0,0,0",
+      "complete": true
+    },
+    {
+      "request": 5348,
+      "start_time_ns": 668852515000000,
+      "end_time_ns": null,
+      "start_s": 277.609,
+      "text": "X1 s,0,0,0,0,0",
+      "complete": true
+    },
+    {
+      "request": 5378,
+      "start_time_ns": 668853531000000,
+      "end_time_ns": null,
+      "start_s": 278.625,
+      "text": "D1 added,1,0,0,0,0,1,0,0,0,0,0,0,0",
+      "complete": true
+    },
+    {
+      "request": 5467,
+      "start_time_ns": 668857593000000,
+      "end_time_ns": null,
+      "start_s": 282.687,
+      "text": "D2 added,1,0,0,0,0,1,0,0,0,0,0,0,0",
+      "complete": true
+    },
+    {
+      "request": 5537,
+      "start_time_ns": 668859968000000,
+      "end_time_ns": null,
+      "start_s": 285.062,
+      "text": "X1 u,0,0,0,0,0",
+      "complete": true
+    },
+    {
+      "request": 5567,
+      "start_time_ns": 668860984000000,
+      "end_time_ns": null,
+      "start_s": 286.078,
+      "text": "Q5 171216,230419,66,0,34,0,0,0,0,0",
+      "complete": true
+    },
+    {
+      "request": 5637,
+      "start_time_ns": 668863359000000,
+      "end_time_ns": null,
+      "start_s": 288.453,
+      "text": "S0 u,1,8,1,91176,230419,139243,9,66,66,0,0,0,0",
+      "complete": true
+    },
+    {
+      "request": 5731,
+      "start_time_ns": 668866546000000,
+      "end_time_ns": null,
+      "start_s": 291.64,
+      "text": "S0 s,1,9,1,91176,230419,139243,9,66,66,0,0,0,0",
+      "complete": true
+    },
+    {
+      "request": 5829,
+      "start_time_ns": 668869968000000,
+      "end_time_ns": null,
+      "start_s": 295.062,
+      "text": "S0 l,2,0,1,172217,221815,49598,0,11,66,0,0,15,8",
+      "complete": true
+    },
+    {
+      "request": 5925,
+      "start_time_ns": 668873218000000,
+      "end_time_ns": null,
+      "start_s": 298.312,
+      "text": "W! limit",
+      "complete": true
+    }
+  ],
+  "errors": []
+}

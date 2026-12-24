@@ -1,0 +1,143 @@
+{
+  "scope": "A4.6 offline root-cause analysis of usermanagerd persona-manifest failure (23G90 usermanagerd; disassembly of original system image; no runtime inference beyond verified branches).",
+  "confirmed": {
+    "path": "/private/var/keybags/persona.kb",
+    "how_path_found": [
+      "usermanagerd function 0x100093630 is the manifest loader wrapper (strings \"Loaded persona manifest version...\" / \"Failed to read persona manifest file from disk\").",
+      "At 0x10009367c it passes x2=CFString object at virtual address 0x1000dcce8 to the call at 0x1000b21c0 with error out x3=x21; decoding the CFString (data pointer low36 bits + image base 0x100000000) yields exactly \"/private/var/keybags/persona.kb\" (31 chars).",
+      "If that call returns nil, 0x10009379c logs \"Failed to load persona manifest: Failed to read persona manifest file from disk\"."
+    ],
+    "failure_chain": [
+      "0x100042f18 calls loader 0x100093630 with x1=0; a nil return branches to 0x100043074: \"Failed to load personas: Failed to load persona manifest\".",
+      "That path sets the caller out status (x20) at 0x100043918..0x100043924: w19=0 (false), w8=2, str w8,[x20]; returns false. The value 2 is Darwin ENOENT.",
+      "Caller 0x10001e458 tests bit0; false branches to 0x10001eb78 and logs \"Failed to load persona manifest: %{darwin.errno}d\" using that out status; then 0x10001ec48 calls _abort_with_reason with x2=\"Daemon failed to load persona manifest.\".",
+      "This is the same abort return address 0x102d4ec4c mapped by slide 0x2d30000 to 0x10001ec4c in A4.5."
+    ],
+    "underlying_condition_a45": "A4.5 Data HFS root (= /private/var) contained db, log, mobile, root, run, tmp only; neither /private/var/keybags nor persona.kb existed. Therefore the loader had no file to open: ENOENT/2. It did not reach file format parsing, signature/version checks, NSError, kernel persona API, XPC/Mach service or user session establishment.",
+    "not_causes": [
+      "not permissions/sandbox: both parent directory and file absent, so no filesystem object existed to be denied",
+      "not malformed manifest content: no file existed at all",
+      "not kernel persona API unavailable: failed before loading/parsing a manifest",
+      "not containermanagerd / user session absence at this step: this is the first manifest read and returns nil before those downstream use points"
+    ],
+    "success_state_expected": "A valid v1 dictionary yields a non-nil manifest object; 0x100042f18 returns true and caller logs \"Loaded persona manifest\", reads version/generation/user-dictionary, then creates/loads sessions.",
+    "fix_applied": "A4.6 copies A4.5 Data and adds keybags dir (uid 0,gid 0,0700) and persona.kb (uid 0,gid 0,0600), a 133-byte binary plist with UsePersonaManifestVersion=1, UsePersonaGenerationID=1, UserPersonaDictionary={}.",
+    "fix_evidence": "K80 v23 success used exactly the same empty first-boot v1 plist via UniXNU build-ios26-userland.py seed_persona_manifest (checks/ios26-root.py asserts the three keys); K80 post-success audit records persona.kb bytes=133. The A4.6 payload length is exactly133 and its parsed values are the same. No K80 user UUIDs, records, keys or databases were copied."
+  },
+  "data_diff": {
+    "a45_before": {
+      "data_sha256": "7c881c13eead461749eaa1a95721d18d17d754280847caf6dabb6c3f89f751d6",
+      "keybags": false,
+      "persona_kb": false
+    },
+    "a46_after": {
+      "data_sha256": "e588922fa8ea1b01808b3e45a801ced801b9deaa18332e2969f54425274cc5d3",
+      "keybags": {
+        "mode": "0o700",
+        "uid": 0,
+        "gid": 0,
+        "size": 3,
+        "is_file": false,
+        "is_dir": true
+      },
+      "persona_kb": {
+        "mode": "0o600",
+        "uid": 0,
+        "gid": 0,
+        "size": 133,
+        "is_file": true,
+        "is_dir": false
+      },
+      "persona_sha256": "68a5d13f0e3ac61e8e8451ff048b2aee03b0cfabd8ad40f345ef8f175e0c286f",
+      "persona_keys": {
+        "UsePersonaGenerationID": 1,
+        "UsePersonaManifestVersion": 1,
+        "UserPersonaDictionary": {}
+      }
+    },
+    "k80_success_reference": {
+      "persona_kb_bytes": 133,
+      "later_usersession_kb_bytes": 892,
+      "note": "bytes and keys match; don\u2019t copy device-specific user content"
+    },
+    "donor_initial_template": {
+      "keybags": false,
+      "persona_kb": false,
+      "note": "Same 23G90 donor template had no keybags/persona.kb before first-boot initialization; K80 success was an explicitly tested seed, not a claim that donor already had it."
+    },
+    "system_before_after": {
+      "kernel_unchanged": true,
+      "usermanagerd_binary_unchanged": true,
+      "lsd_binary_unchanged": true,
+      "SpringBoard_unchanged": true,
+      "other_system_changes": "A4.6 only replaces diagnostic helper launchd.houji-data; no original service binary was modified."
+    },
+    "why_not_other_differences": [
+      "Missing /private/var/containers and /usr/libexec/containermanagerd are downstream unknown from this specific abort and were not added.",
+      "No global sandbox/signature flag changes; no fake XPC/Mach services; no fake container query return values; no abort bypass."
+    ]
+  },
+  "k80_vs_houji_vs_original": [
+    {
+      "item": "/private/var/keybags/persona.kb",
+      "original_23G90_template": "absent",
+      "k80_success": "present after first-boot seed (133B)",
+      "houji_a45": "absent",
+      "houji_a46": "present (133B, 0600 0:0)"
+    },
+    {
+      "item": "UsePersonaManifestVersion",
+      "original": "n/a",
+      "k80": "1",
+      "houji_a45": "n/a",
+      "houji_a46": "1"
+    },
+    {
+      "item": "UsePersonaGenerationID",
+      "original": "n/a",
+      "k80": "1",
+      "houji_a45": "n/a",
+      "houji_a46": "1"
+    },
+    {
+      "item": "UserPersonaDictionary",
+      "original": "n/a",
+      "k80": "{} empty",
+      "houji_a45": "n/a",
+      "houji_a46": "{} empty"
+    },
+    {
+      "item": "keybags directory",
+      "original": "absent",
+      "k80": "exists (0700 root:root in K80 recipe)",
+      "houji_a45": "absent",
+      "houji_a46": "0700 root:root"
+    },
+    {
+      "item": "usermanagerd/lsd/SpringBoard binaries",
+      "original": "stock 23G90",
+      "k80": "same stock",
+      "houji_a45": "same stock",
+      "houji_a46": "unchanged"
+    },
+    {
+      "item": "containermanagerd/containers",
+      "original": "donor has own job/data",
+      "k80": "not changed by v23 persona fix",
+      "houji_a45": "missing",
+      "houji_a46": "unchanged missing; do not infer it as this abort cause"
+    }
+  ],
+  "source_evidence": [
+    "work/a45/um.disasm.txt (original 23G90 usermanagerd; function 0x100093630 and 0x100042f18)",
+    "work/a45/um.headers.txt sections show __cfstring range 0x1000db608..0x1000dd348; 0x1000dcce8 is in that section",
+    "work/a46/data-seed.json and fsck-data.log; work/a46/data.hfs",
+    "UniXNU-houji work/ci-src/tools/build-ios26-userland.py seed_persona_manifest and checks/ios26-root.py",
+    "UniXNU-houji work/ci-src/docs/device-tests.md lines 1348-1358 (v22 failed; v23 empty persona v1 manifest + dyld entry fix succeeded)",
+    "outputs/k80-ios26-built-in-apps-initial-audit.json (persona.kb bytes=133; usersession.kb later 892)"
+  ],
+  "limits_before_boot": [
+    "No phone-side confirmation in this JSON yet. A4.6 single-boot will test whether manifest loads, usermanagerd no longer aborts, and lsd/user session recover.",
+    "A static empty first-boot manifest proves only the expected file format; usermanagerd may still discover other missing downstream data/services."
+  ]
+}

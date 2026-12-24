@@ -1,0 +1,31 @@
+{
+  "data_sha256": "e588922fa8ea1b01808b3e45a801ced801b9deaa18332e2969f54425274cc5d3",
+  "data_bytes": 25165824,
+  "prior_data_sha256": "7c881c13eead461749eaa1a95721d18d17d754280847caf6dabb6c3f89f751d6",
+  "persona_sha256": "68a5d13f0e3ac61e8e8451ff048b2aee03b0cfabd8ad40f345ef8f175e0c286f",
+  "persona_bytes": 133,
+  "checks": {
+    "keybags": {
+      "mode": "0o700",
+      "uid": 0,
+      "gid": 0,
+      "size": 3,
+      "is_file": false,
+      "is_dir": true
+    },
+    "keybags/persona.kb": {
+      "mode": "0o600",
+      "uid": 0,
+      "gid": 0,
+      "size": 133,
+      "is_file": true,
+      "is_dir": false
+    },
+    "persona_sha256": "68a5d13f0e3ac61e8e8451ff048b2aee03b0cfabd8ad40f345ef8f175e0c286f",
+    "persona_version": {
+      "UsePersonaGenerationID": 1,
+      "UsePersonaManifestVersion": 1,
+      "UserPersonaDictionary": {}
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "source": "A4.6 V1L/V2L and K L l d/x; first lsd userabort captured (pid13)",
+  "slide": "0x1c1e0000",
+  "pid": 13,
+  "nframes_parsed": 11,
+  "valid_frames": 10,
+  "detail": "userabort_detail: lsd[13] pc=0x24f0f81d0 lr=0x1ff07d7dc sp=0x16f2e3220",
+  "detail_parsed": {
+    "pid": 13,
+    "pc": "0x24f0f81d0",
+    "lr": "0x1ff07d7dc",
+    "sp": "0x16f2e3220"
+  },
+  "detail_modules": {
+    "pc": {
+      "raw": "0x24f0f81d0",
+      "unslid": "0x232f181d0",
+      "module": "/usr/lib/system/libsystem_kernel.dylib",
+      "module_offset": "0xb1d0",
+      "nearest_symbol": "___pthread_kill",
+      "symbol_offset": "0x8"
+    },
+    "lr": {
+      "raw": "0x1ff07d7dc",
+      "unslid": "0x1e2e9d7dc",
+      "module": "/usr/lib/system/libsystem_pthread.dylib",
+      "module_offset": "0x77dc",
+      "nearest_symbol": "_pthread_kill",
+      "symbol_offset": "0x10c"
+    },
+    "sp": {
+      "raw": "0x16f2e3220",
+      "note": "saved user SP; not a shared-cache code address"
+    }
+  },
+  "saved": "userabort_saved: lsd[13] x20=0x10134b1d0 x19=0x101349950",
+  "saved_x20": "0x10134b1d0",
+  "saved_x19": "0x101349950",
+  "stack": [
+    {
+      "raw": "0x1ab2befcc",
+      "unslid": "0x18f0defcc",
+      "module": "/usr/lib/system/libsystem_c.dylib",
+      "module_offset": "0x76fcc",
+      "nearest_symbol": "_abort",
+      "symbol_offset": "0x94"
+    },
+    {
+      "raw": "0x19d96b390",
+      "unslid": "0x18178b390",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0xfa390",
+      "nearest_symbol": "<redacted>",
+      "symbol_offset": "0x0"
+    },
+    {
+      "raw": "0x19d97141c",
+      "unslid": "0x18179141c",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0x10041c",
+      "nearest_symbol": "<redacted>",
+      "symbol_offset": "0x38"
+    },
+    {
+      "raw": "0x1da20c1e4",
+      "unslid": "0x1be02c1e4",
+      "module": "/usr/lib/system/libdispatch.dylib",
+      "module_offset": "0x1b1e4",
+      "nearest_symbol": "<redacted>",
+      "symbol_offset": "0x10"
+    },
+    {
+      "raw": "0x1da2022e0",
+      "unslid": "0x1be0222e0",
+      "module": "/usr/lib/system/libdispatch.dylib",
+      "module_offset": "0x112e0",
+      "nearest_symbol": "<redacted>",
+      "symbol_offset": "0x38"
+    },
+    {
+      "raw": "0x19d8a3c38",
+      "unslid": "0x1816c3c38",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0x32c38",
+      "nearest_symbol": "<redacted>",
+      "symbol_offset": "0x138"
+    },
+    {
+      "raw": "0x19d8a3adc",
+      "unslid": "0x1816c3adc",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0x32adc",
+      "nearest_symbol": "<redacted>",
+      "symbol_offset": "0x68"
+    },
+    {
+      "raw": "0x19d96b8fc",
+      "unslid": "0x18178b8fc",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0xfa8fc",
+      "nearest_symbol": "<redacted>",
+      "symbol_offset": "0x14"
+    },
+    {
+      "raw": "0x19d9dd300",
+      "unslid": "0x1817fd300",
+      "module": "/System/Library/Frameworks/CoreServices.framework/CoreServices",
+      "module_offset": "0x16c300",
+      "nearest_symbol": "__LSServerMain",
+      "symbol_offset": "0x31c"
+    },
+    {
+      "raw": "0x19c305c1c",
+      "unslid": "0x180125c1c",
+      "module": "/usr/lib/dyld",
+      "module_offset": "0x4c1c",
+      "nearest_symbol": "<redacted>",
+      "symbol_offset": "0x1b10"
+    }
+  ],
+  "stack_matches_a44_exactly": true,
+  "userabort_str": null,
+  "userabort_str_present": false,
+  "c0_lsd_str_length": 0,
+  "interpretation": [
+    "The normalized stack is exactly the A4.4/A4.5 CoreServices container-query abort stack: _abort+0x94 -> CoreServices aborting function -> ... -> __LSServerMain+0x31c.",
+    "The saved-state PC is ___pthread_kill+8 and LR is _pthread_kill+0x10c, consistent with the ordinary SIGABRT path after CoreServices abort.",
+    "No userabort_str record was produced and no printable string was obtained; although saved x20 is a pointer, its pointed-to content is not available as a C string at the abort hook (consistent with free/lifetime before abort).",
+    "The stack does not identify which of the query_create/get_single_result/get_path/sandbox-token failure branches led to this abort. Error domain/code/description remain undetermined.",
+    "After loading the persona manifest, usermanagerd no longer aborts, but lsd still aborts through the same CoreServices stack. Manifest repair alone did not restore lsd."
+  ]
+}
