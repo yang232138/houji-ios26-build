@@ -68,9 +68,10 @@ detail = r'''
 					    sizeof(detail_text) - 1, &detail_len);
 					detail_printable = detail_len >= 2 && detail_len < sizeof(detail_text);
 					for (vm_size_t c = 0; c < detail_len; c++) {
-						if (detail_text[c] < 0x20 || detail_text[c] == 0x7f) {
+						unsigned char dc = (unsigned char)detail_text[c];
+						if (dc < 0x20 || dc == 0x7f) {
 							detail_printable = false;
-						} else if (detail_text[c] >= 0x7f) {
+						} else if (dc >= 0x80) {
 							detail_text[c] = '?';
 						}
 					}
