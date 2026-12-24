@@ -1,0 +1,666 @@
+{
+  "image_sha256": "7069025366990dd1e5b33e47e1cd581ebdf2c1c9cb400100c88d7b9df82c57e7",
+  "image_bytes": 52752384,
+  "kernel_sha256": "1bf707774fa4943f20bbc795adb890eff2098a48fedeb996f04266c6eb46a2e8",
+  "kernel_commit": "942e9e00b68691677162cb6c9abf66251d79e29d",
+  "kernel_run_id": "51557962636",
+  "helper": {
+    "sha256": "044a5d878b34e5fe5c62171d548339f77e7fcfa2fddc3523a485ed836c424f1a",
+    "size": 104832,
+    "cdhash": "f0b9c72e0d9ca49b51b3988f39738d234c37f463",
+    "arch": "arm64",
+    "uid": 0,
+    "gid": 0,
+    "mode": "0o755"
+  },
+  "preflight_boot_args": "-v serial=0 debug=0x14e keepsyms=1 cpus=1 rd=md0 houji_native_root=0 houji_return_recovery=1 houji_trial_seconds=300 sweetiolog=- launchdsuffix=houji-data houji_ufs_cache_readonly=1 houji_usb_cache=1 systrace=1 systrace_name=SpringBoard exception_log_max_pid=1000",
+  "timeline": {
+    "armed": -9.937,
+    "bootloader_requested": -9.656,
+    "bootloader_verified": -1.437,
+    "boot_result": 0.0,
+    "collector_stopped": 322.516,
+    "passive_recovery_check": 322.516,
+    "adb_returned": 338.75,
+    "android_recovered": 343.094
+  },
+  "pre_boot_id_hash": "256754bf0ad063d477b45462272dbfd5261f76e6bf4ca4bf9c47ac46fdeaf2c8",
+  "post_boot_id_hash": "05ca968af270f49c98f1af1cc9487fda866beec58598c0aa84400b63d732f5d1",
+  "ack": {
+    "requests": 5773,
+    "paired": 5772,
+    "pending": [
+      5773
+    ],
+    "io_rows": 7208,
+    "status_rows": 4337,
+    "io_pairs": 3604,
+    "status_pairs": 2168,
+    "resource_acks": 32,
+    "latency_ms": {
+      "median": 31.0,
+      "p95": 32.0,
+      "max": 2282.0
+    }
+  },
+  "stats_snapshots": 18,
+  "last_sample_ms": 293979,
+  "last_snapshot": {
+    "event": "ack_stats",
+    "time_ns": 628404578000000,
+    "role": "D",
+    "seq": 5383,
+    "phase": 5,
+    "device": 3,
+    "registration_errno": 0,
+    "resource_verified": 32,
+    "dyld_grants": 5506,
+    "resource_grants": 44,
+    "dyld_read": 5505,
+    "resource_read": 11,
+    "waited": 2693,
+    "queue_full": 0,
+    "timeout": 0,
+    "bad_response": 0,
+    "vfs": 2,
+    "first_pid1_launchd_ms": 58874,
+    "first_md3_ro_ms": 61881,
+    "sample_ms": 293979,
+    "md2_vfs": 2,
+    "map0": 4294967295,
+    "map1": 4294967295,
+    "map2": 1048575,
+    "mismatch": 0,
+    "md2_requests": 5506,
+    "md2_peak": 5,
+    "md2_waits": 2692,
+    "md2_wait_us": 160944150,
+    "md2_pressure": 970,
+    "md2_rejected": 0,
+    "md2_timeouts": 0,
+    "md2_completed": 5505,
+    "md2_failed": 0,
+    "md2_queued": 5506,
+    "md2_dequeued": 5506,
+    "md2_grants": 5506,
+    "md2_queue_full": 0,
+    "md2_depth": 0,
+    "md2_bytes": 232021744,
+    "md2_errno": 0,
+    "md2_first_read_ms": 60956,
+    "md3_requests": 44,
+    "md3_peak": 1,
+    "md3_waits": 1,
+    "md3_wait_us": 32912,
+    "md3_pressure": 0,
+    "md3_rejected": 0,
+    "md3_timeouts": 0,
+    "md3_completed": 44,
+    "md3_failed": 0,
+    "md3_queued": 44,
+    "md3_dequeued": 44,
+    "md3_grants": 44,
+    "md3_queue_full": 0,
+    "md3_depth": 0,
+    "md3_bytes": 8423424,
+    "md3_errno": 0,
+    "md3_first_read_ms": 61219,
+    "files_matched": 84
+  },
+  "frames": [
+    {
+      "request": 3607,
+      "start_time_ns": 628343734000000,
+      "end_time_ns": 628345031000000,
+      "text": "F0 0,0,0,0,0,0,0,0",
+      "complete": true,
+      "start_s": 228.344
+    },
+    {
+      "request": 3645,
+      "start_time_ns": 628345031000000,
+      "end_time_ns": 628346046000000,
+      "text": "X1 s,0,0,0,0,0",
+      "complete": true,
+      "start_s": 229.641
+    },
+    {
+      "request": 3675,
+      "start_time_ns": 628346046000000,
+      "end_time_ns": 628348562000000,
+      "text": "D1 added,1,0,0,0,0,1,0,0,0,0,0,0,0",
+      "complete": true,
+      "start_s": 230.656
+    },
+    {
+      "request": 3745,
+      "start_time_ns": 628348562000000,
+      "end_time_ns": 628350921000000,
+      "text": "D2 added,1,0,0,0,0,1,0,0,0,0,0,0,0",
+      "complete": true,
+      "start_s": 233.172
+    },
+    {
+      "request": 3815,
+      "start_time_ns": 628350921000000,
+      "end_time_ns": 628353093000000,
+      "text": "X1 u,8,131443,131443,86000000,6",
+      "complete": true,
+      "start_s": 235.531
+    },
+    {
+      "request": 3879,
+      "start_time_ns": 628353093000000,
+      "end_time_ns": 628354718000000,
+      "text": "B0 8,131443,1,0,0,1,1,1",
+      "complete": true,
+      "start_s": 237.703
+    },
+    {
+      "request": 3927,
+      "start_time_ns": 628354718000000,
+      "end_time_ns": 628357078000000,
+      "text": "Q5 151467,230158,83,0,23,0,0,1,0,2",
+      "complete": true,
+      "start_s": 239.328
+    },
+    {
+      "request": 3997,
+      "start_time_ns": 628357093000000,
+      "end_time_ns": 628360125000000,
+      "text": "S0 u,2,0,1,71424,166192,94768,6,1,83,1,1,2,1",
+      "complete": true,
+      "start_s": 241.703
+    },
+    {
+      "request": 4087,
+      "start_time_ns": 628360140000000,
+      "end_time_ns": 628363296000000,
+      "text": "S0 s,1,9,1,71424,230157,158733,9,83,83,0,0,0,0",
+      "complete": true,
+      "start_s": 244.75
+    },
+    {
+      "request": 4181,
+      "start_time_ns": 628363312000000,
+      "end_time_ns": 628366484000000,
+      "text": "S0 l,2,0,1,151449,180976,29527,1,8,83,0,0,13,7",
+      "complete": true,
+      "start_s": 247.922
+    },
+    {
+      "request": 4275,
+      "start_time_ns": 628366484000000,
+      "end_time_ns": 628372187000000,
+      "text": "W1 151449 9,0,100,42c,13,9,573a 7,0,30000,433,3e,1a,3275 4,0,30000,39a,4f,1e,28a8 -",
+      "complete": true,
+      "start_s": 251.094
+    },
+    {
+      "request": 4443,
+      "start_time_ns": 628372187000000,
+      "end_time_ns": 628378078000000,
+      "text": "W2 230171 9,0,30000,82e,67,10,a6ae 7,0,30000,433,3e,1a,3275 4,0,30000,39a,4f,1e,28a8 -",
+      "complete": true,
+      "start_s": 256.797
+    },
+    {
+      "request": 4617,
+      "start_time_ns": 628378093000000,
+      "end_time_ns": 628383875000000,
+      "text": "W3 166781 9,0,10100,599,25,e,70d7 7,0,30000,433,3e,1a,3275 4,0,30000,39a,4f,1e,28a8 -",
+      "complete": true,
+      "start_s": 262.703
+    },
+    {
+      "request": 4789,
+      "start_time_ns": 628383875000000,
+      "end_time_ns": 628385281000000,
+      "text": "MOUNT PASS canonical",
+      "complete": true,
+      "start_s": 268.485
+    },
+    {
+      "request": 4831,
+      "start_time_ns": 628385421000000,
+      "end_time_ns": 628388203000000,
+      "text": "V0 52979,0,1,1,0,1;114988,17,1,18,0,1",
+      "complete": true,
+      "start_s": 270.031
+    },
+    {
+      "request": 4907,
+      "start_time_ns": 628388203000000,
+      "end_time_ns": 628389421000000,
+      "text": "V1E u,8,f2fc000,5",
+      "complete": true,
+      "start_s": 272.813
+    },
+    {
+      "request": 4943,
+      "start_time_ns": 628389421000000,
+      "end_time_ns": 628392781000000,
+      "text": "V2E u,8,24223d640,102d4ec4c,102d86df8,103148c1c,0",
+      "complete": true,
+      "start_s": 274.031
+    },
+    {
+      "request": 5043,
+      "start_time_ns": 628392781000000,
+      "end_time_ns": 628396906000000,
+      "text": "TL6 userabort_saved: lsd[14] x20=0x1010727e0 x19=0x1010719a0",
+      "complete": true,
+      "start_s": 277.391
+    },
+    {
+      "request": 5165,
+      "start_time_ns": 628396906000000,
+      "end_time_ns": 628402046000000,
+      "text": "TE0 userabort_saved: usermanagerd[8] x20=0x16d0cf550 x19=0xdc1a0a824223d640",
+      "complete": true,
+      "start_s": 281.516
+    },
+    {
+      "request": 5317,
+      "start_time_ns": 628402062000000,
+      "end_time_ns": 628412156000000,
+      "text": "TE3 systrace: SpringBoard[9] open(0x16f6cfac8, 0x1000104, 0x0, 0x16f6cfe28) \"/System/Library/FeatureFlags/Domain/containermanagerd.plist\" = 2",
+      "complete": true,
+      "start_s": 286.672
+    },
+    {
+      "request": 5601,
+      "start_time_ns": 628412171000000,
+      "end_time_ns": null,
+      "text": "TE4 systrace: SpringBoard[9] open(0x16f6cfac8, 0x1000104, 0x0, 0x16f6cfe28) \"/System/L",
+      "complete": false,
+      "elapsed_s": 296.781,
+      "start_s": 296.781
+    }
+  ],
+  "frame_counts": {
+    "total": 21,
+    "complete": 20,
+    "partial": 1,
+    "decode_errors": []
+  },
+  "v0": {
+    "early": {
+      "log_bytes": 52979,
+      "lsd_lines": 0,
+      "um_lines": 1,
+      "abort_total": 1,
+      "trap_lines": 0,
+      "exception_log_seen": 1
+    },
+    "late": {
+      "log_bytes": 114988,
+      "lsd_lines": 17,
+      "um_lines": 1,
+      "abort_total": 18,
+      "trap_lines": 0,
+      "exception_log_seen": 1
+    }
+  },
+  "v1e_usermanagerd": "V1E u,8,f2fc000,5",
+  "v2e_usermanagerd": "V2E u,8,24223d640,102d4ec4c,102d86df8,103148c1c,0",
+  "usermanagerd_stack": {
+    "source": "A4.5 V1E/V2E userabort records, PID 8 (first usermanagerd exit; exit-hook user_abort_trace)",
+    "runtime_addresses_after_pac_mask": [
+      "0x24223d640",
+      "0x102d4ec4c",
+      "0x102d86df8",
+      "0x103148c1c",
+      "0x0"
+    ],
+    "shared_cache_slide": "0xf2fc000",
+    "usermanagerd_slide": "0x2d30000",
+    "slide_derivation": "0x102d4ec4c - 0x10001ec4c = 0x2d30000 is 0x4000-aligned and maps the two inner usermanagerd addresses into executable code; independent call-site literals confirm it.",
+    "frames": [
+      {
+        "index": 0,
+        "normalized_unslid": "0x232f41640",
+        "module": "/usr/lib/system/libsystem_kernel.dylib",
+        "module_uuid": "18665b3f-6d51-33ab-b9e9-63062200ec42",
+        "offset": "0x34640",
+        "symbol": "libsystem_kernel function at this address (LC_SYMTAB name is <redacted>); preceding bytes decode as pacibsp/sub/stp function prologue"
+      },
+      {
+        "index": 1,
+        "runtime": "0x102d4ec4c",
+        "normalized_unslid": "0x10001ec4c",
+        "module": "/usr/libexec/usermanagerd",
+        "function_start": "0x10001e458",
+        "offset_in_function": "0x7f4",
+        "return_after_call_at": "0x10001ec48",
+        "call_instruction": "bl\t0x1000b08d0 ; symbol stub for: _abort_with_reason",
+        "caller_function_literals": [
+          "Loaded persona manifest",
+          "Persona state: %@",
+          "Found nextsession bag with previous uid %d, next uid %d. Restarting user switch...",
+          "Failed to load persona manifest: %{darwin.errno}d",
+          "Daemon failed to load persona manifest."
+        ],
+        "abort_reason_registers": {
+          "w0": "2",
+          "w1": "6",
+          "x2": "address of literal \"Daemon failed to load persona manifest.\"",
+          "x3": "0"
+        },
+        "meaning": "The caller prepared abort_with_reason with the manifest-failure message and called it; this return address is immediately after the call."
+      },
+      {
+        "index": 2,
+        "runtime": "0x102d86df8",
+        "normalized_unslid": "0x100056df8",
+        "module": "/usr/libexec/usermanagerd",
+        "function_start": "0x100056ae0",
+        "offset_in_function": "0x318",
+        "return_after_call_at": "0x100056df4",
+        "call_instruction": "bl\t0x10001e458",
+        "nearby_literals": [
+          "Starting usermanagerd...",
+          "USERMANAGERD SESSION SETUP DONE",
+          "STARTING EARLYBOOT SETUP",
+          "DONE EARLYBOOT SETUP"
+        ],
+        "meaning": "The session-setup/main-side caller returned after the function at 0x10001e458 (which contains the manifest abort)."
+      },
+      {
+        "index": 3,
+        "runtime": "0x103148c1c",
+        "after_usermanagerd_slide": "0x100418c1c",
+        "status": "no mapping in usermanagerd executable segments; not treated as a code symbol",
+        "note": "The frame-pointer walk produced this extra word after the two confirmed code return addresses; the final word is 0 (walk terminator)."
+      },
+      {
+        "index": 4,
+        "value": "0x0",
+        "status": "frame-walk terminator, not an address"
+      }
+    ],
+    "lsd_first_abort_saved_stack": {
+      "note": "The corresponding TL6 line was captured: userabort_saved: lsd[14] x20=0x1010727e0 x19=0x1010719a0. No userabort_str/userabort_detail T line reached the host before the 540-character budget was exhausted at partial TE4, so the container error text/domain/code remain unconfirmed.",
+      "raw_x20_pointer": "0x1010727e0",
+      "raw_x19_value": "0x1010719a0"
+    },
+    "limits": "The first two usermanagerd frames are independently confirmed by the call instruction and the manifest-failure literal. The third frame is unresolved. The exact manifest path/errno, and all lsd container error fields, remain unknown."
+  },
+  "texts": [
+    {
+      "tag": "TL6",
+      "body": "userabort_saved: lsd[14] x20=0x1010727e0 x19=0x1010719a0",
+      "current": "TL6 userabort_saved: lsd[14] x20=0x1010727e0 x19=0x1010719a0",
+      "complete": true,
+      "length": 56
+    },
+    {
+      "tag": "TE0",
+      "body": "userabort_saved: usermanagerd[8] x20=0x16d0cf550 x19=0xdc1a0a824223d640",
+      "current": "TE0 userabort_saved: usermanagerd[8] x20=0x16d0cf550 x19=0xdc1a0a824223d640",
+      "complete": true,
+      "length": 71
+    },
+    {
+      "tag": "TE3",
+      "body": "systrace: SpringBoard[9] open(0x16f6cfac8, 0x1000104, 0x0, 0x16f6cfe28) \"/System/Library/FeatureFlags/Domain/containermanagerd.plist\" = 2",
+      "current": "TE3 systrace: SpringBoard[9] open(0x16f6cfac8, 0x1000104, 0x0, 0x16f6cfe28) \"/System/Library/FeatureFlags/Domain/containermanagerd.plist\" = 2",
+      "complete": true,
+      "length": 137
+    },
+    {
+      "tag": "TE4",
+      "body": "systrace: SpringBoard[9] open(0x16f6cfac8, 0x1000104, 0x0, 0x16f6cfe28) \"/System/L",
+      "current": "TE4 systrace: SpringBoard[9] open(0x16f6cfac8, 0x1000104, 0x0, 0x16f6cfe28) \"/System/L",
+      "complete": false,
+      "length": 82
+    }
+  ],
+  "partial_text": "TE4 systrace: SpringBoard[9] open(0x16f6cfac8, 0x1000104, 0x0, 0x16f6cfe28) \"/System/L",
+  "partial_request": 5601,
+  "q5": "Q5 151467,230158,83,0,23,0,0,1,0,2",
+  "q5_values": [
+    151467,
+    230158,
+    83,
+    0,
+    23,
+    0,
+    0,
+    1,
+    0,
+    2
+  ],
+  "old_observer": {
+    "D1": {
+      "node": "added",
+      "fb_pub": 1,
+      "opens": 0,
+      "clients": 0,
+      "in_mask": 0,
+      "out_mask": 0,
+      "surface_pub": 1,
+      "surface_clients": 0,
+      "attempts": 0,
+      "creates": 0,
+      "bb": 0,
+      "sb": 0,
+      "swaps": 0,
+      "copies": 0
+    },
+    "D2": {
+      "node": "added",
+      "fb_pub": 1,
+      "opens": 0,
+      "clients": 0,
+      "in_mask": 0,
+      "out_mask": 0,
+      "surface_pub": 1,
+      "surface_clients": 0,
+      "attempts": 0,
+      "creates": 0,
+      "bb": 0,
+      "sb": 0,
+      "swaps": 0,
+      "copies": 0
+    },
+    "W1": {
+      "ms": 151449,
+      "SpringBoard": {
+        "pid": 9,
+        "flags": 0,
+        "running": 0,
+        "waiting": 0,
+        "uninterruptible": 1,
+        "other": 0,
+        "pageins": 1068,
+        "sent": 19,
+        "received": 9,
+        "cpu_observer_value": 22330
+      },
+      "backboardd": {
+        "pid": 7,
+        "flags": 0,
+        "running": 0,
+        "waiting": 3,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 1075,
+        "sent": 62,
+        "received": 26,
+        "cpu_observer_value": 12917
+      },
+      "runningboardd": {
+        "pid": 4,
+        "flags": 0,
+        "running": 0,
+        "waiting": 3,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 922,
+        "sent": 79,
+        "received": 30,
+        "cpu_observer_value": 10408
+      },
+      "usermanagerd": "absent"
+    },
+    "W2": {
+      "ms": 230171,
+      "SpringBoard": {
+        "pid": 9,
+        "flags": 0,
+        "running": 0,
+        "waiting": 3,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 2094,
+        "sent": 103,
+        "received": 16,
+        "cpu_observer_value": 42670
+      },
+      "backboardd": {
+        "pid": 7,
+        "flags": 0,
+        "running": 0,
+        "waiting": 3,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 1075,
+        "sent": 62,
+        "received": 26,
+        "cpu_observer_value": 12917
+      },
+      "runningboardd": {
+        "pid": 4,
+        "flags": 0,
+        "running": 0,
+        "waiting": 3,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 922,
+        "sent": 79,
+        "received": 30,
+        "cpu_observer_value": 10408
+      },
+      "usermanagerd": "absent"
+    },
+    "W3": {
+      "ms": 166781,
+      "SpringBoard": {
+        "pid": 9,
+        "flags": 0,
+        "running": 0,
+        "waiting": 1,
+        "uninterruptible": 1,
+        "other": 0,
+        "pageins": 1433,
+        "sent": 37,
+        "received": 14,
+        "cpu_observer_value": 28887
+      },
+      "backboardd": {
+        "pid": 7,
+        "flags": 0,
+        "running": 0,
+        "waiting": 3,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 1075,
+        "sent": 62,
+        "received": 26,
+        "cpu_observer_value": 12917
+      },
+      "runningboardd": {
+        "pid": 4,
+        "flags": 0,
+        "running": 0,
+        "waiting": 3,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 922,
+        "sent": 79,
+        "received": 30,
+        "cpu_observer_value": 10408
+      },
+      "usermanagerd": "absent"
+    },
+    "S0": {
+      "u": {
+        "state": 2,
+        "pid": 0,
+        "ever": 1,
+        "first_ms": 71424,
+        "last_ms": 166192,
+        "span_ms": 94768,
+        "early_seen": 6,
+        "late_seen": 1,
+        "polls": 83,
+        "early_changes": 1,
+        "early_exits": 1,
+        "late_changes": 2,
+        "late_exits": 1
+      },
+      "s": {
+        "state": 1,
+        "pid": 9,
+        "ever": 1,
+        "first_ms": 71424,
+        "last_ms": 230157,
+        "span_ms": 158733,
+        "early_seen": 9,
+        "late_seen": 83,
+        "polls": 83,
+        "early_changes": 0,
+        "early_exits": 0,
+        "late_changes": 0,
+        "late_exits": 0
+      },
+      "l": {
+        "state": 2,
+        "pid": 0,
+        "ever": 1,
+        "first_ms": 151449,
+        "last_ms": 180976,
+        "span_ms": 29527,
+        "early_seen": 1,
+        "late_seen": 8,
+        "polls": 83,
+        "early_changes": 0,
+        "early_exits": 0,
+        "late_changes": 13,
+        "late_exits": 7
+      }
+    }
+  },
+  "lsd_failure": {
+    "stack_lines": 17,
+    "first_pid": 14,
+    "saved_x20": "0x1010727e0",
+    "saved_x19": "0x1010719a0",
+    "error_string_received": false,
+    "error_detail_received": false,
+    "note": "TL6 saved slot arrived; no userabort_str/userabort_detail T record was sent. The 540-char budget was exhausted during partial TE4. The actual container error domain/code/description is therefore not confirmed."
+  },
+  "compare_to_a44": {
+    "q5_count_dropped_a44": [
+      12,
+      11
+    ],
+    "q5_count_dropped_a45": [
+      23,
+      0
+    ],
+    "late_kmsg_bytes_a44": 103958,
+    "late_kmsg_bytes_a45": 114988,
+    "kmsg_bytes_delta": 11030,
+    "usermanagerd_userabort_a44": 0,
+    "usermanagerd_userabort_a45": 1,
+    "usermanagerd_stack_a45_frames": "5 parsed; 2 mapped usermanagerd frames + 1 libsystem_kernel + 1 unresolved + 0 terminator"
+  },
+  "limitations": [
+    "A4.5 received one partial TE4 text frame due the 540-char/limited host window; the last status request 5773 is unpaired.",
+    "No printable lsd container-error string line reached the host and no detail line was transmitted; x20 slot value alone does not reveal domain/code/text.",
+    "The usermanagerd stack has two confirmed code positions; the third nonzero address is outside the executable and is not claimed as a symbol.",
+    "A4.5 did not modify userland or persona/container dependencies; no functional fix was attempted in this diagnostic candidate."
+  ]
+}

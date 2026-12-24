@@ -1,0 +1,174 @@
+{
+  "frames": [
+    {
+      "request": 3607,
+      "start_time_ns": 628343734000000,
+      "end_time_ns": 628345031000000,
+      "text": "F0 0,0,0,0,0,0,0,0",
+      "complete": true,
+      "start_s": 228.344
+    },
+    {
+      "request": 3645,
+      "start_time_ns": 628345031000000,
+      "end_time_ns": 628346046000000,
+      "text": "X1 s,0,0,0,0,0",
+      "complete": true,
+      "start_s": 229.641
+    },
+    {
+      "request": 3675,
+      "start_time_ns": 628346046000000,
+      "end_time_ns": 628348562000000,
+      "text": "D1 added,1,0,0,0,0,1,0,0,0,0,0,0,0",
+      "complete": true,
+      "start_s": 230.656
+    },
+    {
+      "request": 3745,
+      "start_time_ns": 628348562000000,
+      "end_time_ns": 628350921000000,
+      "text": "D2 added,1,0,0,0,0,1,0,0,0,0,0,0,0",
+      "complete": true,
+      "start_s": 233.172
+    },
+    {
+      "request": 3815,
+      "start_time_ns": 628350921000000,
+      "end_time_ns": 628353093000000,
+      "text": "X1 u,8,131443,131443,86000000,6",
+      "complete": true,
+      "start_s": 235.531
+    },
+    {
+      "request": 3879,
+      "start_time_ns": 628353093000000,
+      "end_time_ns": 628354718000000,
+      "text": "B0 8,131443,1,0,0,1,1,1",
+      "complete": true,
+      "start_s": 237.703
+    },
+    {
+      "request": 3927,
+      "start_time_ns": 628354718000000,
+      "end_time_ns": 628357078000000,
+      "text": "Q5 151467,230158,83,0,23,0,0,1,0,2",
+      "complete": true,
+      "start_s": 239.328
+    },
+    {
+      "request": 3997,
+      "start_time_ns": 628357093000000,
+      "end_time_ns": 628360125000000,
+      "text": "S0 u,2,0,1,71424,166192,94768,6,1,83,1,1,2,1",
+      "complete": true,
+      "start_s": 241.703
+    },
+    {
+      "request": 4087,
+      "start_time_ns": 628360140000000,
+      "end_time_ns": 628363296000000,
+      "text": "S0 s,1,9,1,71424,230157,158733,9,83,83,0,0,0,0",
+      "complete": true,
+      "start_s": 244.75
+    },
+    {
+      "request": 4181,
+      "start_time_ns": 628363312000000,
+      "end_time_ns": 628366484000000,
+      "text": "S0 l,2,0,1,151449,180976,29527,1,8,83,0,0,13,7",
+      "complete": true,
+      "start_s": 247.922
+    },
+    {
+      "request": 4275,
+      "start_time_ns": 628366484000000,
+      "end_time_ns": 628372187000000,
+      "text": "W1 151449 9,0,100,42c,13,9,573a 7,0,30000,433,3e,1a,3275 4,0,30000,39a,4f,1e,28a8 -",
+      "complete": true,
+      "start_s": 251.094
+    },
+    {
+      "request": 4443,
+      "start_time_ns": 628372187000000,
+      "end_time_ns": 628378078000000,
+      "text": "W2 230171 9,0,30000,82e,67,10,a6ae 7,0,30000,433,3e,1a,3275 4,0,30000,39a,4f,1e,28a8 -",
+      "complete": true,
+      "start_s": 256.797
+    },
+    {
+      "request": 4617,
+      "start_time_ns": 628378093000000,
+      "end_time_ns": 628383875000000,
+      "text": "W3 166781 9,0,10100,599,25,e,70d7 7,0,30000,433,3e,1a,3275 4,0,30000,39a,4f,1e,28a8 -",
+      "complete": true,
+      "start_s": 262.703
+    },
+    {
+      "request": 4789,
+      "start_time_ns": 628383875000000,
+      "end_time_ns": 628385281000000,
+      "text": "MOUNT PASS canonical",
+      "complete": true,
+      "start_s": 268.485
+    },
+    {
+      "request": 4831,
+      "start_time_ns": 628385421000000,
+      "end_time_ns": 628388203000000,
+      "text": "V0 52979,0,1,1,0,1;114988,17,1,18,0,1",
+      "complete": true,
+      "start_s": 270.031
+    },
+    {
+      "request": 4907,
+      "start_time_ns": 628388203000000,
+      "end_time_ns": 628389421000000,
+      "text": "V1E u,8,f2fc000,5",
+      "complete": true,
+      "start_s": 272.813
+    },
+    {
+      "request": 4943,
+      "start_time_ns": 628389421000000,
+      "end_time_ns": 628392781000000,
+      "text": "V2E u,8,24223d640,102d4ec4c,102d86df8,103148c1c,0",
+      "complete": true,
+      "start_s": 274.031
+    },
+    {
+      "request": 5043,
+      "start_time_ns": 628392781000000,
+      "end_time_ns": 628396906000000,
+      "text": "TL6 userabort_saved: lsd[14] x20=0x1010727e0 x19=0x1010719a0",
+      "complete": true,
+      "start_s": 277.391
+    },
+    {
+      "request": 5165,
+      "start_time_ns": 628396906000000,
+      "end_time_ns": 628402046000000,
+      "text": "TE0 userabort_saved: usermanagerd[8] x20=0x16d0cf550 x19=0xdc1a0a824223d640",
+      "complete": true,
+      "start_s": 281.516
+    },
+    {
+      "request": 5317,
+      "start_time_ns": 628402062000000,
+      "end_time_ns": 628412156000000,
+      "text": "TE3 systrace: SpringBoard[9] open(0x16f6cfac8, 0x1000104, 0x0, 0x16f6cfe28) \"/System/Library/FeatureFlags/Domain/containermanagerd.plist\" = 2",
+      "complete": true,
+      "start_s": 286.672
+    },
+    {
+      "request": 5601,
+      "start_time_ns": 628412171000000,
+      "end_time_ns": null,
+      "text": "TE4 systrace: SpringBoard[9] open(0x16f6cfac8, 0x1000104, 0x0, 0x16f6cfe28) \"/System/L",
+      "complete": false,
+      "elapsed_s": 296.781,
+      "start_s": 296.781
+    }
+  ],
+  "errors": []
+}
