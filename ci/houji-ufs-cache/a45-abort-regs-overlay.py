@@ -60,7 +60,7 @@ detail = r'''
 					    (unsigned long long)saved19);
 				}
 				if (have_saved && plausible_user_address(saved20)) {
-					char detail_text[160];
+					char detail_text[512];
 					vm_size_t detail_len = 0;
 					bool detail_printable;
 					bzero(detail_text, sizeof(detail_text));
@@ -68,8 +68,11 @@ detail = r'''
 					    sizeof(detail_text) - 1, &detail_len);
 					detail_printable = detail_len >= 2 && detail_len < sizeof(detail_text);
 					for (vm_size_t c = 0; c < detail_len; c++) {
-						detail_printable = detail_printable &&
-						    detail_text[c] >= 0x20 && detail_text[c] < 0x7f;
+						if (detail_text[c] < 0x20 || detail_text[c] == 0x7f) {
+							detail_printable = false;
+						} else if (detail_text[c] >= 0x7f) {
+							detail_text[c] = '?';
+						}
 					}
 					if (detail_printable) {
 						printf("userabort_str: %s[%d] \"%s\"\n",
