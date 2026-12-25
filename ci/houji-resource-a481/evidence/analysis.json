@@ -1,0 +1,523 @@
+{
+  "schema": "houji-a481-analysis-v1",
+  "result": "DIAGNOSTIC_CHAIN_RESTORED_WITH_SPRINGBOARD_ROOT_CAUSE_PARTIAL",
+  "identity": {
+    "image_sha256": "6074471a5188d8dcae28c62a6d8e37c84766b7c2d24c858d55544e27e163340f",
+    "image_bytes": 52776960,
+    "preflight_result": "PASS",
+    "gate_result": "PASS",
+    "post_publish": "PASS",
+    "helper": {
+      "sha256": "82f1b400d94aae92b579a7ccff65bf36b2e20bc3cb87c99c1a2bcc1abe9aadd7",
+      "size": 105296,
+      "cdhash": "9d6f537b01f541ca636a231f0372f1d43a2e8882",
+      "arch": "arm64",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    "hfs": {
+      "hfs_bytes": 226492416,
+      "hfs_crc32": "0ad6b9c7",
+      "hfs_sha256": "e62c90df6d49edbfd6994fee47b5df415fdc79a05aa932bba837a18c3ec57660",
+      "compressed_bytes": 42566467,
+      "compressed_sha256": "3020519dcc9eab3044c9f1cc1b637a14893c1cb9285019b303ece5d797993594",
+      "system": {
+        "bytes": 201326592,
+        "block_size": 4096,
+        "blocks": 49152,
+        "sha256": "c19c3bc915a9791f2bf83abafa0169d53e338e2f4ae3126eda548c9e64bb2f52"
+      },
+      "data": {
+        "bytes": 25165824,
+        "block_size": 4096,
+        "blocks": 6144,
+        "sha256": "35a25831550678e0dbabe69d403c3c1b963ab4c6a8196149775c4fb98ceeadb9"
+      }
+    },
+    "kernel": {
+      "sha256": "07faa1f8f43a79b748a7bb5a883ef0ef5378f825c0ced2bbca523f8ce2cbd6a0",
+      "commit": "9b2a8fbf243e1071f78f510ac7258ee50fed0176",
+      "run_id": "51709618946",
+      "reused_from": "ci/resource-a48-kernel"
+    },
+    "boot_args": "-v serial=0 debug=0x14e keepsyms=1 cpus=1 rd=md0 houji_native_root=0 houji_return_recovery=1 houji_trial_seconds=300 sweetiolog=- launchdsuffix=houji-data houji_ufs_cache_readonly=1 houji_usb_cache=1 systrace=1 systrace_name=SpringBoard exception_log_max_pid=1000 ustacks=usermanagerd ustacks_at=220 ustacks_threads=1 ustacks_count=1 ustacks2=lsd"
+  },
+  "test_scope": {
+    "boot_count": 1,
+    "ram_only": true,
+    "duration_seconds": 300,
+    "flash_or_erase": false,
+    "persistent_write": false,
+    "second_boot": false
+  },
+  "timeline_seconds_after_boot_result": {
+    "armed": -9.5,
+    "bootloader_requested": -9.25,
+    "bootloader_verified": -1.391,
+    "boot_result": 0.0,
+    "collector_stopped": 322.484,
+    "passive_recovery_check": 322.484,
+    "adb_returned": 338.687,
+    "android_recovered": 343.031
+  },
+  "pre_boot_id_hash": "40c0262e964436d024518c97cb8efb8d9bf3a196c2a47f2f0481778b8d687278",
+  "post_boot_id_hash": "1e207a46c07832c56dd7f5836e5daf6e9d979a2184f3369ad09ffb3b4bb66285",
+  "transfer": {
+    "total_request_ids": 5981,
+    "request_range": [
+      1,
+      5981
+    ],
+    "request_pair_errors": [],
+    "io_lines": 9406,
+    "io_requests": 4703,
+    "status_lines": 2556,
+    "status_requests": 1278,
+    "status_text_frames": 21,
+    "text_block_errors": [],
+    "first_io_host_s": 52.922,
+    "last_io_host_s": 279.765,
+    "last_status_host_s": 288.593,
+    "first_text_host_s": 56.75,
+    "last_text_end_s": 288.593,
+    "ack_stats_count": 19,
+    "resource_ack_count": 32,
+    "last_ack_stats_host_s": 273.234,
+    "last_stats_seq": 5779,
+    "last_sample_ms": 278500,
+    "link_closed_host_s": 322.375,
+    "collector_stopped_host_s": 322.484,
+    "ack_latency_host_ms": {
+      "median": 31.0,
+      "p95": 47.0,
+      "max": 937.0
+    }
+  },
+  "liveness": {
+    "H0_received": true,
+    "H0_host_s": 56.75,
+    "H0_text": "H0 helper entered",
+    "H1_received": true,
+    "H1_host_s": 225.375,
+    "H1_text": "H1 report start",
+    "H0_before_optional_observers": true,
+    "H0_lifetime_to_first_report_s": 168.625
+  },
+  "frames": [
+    {
+      "start_s": 56.75,
+      "end_s": 59.812,
+      "chars": 17,
+      "text": "H0 helper entered"
+    },
+    {
+      "start_s": 225.375,
+      "end_s": 231.406,
+      "chars": 15,
+      "text": "H1 report start"
+    },
+    {
+      "start_s": 234.422,
+      "end_s": 236.109,
+      "chars": 24,
+      "text": "F0 10,225069,2,0,0,0,1,1"
+    },
+    {
+      "start_s": 236.125,
+      "end_s": 238.343,
+      "chars": 32,
+      "text": "X1 s,10,225067,225067,86000000,6"
+    },
+    {
+      "start_s": 238.359,
+      "end_s": 240.718,
+      "chars": 34,
+      "text": "D1 added,1,0,0,0,0,1,0,0,0,0,0,0,0"
+    },
+    {
+      "start_s": 240.734,
+      "end_s": 243.109,
+      "chars": 34,
+      "text": "D2 added,1,0,0,0,0,1,0,0,0,0,0,0,0"
+    },
+    {
+      "start_s": 243.109,
+      "end_s": 244.109,
+      "chars": 14,
+      "text": "X1 u,0,0,0,0,0"
+    },
+    {
+      "start_s": 244.125,
+      "end_s": 246.468,
+      "chars": 34,
+      "text": "Q5 155685,230522,80,0,29,0,2,0,0,0"
+    },
+    {
+      "start_s": 246.468,
+      "end_s": 248.218,
+      "chars": 25,
+      "text": "S0 u,1,9,75575,230521,0,0"
+    },
+    {
+      "start_s": 248.218,
+      "end_s": 250.047,
+      "chars": 26,
+      "text": "S0 s,1,26,75575,230521,1,1"
+    },
+    {
+      "start_s": 250.047,
+      "end_s": 251.922,
+      "chars": 27,
+      "text": "S0 l,1,16,167134,230521,1,0"
+    },
+    {
+      "start_s": 251.937,
+      "end_s": 253.765,
+      "chars": 26,
+      "text": "S0 m,2,0,65193,223880,11,6"
+    },
+    {
+      "start_s": 253.765,
+      "end_s": 254.906,
+      "chars": 16,
+      "text": "S0 n,0,0,0,0,0,0"
+    },
+    {
+      "start_s": 254.922,
+      "end_s": 262.218,
+      "chars": 107,
+      "text": "W1 155669 a,10,100,391,13,9,5047 7,10,30000,37c,3e,1a,2a89 4,0,10200,280,48,1d,1fbd 9,0,20000,169,4e,20,bc1"
+    },
+    {
+      "start_s": 262.234,
+      "end_s": 266.453,
+      "chars": 62,
+      "text": "W2 236790 - - 4,0,60000,42d,d2,8b,35d3 9,0,20000,18f,55,24,e62"
+    },
+    {
+      "start_s": 266.453,
+      "end_s": 267.875,
+      "chars": 20,
+      "text": "MOUNT PASS canonical"
+    },
+    {
+      "start_s": 268.14,
+      "end_s": 273.812,
+      "chars": 10,
+      "text": "U2;u,-;l,-"
+    },
+    {
+      "start_s": 273.812,
+      "end_s": 279.281,
+      "chars": 37,
+      "text": "R0 pk r=0 sz=133 mode=600 uid=0 gid=0"
+    },
+    {
+      "start_s": 279.281,
+      "end_s": 282.656,
+      "chars": 10,
+      "text": "R0 uk r=-1"
+    },
+    {
+      "start_s": 282.672,
+      "end_s": 285.765,
+      "chars": 37,
+      "text": "R0 kd r=0 sz=102 mode=700 uid=0 gid=0"
+    },
+    {
+      "start_s": 285.765,
+      "end_s": 288.593,
+      "chars": 10,
+      "text": "R0 ud r=-1"
+    }
+  ],
+  "frame_type_counts": {
+    "H0": 1,
+    "H1": 1,
+    "F0": 1,
+    "X1": 2,
+    "D1": 1,
+    "D2": 1,
+    "Q5": 1,
+    "S0": 5,
+    "W1": 1,
+    "W2": 1,
+    "MOUNT": 1,
+    "U2": 0,
+    "R0": 4
+  },
+  "springboard_faultdiag": {
+    "F0": {
+      "pid": 10,
+      "read_ms": 225069,
+      "attempts": 2,
+      "error": 0,
+      "trace_count": 0,
+      "trace_bad": 0,
+      "changes": 1,
+      "exits": 1
+    },
+    "F1_present": false,
+    "F2_present": false,
+    "F3_present": false,
+    "X1": {
+      "pid": 10,
+      "seen_ms": 225067,
+      "exit_ms": 225067,
+      "flags": 2248146944,
+      "data": 6,
+      "signal": 6,
+      "signal_name": "SIGABRT"
+    },
+    "stack_or_pc_lr_sp_fp": null,
+    "abort_reason": null,
+    "detail": "No parseable userabort/usertrap SpringBoard record: F0 trace_count=0, bad=0, F1 absent. The earlier A4.7 PID10 wait data=6 SIGABRT is reconfirmed by X1 at this run."
+  },
+  "service_lifecycle_s0": {
+    "u": {
+      "state": 1,
+      "pid": 9,
+      "first_ms": 75575,
+      "last_ms": 230521,
+      "changes": 0,
+      "exits": 0
+    },
+    "s": {
+      "state": 1,
+      "pid": 26,
+      "first_ms": 75575,
+      "last_ms": 230521,
+      "changes": 1,
+      "exits": 1
+    },
+    "l": {
+      "state": 1,
+      "pid": 16,
+      "first_ms": 167134,
+      "last_ms": 230521,
+      "changes": 1,
+      "exits": 0
+    },
+    "m": {
+      "state": 2,
+      "pid": 0,
+      "first_ms": 65193,
+      "last_ms": 223880,
+      "changes": 11,
+      "exits": 6
+    },
+    "n": {
+      "state": 0,
+      "pid": 0,
+      "first_ms": 0,
+      "last_ms": 0,
+      "changes": 0,
+      "exits": 0
+    }
+  },
+  "q5": {
+    "begin_ms": 155685,
+    "end_ms": 230522,
+    "polls": 80,
+    "queue_errors": 0,
+    "event_count": 29,
+    "dropped": 0,
+    "fd_sb_attempts": 2,
+    "fd_um_attempts": 0,
+    "fd_sb_other": 0,
+    "fd_um_other": 0
+  },
+  "x1_usermanagerd": {
+    "pid": 0,
+    "flags": 0,
+    "data": 0
+  },
+  "display_d1": {
+    "node": "added",
+    "fb_pub": 1,
+    "opens": 0,
+    "clients": 0,
+    "in_mask": 0,
+    "out_mask": 0,
+    "surface_pub": 1,
+    "surface_clients": 0,
+    "attempts": 0,
+    "creates": 0,
+    "bb": 0,
+    "sb": 0,
+    "swaps": 0,
+    "copies": 0
+  },
+  "display_d2": {
+    "node": "added",
+    "fb_pub": 1,
+    "opens": 0,
+    "clients": 0,
+    "in_mask": 0,
+    "out_mask": 0,
+    "surface_pub": 1,
+    "surface_clients": 0,
+    "attempts": 0,
+    "creates": 0,
+    "bb": 0,
+    "sb": 0,
+    "swaps": 0,
+    "copies": 0
+  },
+  "waitio_w1": {
+    "ms": 155669,
+    "SpringBoard": {
+      "pid": 10,
+      "flags": 16,
+      "running": 0,
+      "waiting": 0,
+      "uninterruptible": 1,
+      "other": 0,
+      "pageins": 913,
+      "sent": 19,
+      "received": 9,
+      "cpu_observer_value": 20551
+    },
+    "backboardd": {
+      "pid": 7,
+      "flags": 16,
+      "running": 0,
+      "waiting": 3,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 892,
+      "sent": 62,
+      "received": 26,
+      "cpu_observer_value": 10889
+    },
+    "runningboardd": {
+      "pid": 4,
+      "flags": 0,
+      "running": 0,
+      "waiting": 1,
+      "uninterruptible": 2,
+      "other": 0,
+      "pageins": 640,
+      "sent": 72,
+      "received": 29,
+      "cpu_observer_value": 8125
+    },
+    "usermanagerd": {
+      "pid": 9,
+      "flags": 0,
+      "running": 0,
+      "waiting": 2,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 361,
+      "sent": 78,
+      "received": 32,
+      "cpu_observer_value": 3009
+    }
+  },
+  "waitio_w2": {
+    "ms": 236790,
+    "SpringBoard": "absent",
+    "backboardd": "absent",
+    "runningboardd": {
+      "pid": 4,
+      "flags": 0,
+      "running": 0,
+      "waiting": 6,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 1069,
+      "sent": 210,
+      "received": 139,
+      "cpu_observer_value": 13779
+    },
+    "usermanagerd": {
+      "pid": 9,
+      "flags": 0,
+      "running": 0,
+      "waiting": 2,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 399,
+      "sent": 85,
+      "received": 36,
+      "cpu_observer_value": 3682
+    }
+  },
+  "waitio_w3_present": false,
+  "waitio_note": "W3 on_um_exit not triggered because usermanagerd did not exit (X1 u zero, S0 u exits=0); no W! limit/overflow.",
+  "r0": {
+    "pk": "r=0 sz=133 mode=600 uid=0 gid=0",
+    "uk": "r=-1",
+    "kd": "r=0 sz=102 mode=700 uid=0 gid=0",
+    "ud": "r=-1"
+  },
+  "u2": {
+    "text": "U2;u,-;l,-",
+    "present": true,
+    "pc_lr_summary_present": false,
+    "meaning": "No ustacks line was present in the captured snapshot (no ustacks fired/captured text); no session/PC claim."
+  },
+  "storage_last_snapshot": {
+    "phase": 5,
+    "device": 3,
+    "registration_errno": 0,
+    "resource_verified": 32,
+    "vfs": 2,
+    "md2_vfs": 2,
+    "md2_requests": 5877,
+    "md2_grants": 5876,
+    "md2_completed": 5875,
+    "md2_depth": 1,
+    "md2_failed": 0,
+    "md2_rejected": 0,
+    "md2_timeouts": 0,
+    "md2_queue_full": 0,
+    "md2_waits": 4143,
+    "md2_wait_us": 293609303,
+    "md2_peak": 6,
+    "md2_bytes": 307641397,
+    "md2_pressure": 1712,
+    "md2_first_read_ms": 61848,
+    "md3_requests": 44,
+    "md3_grants": 44,
+    "md3_completed": 44,
+    "md3_depth": 0,
+    "md3_failed": 0,
+    "md3_rejected": 0,
+    "md3_timeouts": 0,
+    "md3_queue_full": 0,
+    "md3_waits": 6,
+    "md3_wait_us": 191824,
+    "md3_peak": 1,
+    "md3_bytes": 8423424,
+    "md3_first_read_ms": 65264,
+    "resource_read": 11,
+    "files_matched": 84,
+    "mismatch": 0,
+    "queue_full": 0,
+    "timeout": 0,
+    "bad_response": 0
+  },
+  "storage_observation": "Last received ack_stats is sample_ms=278500 at host 273.234s: requests=5877, grants=5876, completed=5875, depth=1; md3 44/44/44, files_matched=84, mismatch=0, no queue_full/timeout/bad_response. It is a live snapshot, not a drained terminal sample; the report completed at 288.593s before the next periodic ack snapshot.",
+  "milestones": {
+    "M0": "PASS: image SHA/page CRC validated; fastboot boot rc0, USB hello/5981 paired requests",
+    "M1": "PASS for observed storage baseline: 84/84 files at last stats, md3 44/44/44, zero errors; last snapshot depth=1, no post-report terminal snapshot",
+    "M2": "PASS: H0 helper entered received at 56.750s; H1 report start at 225.375s",
+    "M3": "PASS: 21 complete status text frames with zero decoder errors",
+    "M4": "PASS: S0(u,s,l,m,n), X1(s,u), Q5 restored; F0 present",
+    "M5": "PASS: D1=D2 (FB opens/IOSurface attempts/creates/swaps/copies all 0); W1/W2 received; W3 not triggered because usermanagerd did not exit",
+    "M6": "PARTIAL: first PID10 exit at 225067ms (wait status signal 6 SIGABRT) and restart to PID26 confirmed; later absence before W2; PC/LR/SP/FP/stack/abort reason NOT obtained (trace_count=0)",
+    "M7": "PASS(actual states): S0 u state1 pid9, lsd state1 pid16, containermanagerd state2 (first 65193,last223880,changes11,exits6); containermanagerd_system state0 not observed; U2 PC/LR not available",
+    "M8": "PASS: S0 u still alive with no exits; lsd state1; R0 pk/kd/uk/ud unchanged from A4.7 (uk/ud absent, pk 133/600, kd 102/700); root closure intact",
+    "M9": "NO_CLIENT_CALLS: D1/D2 FB/IOSurface all zero; no graphics evidence because none triggered",
+    "M10": "PASS: Android recovery boot_completed=1, boot_id changed; one fastboot boot, no flash/erase/persistent write"
+  },
+  "limitations": [
+    "The central remaining gap is SpringBoard root cause: fd_sb.trace.count=0, F0 present, no userabort line parsed. The source-level hook is called from the patched __pthread_kill path; a different SIGABRT delivery route can yield signal 6 without that record. This is a hypothesis, not proven.",
+    "The second SpringBoard exit (PID26) is inferred from last-alive S0 at 230521 and absence in W2 at 236790; exit time/signal and stack for PID26 were not captured because fd_sb locks first PID10.",
+    "U2 shows both targets missing. No usermanagerd PC/LR or session-positive evidence was obtained; no conclusion that session is ready.",
+    "Containermanagerd status observed via S0, but no startup text/registration/MachServices or stack was captured."
+  ]
+}

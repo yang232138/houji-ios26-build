@@ -1,0 +1,50 @@
+{
+  "schema": "houji-a481-session-analysis-v1",
+  "result": "USERMANAGERD_ALIVE__NO_SESSION_OR_PC_EVIDENCE",
+  "observed": {
+    "s0_u": {
+      "state": 1,
+      "pid": 9,
+      "first_ms": 75575,
+      "last_ms": 230521,
+      "changes": 0,
+      "exits": 0
+    },
+    "x1_u": {
+      "pid": 0,
+      "flags": 0,
+      "data": 0
+    },
+    "w1_usermanagerd": {
+      "pid": 9,
+      "flags": 0,
+      "running": 0,
+      "waiting": 2,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 361,
+      "sent": 78,
+      "received": 32,
+      "cpu_observer_value": 3009
+    },
+    "w2_usermanagerd": {
+      "pid": 9,
+      "flags": 0,
+      "running": 0,
+      "waiting": 2,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 399,
+      "sent": 85,
+      "received": 36,
+      "cpu_observer_value": 3682
+    },
+    "u2": "U2;u,-;l,-",
+    "ustacks_lines_captured": false
+  },
+  "interpretation": [
+    "usermanagerd PID9 is alive at the last poll 230521ms, changes=0, exits=0; W1 and W2 each show waiting=2 with the same PID and no abort flags.",
+    "No QUS/U2 PC/LR was captured: no ustacks line was present in the snapshot. This may reflect timer firing/log retention; it was not separately measured. No CFRunLoop or session-ready assertion is made.",
+    "usersession.kb and UserManagement remain absent (R0 uk=-1, ud=-1); no positive session initialization evidence."
+  ]
+}

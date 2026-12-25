@@ -1,0 +1,1 @@
+ci/resource-a48-kernel

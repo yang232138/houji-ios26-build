@@ -1,0 +1,21 @@
+{
+  "schema": "houji-a481-lsd-query-v1",
+  "result": "LSD_ALIVE__QUERY_NOT_OBSERVED",
+  "observed": {
+    "s0_l": {
+      "state": 1,
+      "pid": 16,
+      "first_ms": 167134,
+      "last_ms": 230521,
+      "changes": 1,
+      "exits": 0
+    },
+    "u2": "U2;l,-",
+    "lsd_abort_records_in_F0_or_X1": "none for lsd",
+    "lsd_lifecycle": "state1 PID16 at last poll 230521ms, changes1, exits0"
+  },
+  "interpretation": [
+    "lsd remained alive through the late observation window; no lsd exit was recorded in this run.",
+    "No lsd ustacks PC/LR (U2 l missing) and no container query result/error was captured. Container query success is NOT established; M6/M7 here mean only lifecycle observation, not query success."
+  ]
+}

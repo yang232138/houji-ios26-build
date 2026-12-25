@@ -1,0 +1,138 @@
+{
+  "schema": "houji-a481-springboard-exit-v1",
+  "result": "LIFECYCLE_AND_SIGNAL_CONFIRMED__ROOT_CAUSE_NOT_OBTAINED",
+  "run": {
+    "image_sha256": "6074471a5188d8dcae28c62a6d8e37c84766b7c2d24c858d55544e27e163340f",
+    "kernel_sha256": "07faa1f8f43a79b748a7bb5a883ef0ef5378f825c0ced2bbca523f8ce2cbd6a0",
+    "helper_sha256": "82f1b400d94aae92b579a7ccff65bf36b2e20bc3cb87c99c1a2bcc1abe9aadd7"
+  },
+  "observed": {
+    "s0_s": {
+      "state": 1,
+      "pid": 26,
+      "first_ms": 75575,
+      "last_ms": 230521,
+      "changes": 1,
+      "exits": 1
+    },
+    "first_exit": {
+      "pid": 10,
+      "exit_ms": 225067,
+      "seen_ms": 225067,
+      "flags": "86000000",
+      "data": "6",
+      "wait_signal": 6,
+      "signal_name": "SIGABRT"
+    },
+    "F0": {
+      "pid": 10,
+      "read_ms": 225069,
+      "attempts": 2,
+      "error": 0,
+      "trace_count": 0,
+      "trace_bad": 0,
+      "changes": 1,
+      "exits": 1
+    },
+    "F1_PC_LR_SP_FP_stack": null,
+    "trace_count": 0,
+    "bad": 0,
+    "W1": {
+      "ms": 155669,
+      "SpringBoard": {
+        "pid": 10,
+        "flags": 16,
+        "running": 0,
+        "waiting": 0,
+        "uninterruptible": 1,
+        "other": 0,
+        "pageins": 913,
+        "sent": 19,
+        "received": 9,
+        "cpu_observer_value": 20551
+      },
+      "backboardd": {
+        "pid": 7,
+        "flags": 16,
+        "running": 0,
+        "waiting": 3,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 892,
+        "sent": 62,
+        "received": 26,
+        "cpu_observer_value": 10889
+      },
+      "runningboardd": {
+        "pid": 4,
+        "flags": 0,
+        "running": 0,
+        "waiting": 1,
+        "uninterruptible": 2,
+        "other": 0,
+        "pageins": 640,
+        "sent": 72,
+        "received": 29,
+        "cpu_observer_value": 8125
+      },
+      "usermanagerd": {
+        "pid": 9,
+        "flags": 0,
+        "running": 0,
+        "waiting": 2,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 361,
+        "sent": 78,
+        "received": 32,
+        "cpu_observer_value": 3009
+      }
+    },
+    "W2": {
+      "ms": 236790,
+      "SpringBoard": "absent",
+      "backboardd": "absent",
+      "runningboardd": {
+        "pid": 4,
+        "flags": 0,
+        "running": 0,
+        "waiting": 6,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 1069,
+        "sent": 210,
+        "received": 139,
+        "cpu_observer_value": 13779
+      },
+      "usermanagerd": {
+        "pid": 9,
+        "flags": 0,
+        "running": 0,
+        "waiting": 2,
+        "uninterruptible": 0,
+        "other": 0,
+        "pageins": 399,
+        "sent": 85,
+        "received": 36,
+        "cpu_observer_value": 3682
+      }
+    }
+  },
+  "lifecycle": {
+    "first_seen_ms": 75575,
+    "final_current_pid": 26,
+    "observed_changes_total": 1,
+    "observed_exits_total": 1,
+    "last_seen_ms": 230521,
+    "sequence_evidence": "First observed exit is PID10 at 225067ms with SIGABRT. S0 s final current=26, total changes=1, exits=1 at last poll 230521ms. W2 at 236790ms reports SpringBoard absent (and backboardd absent).",
+    "second_disappearance": "PID26 was not present at W2 (236790ms); time/signal/stack were not captured after the late loop. The exact second exit time is after last S0 poll 230521ms and before W2 sample 236790ms.",
+    "launchd_restart": "A new SpringBoard PID26 followed PID10 within the late loop; whether launchd respawned it specifically was not independently logged in this run."
+  },
+  "interpretation": [
+    "The exit is not a normal exit: X1 data=6 is SIGABRT (wait status), not SIGSEGV (would be 11) or SIGKILL (9). This matches the A4.7 PID10 exit.",
+    "No PC/LR/SP/FP, abort reason, or call stack was delivered because the kernel did not produce a parseable SpringBoard userabort/usertrap record in fd_sb snapshot (F0 trace count=0, F1 absent). Do not infer a stack.",
+    "The kernel hook known from the 23G90 source is in the patched __pthread_kill SIGABRT path; an external kill/other delivery path would not produce this record. This is a hypothesis for future isolation, not an established cause in this run.",
+    "There is no evidence here that containermanagerd caused the exit; CM stopped exiting/being absent at last snapshot (state=2), but the lifecycle of CM and SpringBoard cannot establish causality."
+  ],
+  "milestone_M6": "PARTIAL"
+}

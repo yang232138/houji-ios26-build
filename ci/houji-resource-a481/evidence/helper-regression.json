@@ -1,0 +1,99 @@
+{
+  "schema": "houji-a481-helper-regression-v1",
+  "confirmed": [
+    "A4.8 produced zero status text frames and stopped receiving I/O at host 265.844s, with 4636 paired requests and 84/84 files at its last snapshot.",
+    "After reverting A4.8-only helper/report additions to the A4.7 base (while keeping CM 8-service tracking and the A4.8 diagnostic kernel), A4.8.1 produced H0 at 56.750s, H1 at 225.375s and 21 complete frames. This confirms the regression was in the A4.8 diagnostic-helper/report change surface (or its interaction with the A4.8 boot args), not in the kernel/storage/CM-closure baseline.",
+    "H0/H1 were emitted independently: H0 after the verified md2 mount and before observe_resource_mount/observe_userstate/observe_late_life; H1 before any state detail. Both arrived and the full chain followed.",
+    "The A4.8 helper path had a synchronous bootstrap_look_up probe before its first Z0 and an append helper with an unsigned-underflow boundary. Both were removed; no bootstrap or unbounded/blocking service query exists in the A4.8.1 helper. This is a successful rollback, not direct proof of which A4.8 function stopped."
+  ],
+  "not_confirmed": [
+    "The single point that caused the A4.8 hang is NOT proven. A4.8 never emitted a status frame or helper crash/stack; there was no device-side log for it. The bootstrap probe and append-buffer boundary remain code-level suspects only.",
+    "A4.8.1 also removed applog=1 (to avoid kmsg rollover) and moved ustacks_at to 220; therefore the recovery is not a strictly isolated one-variable A/B test."
+  ],
+  "a48_only_changes_removed_or_reworked": [
+    "a48_probe_mach / synchronous bootstrap_look_up (removed entirely)",
+    "a48_poll_kmsg every late loop iteration (removed)",
+    "a48_append_unique + persistent SB/CM/session capture buffers (removed)",
+    "a48 4-event persistent SpringBoard array / context ring (removed)",
+    "a48 compact Z0-Z2 replacement protocol, QUS/QSBX post streams, USTACKS summary protocol (replaced by minimal A4.7 frames with H0/H1/U2)",
+    "A4.8 applog=1 boot arg (removed in A4.8.1); ustacks_at=180 (changed to 220); applog=0"
+  ],
+  "kept_from_a48": [
+    "diagnostic-only kernel commit 9b2a8fbf243e1071f78f510ac7258ee50fed0176 (identical overlay test scope)",
+    "8-service userstate structure adding containermanagerd and containermanagerd_system",
+    "H0/H1 new short liveness records (added in a481, not in a48)",
+    "minimal SpringBoard parser and compact F1/S0 changes"
+  ],
+  "a481_recovery_evidence": {
+    "frames": 21,
+    "H0": {
+      "start_time_ns": 8026953000000,
+      "request": 8,
+      "text": "H0 helper entered",
+      "end_time_ns": 8030015000000,
+      "start_s": 56.75,
+      "end_s": 59.812,
+      "complete": true
+    },
+    "H1": {
+      "start_time_ns": 8195578000000,
+      "request": 4680,
+      "text": "H1 report start",
+      "end_time_ns": 8201609000000,
+      "start_s": 225.375,
+      "end_s": 231.406,
+      "complete": true
+    },
+    "first_report_after_H0_s": 168.625,
+    "last_frame_end_s": 288.593,
+    "status_requests": 1278,
+    "storage_last": {
+      "phase": 5,
+      "device": 3,
+      "registration_errno": 0,
+      "resource_verified": 32,
+      "vfs": 2,
+      "md2_vfs": 2,
+      "md2_requests": 5877,
+      "md2_grants": 5876,
+      "md2_completed": 5875,
+      "md2_depth": 1,
+      "md2_failed": 0,
+      "md2_rejected": 0,
+      "md2_timeouts": 0,
+      "md2_queue_full": 0,
+      "md2_waits": 4143,
+      "md2_wait_us": 293609303,
+      "md2_peak": 6,
+      "md2_bytes": 307641397,
+      "md2_pressure": 1712,
+      "md2_first_read_ms": 61848,
+      "md3_requests": 44,
+      "md3_grants": 44,
+      "md3_completed": 44,
+      "md3_depth": 0,
+      "md3_failed": 0,
+      "md3_rejected": 0,
+      "md3_timeouts": 0,
+      "md3_queue_full": 0,
+      "md3_waits": 6,
+      "md3_wait_us": 191824,
+      "md3_peak": 1,
+      "md3_bytes": 8423424,
+      "md3_first_read_ms": 65264,
+      "resource_read": 11,
+      "files_matched": 84,
+      "mismatch": 0,
+      "queue_full": 0,
+      "timeout": 0,
+      "bad_response": 0
+    }
+  },
+  "tests": [
+    "a481_parse_test_asan",
+    "a481_ustack_test_asan",
+    "a481_report_test_asan",
+    "offline_checks"
+  ],
+  "root_cause_status": "REGRESSION_REMOVED_BY_ROLLBACK__SINGLE_CAUSE_UNCONFIRMED"
+}

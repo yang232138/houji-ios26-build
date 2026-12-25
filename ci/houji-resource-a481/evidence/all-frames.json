@@ -1,0 +1,197 @@
+{
+  "frames": [
+    {
+      "start_time_ns": 8026953000000,
+      "request": 8,
+      "text": "H0 helper entered",
+      "end_time_ns": 8030015000000,
+      "start_s": 56.75,
+      "end_s": 59.812,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8195578000000,
+      "request": 4680,
+      "text": "H1 report start",
+      "end_time_ns": 8201609000000,
+      "start_s": 225.375,
+      "end_s": 231.406,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8204625000000,
+      "request": 4744,
+      "text": "F0 10,225069,2,0,0,0,1,1",
+      "end_time_ns": 8206312000000,
+      "start_s": 234.422,
+      "end_s": 236.109,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8206328000000,
+      "request": 4794,
+      "text": "X1 s,10,225067,225067,86000000,6",
+      "end_time_ns": 8208546000000,
+      "start_s": 236.125,
+      "end_s": 238.343,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8208562000000,
+      "request": 4860,
+      "text": "D1 added,1,0,0,0,0,1,0,0,0,0,0,0,0",
+      "end_time_ns": 8210921000000,
+      "start_s": 238.359,
+      "end_s": 240.718,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8210937000000,
+      "request": 4930,
+      "text": "D2 added,1,0,0,0,0,1,0,0,0,0,0,0,0",
+      "end_time_ns": 8213312000000,
+      "start_s": 240.734,
+      "end_s": 243.109,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8213312000000,
+      "request": 5000,
+      "text": "X1 u,0,0,0,0,0",
+      "end_time_ns": 8214312000000,
+      "start_s": 243.109,
+      "end_s": 244.109,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8214328000000,
+      "request": 5030,
+      "text": "Q5 155685,230522,80,0,29,0,2,0,0,0",
+      "end_time_ns": 8216671000000,
+      "start_s": 244.125,
+      "end_s": 246.468,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8216671000000,
+      "request": 5100,
+      "text": "S0 u,1,9,75575,230521,0,0",
+      "end_time_ns": 8218421000000,
+      "start_s": 246.468,
+      "end_s": 248.218,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8218421000000,
+      "request": 5152,
+      "text": "S0 s,1,26,75575,230521,1,1",
+      "end_time_ns": 8220250000000,
+      "start_s": 248.218,
+      "end_s": 250.047,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8220250000000,
+      "request": 5206,
+      "text": "S0 l,1,16,167134,230521,1,0",
+      "end_time_ns": 8222125000000,
+      "start_s": 250.047,
+      "end_s": 251.922,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8222140000000,
+      "request": 5262,
+      "text": "S0 m,2,0,65193,223880,11,6",
+      "end_time_ns": 8223968000000,
+      "start_s": 251.937,
+      "end_s": 253.765,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8223968000000,
+      "request": 5316,
+      "text": "S0 n,0,0,0,0,0,0",
+      "end_time_ns": 8225109000000,
+      "start_s": 253.765,
+      "end_s": 254.906,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8225125000000,
+      "request": 5350,
+      "text": "W1 155669 a,10,100,391,13,9,5047 7,10,30000,37c,3e,1a,2a89 4,0,10200,280,48,1d,1fbd 9,0,20000,169,4e,20,bc1",
+      "end_time_ns": 8232421000000,
+      "start_s": 254.922,
+      "end_s": 262.218,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8232437000000,
+      "request": 5566,
+      "text": "W2 236790 - - 4,0,60000,42d,d2,8b,35d3 9,0,20000,18f,55,24,e62",
+      "end_time_ns": 8236656000000,
+      "start_s": 262.234,
+      "end_s": 266.453,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8236656000000,
+      "request": 5692,
+      "text": "MOUNT PASS canonical",
+      "end_time_ns": 8238078000000,
+      "start_s": 266.453,
+      "end_s": 267.875,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8238343000000,
+      "request": 5735,
+      "text": "U2;u,-;l,-",
+      "end_time_ns": 8244015000000,
+      "start_s": 268.14,
+      "end_s": 273.812,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8244015000000,
+      "request": 5784,
+      "text": "R0 pk r=0 sz=133 mode=600 uid=0 gid=0",
+      "end_time_ns": 8249484000000,
+      "start_s": 273.812,
+      "end_s": 279.281,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8249484000000,
+      "request": 5860,
+      "text": "R0 uk r=-1",
+      "end_time_ns": 8252859000000,
+      "start_s": 279.281,
+      "end_s": 282.656,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8252875000000,
+      "request": 5884,
+      "text": "R0 kd r=0 sz=102 mode=700 uid=0 gid=0",
+      "end_time_ns": 8255968000000,
+      "start_s": 282.672,
+      "end_s": 285.765,
+      "complete": true
+    },
+    {
+      "start_time_ns": 8255968000000,
+      "request": 5960,
+      "text": "R0 ud r=-1",
+      "end_time_ns": 8258796000000,
+      "start_s": 285.765,
+      "end_s": 288.593,
+      "complete": true
+    }
+  ],
+  "partial": null,
+  "errors": [],
+  "total_status_requests": 2556,
+  "text_block_requests": 1276
+}
