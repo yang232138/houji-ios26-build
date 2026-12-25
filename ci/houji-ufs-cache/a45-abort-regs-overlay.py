@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A4.7 diagnostic-only overlay for osfmk/arm64/user_exception_trace.c.
+"""A4.8 diagnostic-only overlay for osfmk/arm64/user_exception_trace.c.
 
 Extends the existing user_abort_trace() only for the first SIGABRT trace of
 lsd and usermanagerd.  It prints PC/LR/SP, the caller's saved x20/x19 slots,
@@ -41,17 +41,24 @@ tail = '\tprintf("\\n");\n}\n'
 detail = r'''	printf("\n");
 	{
 		const char *detail_name = proc ? proc_name_address(proc) : NULL;
-		if (detail_name != NULL &&
-		    (strcmp(detail_name, "lsd") == 0 || strcmp(detail_name, "usermanagerd") == 0)) {
-			static unsigned int detail_lsd_seen, detail_um_seen;
-			unsigned int *detail_seen = strcmp(detail_name, "lsd") == 0 ?
-			    &detail_lsd_seen : &detail_um_seen;
-			if (!__atomic_exchange_n(detail_seen, 1U, __ATOMIC_ACQ_REL)) {
-				printf("userabort_detail: %s[%d] pc=0x%llx lr=0x%llx sp=0x%llx\n",
+		if (detail_name != NULL) {
+			static unsigned int detail_seen[7];
+			int detail_index = -1;
+			if (strcmp(detail_name, "lsd") == 0) detail_index = 0;
+			else if (strcmp(detail_name, "usermanagerd") == 0) detail_index = 1;
+			else if (strcmp(detail_name, "SpringBoard") == 0) detail_index = 2;
+			else if (strcmp(detail_name, "backboardd") == 0) detail_index = 3;
+			else if (strcmp(detail_name, "runningboardd") == 0) detail_index = 4;
+			else if (strcmp(detail_name, "containermanagerd") == 0) detail_index = 5;
+			else if (strcmp(detail_name, "containermanagerd_system") == 0) detail_index = 6;
+			if (detail_index >= 0 &&
+			    __atomic_fetch_add(&detail_seen[detail_index], 1U, __ATOMIC_ACQ_REL) < 2U) {
+				printf("userabort_detail: %s[%d] pc=0x%llx lr=0x%llx sp=0x%llx fp=0x%llx\n",
 				    detail_name, proc_pid(proc),
 				    (unsigned long long)get_saved_state_pc(state),
 				    (unsigned long long)get_saved_state_lr(state),
-				    (unsigned long long)get_saved_state_sp(state));
+				    (unsigned long long)get_saved_state_sp(state),
+				    (unsigned long long)get_saved_state_fp(state));
 				printf("userabort_gregs: %s[%d] x21=0x%llx x22=0x%llx x23=0x%llx x24=0x%llx\n",
 				    detail_name, proc_pid(proc),
 				    (unsigned long long)get_saved_state_reg(state, 21),
@@ -130,4 +137,4 @@ assert fn.count(tail) == 1
 fn = fn.replace(tail, detail)
 s = s[:start] + fn + s[end:]
 src.write_text(s)
-print('A47_ABORT_REGS_OVERLAY_APPLIED', src, 'bytes', src.stat().st_size)
+print('A48_ABORT_REGS_OVERLAY_APPLIED', src, 'bytes', src.stat().st_size)
