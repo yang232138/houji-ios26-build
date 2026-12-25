@@ -136,5 +136,47 @@ detail = r'''	printf("\n");
 assert fn.count(tail) == 1
 fn = fn.replace(tail, detail)
 s = s[:start] + fn + s[end:]
+
+# A4.8 second ustacks target: capture lsd's main thread in the same one-shot
+# sample as the existing usermanagerd target.
+anchor = 'static char ustacks_name[32];\n'
+assert s.count(anchor) == 1
+s = s.replace(anchor, anchor + 'static char ustacks_name2[32];\n')
+anchor2 = '''\tfor (unsigned i = 0; i < count; i++) {
+\t\tstruct proc *proc = get_bsdtask_info(found[i]);
+
+\t\tif (proc != NULL) {
+\t\t\tustacks_task(found[i], proc);
+\t\t}
+\t\ttask_deallocate(found[i]);
+\t}
+again:
+'''
+assert s.count(anchor2) == 1
+extra2 = '''\tif (ustacks_name2[0] != 0) {
+\t\tcount = 0;
+\t\tlck_mtx_lock(&tasks_threads_lock);
+\t\tqueue_iterate(&tasks, task, task_t, tasks) {
+\t\t\tstruct proc *proc = get_bsdtask_info(task);
+\t\t\tif (count < 8 && proc != NULL &&
+\t\t\t    strncmp(proc_name_address(proc), ustacks_name2, sizeof(ustacks_name2)) == 0) {
+\t\t\t\ttask_reference(task);
+\t\t\t\tfound[count++] = task;
+\t\t\t}
+\t\t}
+\t\tlck_mtx_unlock(&tasks_threads_lock);
+\t\tif (count == 0) printf("ustacks: no process called %s\\n", ustacks_name2);
+\t\tfor (unsigned i = 0; i < count; i++) {
+\t\t\tstruct proc *proc = get_bsdtask_info(found[i]);
+\t\t\tif (proc != NULL) ustacks_task(found[i], proc);
+\t\t\ttask_deallocate(found[i]);
+\t\t}
+\t}
+again:
+'''
+s = s.replace(anchor2, extra2)
+anchor3 = '\tPE_parse_boot_argn("ustacks_count", &ustacks_count, sizeof(ustacks_count));\n'
+assert s.count(anchor3) == 1
+s = s.replace(anchor3, anchor3 + '\tPE_parse_boot_argn("ustacks2", ustacks_name2, sizeof(ustacks_name2));\n')
 src.write_text(s)
 print('A48_ABORT_REGS_OVERLAY_APPLIED', src, 'bytes', src.stat().st_size)
