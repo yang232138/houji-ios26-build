@@ -1,0 +1,411 @@
+{
+  "schema": "houji-a47-container-dependency-v1",
+  "base_build": "23G90 (iPhone OS 26.6.2)",
+  "lsd_query_dependency": {
+    "library": "/usr/lib/system/libsystem_containermanager.dylib",
+    "missing_services_in_a46": [
+      "com.apple.containermanagerd",
+      "com.apple.containermanagerd.system",
+      "com.apple.containermanagerd.upcall"
+    ],
+    "a46_evidence": [
+      "lsd userabort stack passed through CoreServices container-query paths",
+      "containermanagerd binary/plist/jobs absent; old ReportCrash attempts also retried container-manager XPC"
+    ],
+    "prior_attempt_caveat": "attempts14-18 (before persona fix) added containermanagerd and it repeatedly crashed silently; that was not proof the dependency was unnecessary."
+  },
+  "added_system_files": [
+    {
+      "path": "/usr/libexec/containermanagerd",
+      "kind": "file",
+      "bytes": 54112,
+      "sha256": "d1504cb3ec7ce6e9ae954db3c81b4ef56c14fb7187bc93c8d4bf3a645c835613"
+    },
+    {
+      "path": "/usr/libexec/containermanagerd_system",
+      "kind": "file",
+      "bytes": 53568,
+      "sha256": "c93727d895b7196b906c5c9e9522b48e053a2933fa3f56e746a385d28461422e"
+    },
+    {
+      "path": "/System/Library/LaunchDaemons/com.apple.containermanagerd.plist",
+      "kind": "file",
+      "bytes": 675,
+      "sha256": "c3249c0f124a2c1a9de4511dc2beaedd0f5ee7cf1c80b25f1506c5ddb0d68ddf"
+    },
+    {
+      "path": "/System/Library/LaunchDaemons/com.apple.containermanagerd.system.plist",
+      "kind": "file",
+      "bytes": 537,
+      "sha256": "48a5d66d4ab27c5c4e92a333a885be166defb5581eb1f5948c934244a3e51fbe"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Base.plist",
+      "kind": "file",
+      "bytes": 376,
+      "sha256": "d42221ab8baa2b3960fd0584b82eaa392a9c7a1e7926effcf71b3bf0027fbf70"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.app.plist",
+      "kind": "file",
+      "bytes": 129,
+      "sha256": "4c86cd263a3ded630e36421e066fef9279ca96aa4937c49684f707ca24ea9a87"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.appData.plist",
+      "kind": "file",
+      "bytes": 357,
+      "sha256": "61a7e1c01c2c63fa59f34553dd92bc399d16d3774399d0c9ea4306253aa2278f"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.appGroup.plist",
+      "kind": "file",
+      "bytes": 208,
+      "sha256": "76dde761b506cb49024679ef86c315e8d4df07a68fec9c0a92a6739c9dd05298"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.daemon.plist",
+      "kind": "file",
+      "bytes": 286,
+      "sha256": "708b2ed86ca6acdb3aab11427be5c9a5247ad18127241d09b640699a9e0c0224"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.framework.plist",
+      "kind": "file",
+      "bytes": 129,
+      "sha256": "bc501971293a6e2239f03bd85cc9d3a4cd5b57bbdfad411f4d9c033b196de0ad"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.perUserApp.plist",
+      "kind": "file",
+      "bytes": 127,
+      "sha256": "aa7cfdec99c2abbae62f3ddf43e24c76514b034c3d20075774176f870349657a"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.plugin.plist",
+      "kind": "file",
+      "bytes": 157,
+      "sha256": "23aa42d11418e1cc58d671d8a8d7d4d72351e0107e42f7b3e80a40194ea27992"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.pluginData.plist",
+      "kind": "file",
+      "bytes": 324,
+      "sha256": "444cf25534aef66b1d51d444032fc9fd55a6014c8f44834e9928600200542067"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.systemData.plist",
+      "kind": "file",
+      "bytes": 258,
+      "sha256": "8c905bfb8071e3684b0d3bd7ca40c3a6172415adaa0478fed890d05551a917b9"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.systemGroup.plist",
+      "kind": "file",
+      "bytes": 207,
+      "sha256": "f5e4630556183d2c18ee5e3f62e66bde7a1f4732cce9db295558f348ec8e357b"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.tempDir.plist",
+      "kind": "file",
+      "bytes": 125,
+      "sha256": "592e8a38b1ca889f7b7f284495b08f07abc623cae7d4bd64f4906fe543c878b4"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.vpn.plist",
+      "kind": "file",
+      "bytes": 157,
+      "sha256": "f21f16205a55df80cc6077c72e7b6f832fbdcb744ffec4030c37805e768e855c"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.vpnData.plist",
+      "kind": "file",
+      "bytes": 242,
+      "sha256": "cf5f150089b420693d46dc70ef7fa8518827b3cc9da72b0d43fba3064b95a6ad"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.xpcService.plist",
+      "kind": "file",
+      "bytes": 125,
+      "sha256": "904a9e264f82d0b989e015c19d1e5a583e2fd1b3218130b55e1b787938a62519"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Global.Bundle.plist",
+      "kind": "file",
+      "bytes": 336,
+      "sha256": "95995fe68f6c662c3925f1d5fdd65fcf23cb08d7b82d709f4f14e16de9028968"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Global.System.plist",
+      "kind": "file",
+      "bytes": 144,
+      "sha256": "99c7f853739df6d8ce83a60a8461c2d172ac15ea3c3c2f58a5337c296032b40b"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Global.plist",
+      "kind": "file",
+      "bytes": 298,
+      "sha256": "a0eba5954e788c4c178219e615b614a08d431244115ef000ae1327fd263f22ab"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.User.Bundle.plist",
+      "kind": "file",
+      "bytes": 205,
+      "sha256": "2f1b023ec0dea8b9339d36ae164efdb6c32529b7f548e4f1986d06abd575a4a3"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.User.Data.plist",
+      "kind": "file",
+      "bytes": 103,
+      "sha256": "7593b2a8fc2f610edd9d1a955e0bb1aa00c47e03e7e8b7e582399e0bb5c64368"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.User.plist",
+      "kind": "file",
+      "bytes": 353,
+      "sha256": "be917e38a2a4384c639eaefb632d6a5d96cc6a3e982e47d37774ad7ba931df5e"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Containers.plist",
+      "kind": "file",
+      "bytes": 796,
+      "sha256": "cae37eba9911f3b230b319bd4d37d517815a566ebe1297feeab68258374b30b8"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Info.plist",
+      "kind": "file",
+      "bytes": 869,
+      "sha256": "65e69a82c76bfae28e4f474c21a9141c824211fa6129c1bac6b324829f3cf506"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Platform.plist",
+      "kind": "file",
+      "bytes": 83,
+      "sha256": "ed4c9b20ce6427c688c49802f8ac3bd03c33c41767025e5cb46f03ca8f203619"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/System.plist",
+      "kind": "file",
+      "bytes": 215,
+      "sha256": "a5ca5fe8e8533a5532640d9b9015fd733a97375b97ceb514136d3730762443ff"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/User.plist",
+      "kind": "file",
+      "bytes": 1303,
+      "sha256": "52cdc630fb162b1838f611732b11380ff6bbbb34f56fafa5be2ce0a3ba8836c4"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerSystem.framework/Info.plist",
+      "kind": "file",
+      "bytes": 869,
+      "sha256": "0669f77fedafa2fa850a5f981d340576d8b4aa6251ed72fb411d238cc5d06461"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerUser.framework/Info.plist",
+      "kind": "file",
+      "bytes": 865,
+      "sha256": "423d933f75078d1a6872fa2a02f8801a8f9c4b8ba597e5bd584a3f1d4cbc70d7"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/_CodeSignature/CodeResources",
+      "kind": "file",
+      "bytes": 2467,
+      "sha256": "3c727b0f043e463c0227db49cef54c5567715986d08a46c98923c9bb73585e5a"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerSystem.framework/_CodeSignature/CodeResources",
+      "kind": "file",
+      "bytes": 2467,
+      "sha256": "3c727b0f043e463c0227db49cef54c5567715986d08a46c98923c9bb73585e5a"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerUser.framework/_CodeSignature/CodeResources",
+      "kind": "file",
+      "bytes": 2467,
+      "sha256": "3c727b0f043e463c0227db49cef54c5567715986d08a46c98923c9bb73585e5a"
+    }
+  ],
+  "added_system_directories": [
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework",
+      "kind": "directory"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerSystem.framework",
+      "kind": "directory"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerUser.framework",
+      "kind": "directory"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/_CodeSignature",
+      "kind": "directory"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerSystem.framework/_CodeSignature",
+      "kind": "directory"
+    },
+    {
+      "path": "/System/Library/PrivateFrameworks/ContainerManagerUser.framework/_CodeSignature",
+      "kind": "directory"
+    }
+  ],
+  "donor_missing_not_added": [
+    "/System/Library/FeatureFlags/Domain/containermanagerd.plist"
+  ],
+  "added_data_directories": [
+    {
+      "path": "/private/var/containers",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/installd",
+      "uid": 33,
+      "gid": 33,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/empty",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/Library",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Data",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Containers",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/installd/Library",
+      "uid": 33,
+      "gid": 33,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/Library/Caches",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/root/Library",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Data/System",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Data/Application",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Shared/SystemGroup",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Containers/Bundle",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Containers/Data",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/installd/Library/Caches",
+      "uid": 33,
+      "gid": 33,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/Library/Caches/com.apple.containermanagerd",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Library/Caches",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Library/Logs",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/root/Library/MobileContainerManager",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.installcoordinationd",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Containers/Data/Application",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/root/Library/MobileContainerManager/System",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    }
+  ],
+  "data_metadata_caveat": "owner/mode are explicit experimental settings; original Data metadata is not available",
+  "binary_hashes": {
+    "/usr/libexec/containermanagerd": "d1504cb3ec7ce6e9ae954db3c81b4ef56c14fb7187bc93c8d4bf3a645c835613",
+    "/usr/libexec/containermanagerd_system": "c93727d895b7196b906c5c9e9522b48e053a2933fa3f56e746a385d28461422e",
+    "/System/Library/LaunchDaemons/com.apple.containermanagerd.plist": "c3249c0f124a2c1a9de4511dc2beaedd0f5ee7cf1c80b25f1506c5ddb0d68ddf",
+    "/System/Library/LaunchDaemons/com.apple.containermanagerd.system.plist": "48a5d66d4ab27c5c4e92a333a885be166defb5581eb1f5948c934244a3e51fbe"
+  },
+  "runtime_observation": {
+    "before": "A4.6 S0 l state=2 PID13, late_exits=8, 16 lsd userabort records; detailed stack identical to A4.4.",
+    "after": "A4.7 S0 l state=1 PID16 first=164.498s last=231.346s late_changes=1 late_exits=0; C0/V0 record zero lsd userabort text.",
+    "caveat": "The late kmsg snapshot is full (log_bytes 131073, exception_log_seen lost), so no-abort in text is supporting rather than conclusive. CM process IDs/jobs/registration were not directly sampled."
+  },
+  "verdict": "PARTIAL: dependency closure installed and the previous lsd abort loop was not reproduced; direct containermanagerd startup/service-registration and successful query result remain unproven."
+}

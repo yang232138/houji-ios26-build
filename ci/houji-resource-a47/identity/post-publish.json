@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "image_sha256": "beb671284096ded955c02cdc8c4cb4a92d5d23ac49e71d970910a28c65bf93c8",
+  "kernel_sha256": "6fae645afd4164314ad35b349e5c480615c271d0f252c877a2c66073acd7dc72",
+  "source_entries": 44,
+  "undefined": [],
+  "symbols": {
+    "__ZZL9prepare31PvS_E3ops": "0xfffffff007408748",
+    "_a31_add_body": "0xfffffff00770eb10",
+    "__ZL22nativeUsbCacheTransferPvyS_mi": "0xfffffff007dfe064",
+    "__ZL9prepare31PvS_": "0xfffffff007dfeda4",
+    "_a31_add_body.cold.1": "0xfffffff007ee0690",
+    "_a31_add_body.cold.2": "0xfffffff007ee06cc",
+    "_houji_usb_cache_receive.reported_bulk_out": "0xfffffff0084651a8",
+    "_a31_register_resource": "0xfffffff00770e9d0",
+    "_a32_sample_start": "0xfffffff007c8f9d0",
+    "_a32_words": "0xfffffff008257e64",
+    "_houji_usb_cache_receive": "0xfffffff007c8cd78",
+    "_houji_usb_cache_transmit": "0xfffffff007c8c91c",
+    "_mdevadd_ops": "0xfffffff00770ef60",
+    "_mdevlookup": "0xfffffff00770efb0",
+    "_mdevremoveall": "0xfffffff00770e93c"
+  },
+  "resource_digests": 32,
+  "commit": "e56e0d6a593bb71836818e6b0663afc2c6ff577a",
+  "run_id": "51674325997",
+  "baselines": 3
+}

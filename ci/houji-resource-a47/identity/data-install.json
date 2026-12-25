@@ -1,0 +1,147 @@
+{
+  "data_sha256": "35a25831550678e0dbabe69d403c3c1b963ab4c6a8196149775c4fb98ceeadb9",
+  "data_bytes": 25165824,
+  "prior_data_sha256": "e588922fa8ea1b01808b3e45a801ced801b9deaa18332e2969f54425274cc5d3",
+  "persona_sha256": "68a5d13f0e3ac61e8e8451ff048b2aee03b0cfabd8ad40f345ef8f175e0c286f",
+  "added_empty_directories": [
+    {
+      "path": "/private/var/containers",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/installd",
+      "uid": 33,
+      "gid": 33,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/empty",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/Library",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Data",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Containers",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/installd/Library",
+      "uid": 33,
+      "gid": 33,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/Library/Caches",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/root/Library",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Data/System",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Data/Application",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Shared/SystemGroup",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Containers/Bundle",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Containers/Data",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/installd/Library/Caches",
+      "uid": 33,
+      "gid": 33,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/Library/Caches/com.apple.containermanagerd",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Library/Caches",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Library/Logs",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/root/Library/MobileContainerManager",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.installcoordinationd",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/mobile/Containers/Data/Application",
+      "uid": 501,
+      "gid": 501,
+      "mode": "0o755"
+    },
+    {
+      "path": "/private/var/root/Library/MobileContainerManager/System",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755"
+    }
+  ],
+  "metadata_caveat": "owner/mode are explicit experimental settings; original Data metadata is not available"
+}

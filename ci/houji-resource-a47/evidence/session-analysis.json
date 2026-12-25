@@ -1,0 +1,74 @@
+{
+  "schema": "houji-a47-session-analysis-v1",
+  "scope": "usermanagerd/user-session evidence; applog=1 and ustacks=usermanagerd were appended to boot args",
+  "boot_arg_tail": "exception_log_max_pid=1000 ustacks=usermanagerd ustacks_at=160 ustacks_threads=1 ustacks_count=1 applog=1",
+  "runtime": {
+    "usermanagerd_s0": {
+      "state": 1,
+      "pid": 9,
+      "ever": 1,
+      "first_ms": 73341,
+      "last_ms": 231346,
+      "span_ms": 158005,
+      "early_seen": 9,
+      "late_seen": 79,
+      "polls": 79,
+      "early_changes": 0,
+      "early_exits": 0,
+      "late_changes": 0,
+      "late_exits": 0
+    },
+    "usermanagerd_w1": {
+      "pid": 9,
+      "flags": 0,
+      "running": 0,
+      "waiting": 2,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 353,
+      "sent": 78,
+      "received": 32,
+      "cpu_observer_value": 2947
+    },
+    "usermanagerd_w2": {
+      "pid": 9,
+      "flags": 0,
+      "running": 0,
+      "waiting": 2,
+      "uninterruptible": 0,
+      "other": 0,
+      "pageins": 391,
+      "sent": 85,
+      "received": 36,
+      "cpu_observer_value": 3599
+    },
+    "usermanagerd_c0": "u0/0/0 early and late (no abort detail/saved/string)",
+    "usermanagerd_abort_lines_early_late": [
+      0,
+      0
+    ],
+    "usersession_kb_stat": "r=-1",
+    "UserManagement_dir_stat": "r=-1",
+    "usersession_files_observed": false,
+    "ustacks_evidence_frames": 0,
+    "session_success_text_frames": 0
+  },
+  "kmsg_overflow": {
+    "v0_early_log_bytes": 47841,
+    "v0_late_log_bytes": 131073,
+    "early_exception_log_seen": 1,
+    "late_exception_log_seen": 0,
+    "helper_read_buffer_bytes": 262144,
+    "late_saturated_value": 131073,
+    "note": "proc_kmsgbuf returned an apparent full ring (128KiB+1). The original exception-marker line disappeared by the late capture, showing rollover. applog=1 likely added enough stderr to evict the earlier ustacks/session lines before the late snapshot. The helper captured only what remained; no QUS/QSS frame was sent."
+  },
+  "findings": [
+    "S0 u: state=1, PID9, first=73.341s, last=231.346s, span=158.005s, polls=79, early/late seen=9/79, changes=0, exits=0.",
+    "W1 at153.358s and W2 at244.588s both show PID9 with waiting=2 while running=uninterruptible=other=0; this is a quiescent two-thread wait state, not a PC/stack identification.",
+    "A4.6 already showed the usermanagerd SIGABRT disappeared after persona.kb. A4.7 replicated that: no userabort detail/str and alive through the last poll; X1 u is zero.",
+    "Positive user-session evidence failed to reach host: no QUS/QSS frames, no USERMANAGERD SESSION SETUP DONE text, and usersession.kb/UserManagement remain absent at R0 (296.015s).",
+    "Consequently: abort removal is confirmed again; actual session initialization/completion is NOT proven. S0 l proving a normal CFRunLoop path is not available, and W waiting counts are not a substitute."
+  ],
+  "status": "PARTIAL \u2014 original SIGABRT still absent and process alive >=158s, but no positive DONE/thread-stack or user-session file evidence; applog flood evicted the intended positive capture.",
+  "next_minimal_probe_if_continued": "Sample ustacks earlier (before 160s) into a dedicated small kmsg or disable applog; keep a session-only buffer and emit a compact usermanagerd main-thread PC immediately."
+}

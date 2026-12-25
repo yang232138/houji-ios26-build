@@ -1,0 +1,68 @@
+{
+  "verified_at": 1798162912.19156,
+  "files": 45,
+  "independent": {
+    "result": "PASS",
+    "image_sha256": "beb671284096ded955c02cdc8c4cb4a92d5d23ac49e71d970910a28c65bf93c8",
+    "image_bytes": 52768768,
+    "expanded": 71303168,
+    "crc32": "549107ba",
+    "ram_crc32": "40dc4233",
+    "free_clusters": 555,
+    "cluster_bytes": 1024,
+    "guard_margin": 72442,
+    "fat": {
+      "Payloads/restore.lzma": [
+        549888,
+        42557652,
+        42558464
+      ],
+      "Payloads/kernel.macho": [
+        43108352,
+        24195512,
+        24196096
+      ],
+      "Payloads/kernel.macho.adt": [
+        67304448,
+        10796,
+        11264
+      ],
+      "Drivers/DarwinBoot.efi": [
+        67315712,
+        56832,
+        57344
+      ],
+      "EFI/UniXNU/unixnu.toml": [
+        67373056,
+        786,
+        1024
+      ],
+      "Payloads/cache-sample.lzma": [
+        67374080,
+        210748,
+        210944
+      ]
+    },
+    "kernel": "e56e0d6a593bb71836818e6b0663afc2c6ff577a",
+    "boot_args": "-v serial=0 debug=0x14e keepsyms=1 cpus=1 rd=md0 houji_native_root=0 houji_return_recovery=1 houji_trial_seconds=300 sweetiolog=- launchdsuffix=houji-data houji_ufs_cache_readonly=1 houji_usb_cache=1 systrace=1 systrace_name=SpringBoard exception_log_max_pid=1000 ustacks=usermanagerd ustacks_at=160 ustacks_threads=1 ustacks_count=1 applog=1",
+    "device_tested": false
+  },
+  "volumes": [
+    {
+      "sha256": "641ef64301efb09d49139fb04473c025263b5266d1ed4c4e4f7defb2830c272b",
+      "chunks": 20160,
+      "mode": "rb",
+      "mtime": 1797457662149727700
+    },
+    {
+      "sha256": "54dc58268de649d22f565fbe565621e63c5f19bd736e82a2cf83a5a6576de209",
+      "chunks": 32,
+      "mode": "rb",
+      "mtime": 1797827812096103900
+    }
+  ],
+  "system": "2b7d5d3d0401aa92963edee2fa8971232f306f7d03f26cb69825f16c6e41048a",
+  "data": "35a25831550678e0dbabe69d403c3c1b963ab4c6a8196149775c4fb98ceeadb9",
+  "kernel": "6fae645afd4164314ad35b349e5c480615c271d0f252c877a2c66073acd7dc72",
+  "result": "PASS"
+}
