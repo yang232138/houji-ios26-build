@@ -1,0 +1,41 @@
+{
+  "schema": "houji-a48-springboard-exit-v1",
+  "result": "NO_A48_OBSERVATION",
+  "a48_observation": {
+    "status_text_frames": 0,
+    "last_io_host_s": 265.844,
+    "observed_exit_events": null,
+    "observed_stack": null,
+    "root_cause": "unknown",
+    "note": "The A4.8 helper never delivered its Z0/Z1/Z2/SpringBoard diagnostic records. This is not evidence that SpringBoard stayed alive or exited."
+  },
+  "last_known_a47_reference_only": {
+    "first_exit": {
+      "pid": 10,
+      "exit_ms": 222664,
+      "wait_status_hex": "86000000",
+      "signal": 6,
+      "signal_name": "SIGABRT",
+      "source": "A4.7 X1 s,10,222658,222664,86000000,6; F0 pid=10 attempts=2 trace.count=0 changes=1 exits=1"
+    },
+    "later": {
+      "s0_late_changes": 2,
+      "s0_late_exits": 2,
+      "final_pid": 28,
+      "last_seen_ms": 231346,
+      "W2_at_ms_244588": "SpringBoard absent; backboardd absent"
+    },
+    "known_but_not_root_cause": "A4.7 fd_parse did not parse \"userabort: SpringBoard[pid]\"; the diagnostic stack/abort reason was not retained. A4.8 attempted to fix this but never reached the status channel."
+  },
+  "a48_design_attempt": {
+    "kernel": "user_abort_trace detail allowlist extended to SpringBoard/backboardd/runningboardd/containermanagerd(+system), up to 2 events/service, added fp and saved-state x21-x24/raw/heap (existing)",
+    "helper": "poll kmsg ~1s and persist SpringBoard abort/detail/saved/gregs/raw/heap/str/context before the next overwrite; emit compact Z2 and later QSBX",
+    "not_observed": [
+      "Z2",
+      "QSBX",
+      "U2",
+      "QSS"
+    ]
+  },
+  "milestone_M10": "NOT_ADVANCED_IN_A48"
+}

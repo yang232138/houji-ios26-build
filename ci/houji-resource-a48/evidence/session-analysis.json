@@ -1,0 +1,53 @@
+{
+  "schema": "houji-a48-session-analysis-v1",
+  "scope": "A4.8 usermanagerd/user-session / ustacks2 evidence",
+  "boot_arg_tail": "ustacks=usermanagerd ustacks_at=180 ustacks_threads=1 ustacks_count=1 applog=1 ustacks2=lsd",
+  "a48_observation": {
+    "status_text_frames": 0,
+    "Z0_services": null,
+    "U2_ustacks_summary": null,
+    "QSS_session_text": null,
+    "W1": null,
+    "W2": null,
+    "W3": null,
+    "result": "NO_NEW_SESSION_EVIDENCE",
+    "note": "Helper stalled before any A4.8 diagnostic text was emitted; cannot claim a usermanagerd main-loop/session state from this run."
+  },
+  "a47_reference_only": {
+    "usermanagerd_s0": {
+      "state": 1,
+      "pid": 9,
+      "first_ms": 73341,
+      "last_ms": 231346,
+      "span_ms": 158005,
+      "polls": 79,
+      "late_changes": 0,
+      "late_exits": 0
+    },
+    "W1": {
+      "host_s": 265.765,
+      "ms": 153358,
+      "pid": 9,
+      "waiting": 2
+    },
+    "W2": {
+      "host_s": 273.078,
+      "ms": 244588,
+      "pid": 9,
+      "waiting": 2
+    },
+    "session_positive": null,
+    "ustacks_delivered": false,
+    "prior_kmsg": "late log_bytes=131073, exception_log_seen 1->0, early ustacks/session evicted"
+  },
+  "attempted_improvements": [
+    "poll proc_kmsgbuf about once per second and retain deduplicated ustacks/session lines in persistent buffers",
+    "ustacks_at=180, ustacks2=lsd via patched kernel overlay",
+    "bootstrap_look_up probe for com.apple.mobile.usermanagerd.xpc and CM/lsd services",
+    "Z0 compact service state / U2 thread summary / QSS session text intended after W"
+  ],
+  "limitations": [
+    "No status frame was received. Therefore even the new probe results are unavailable."
+  ],
+  "status": "BLOCKED_BY_DIAGNOSTIC_HELPER_STOPPAGE"
+}

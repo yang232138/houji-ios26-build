@@ -1,0 +1,543 @@
+{
+  "schema": "houji-a48-regression-analysis-v1",
+  "scope": "A4.6 stable baseline vs A4.7 candidate; why did SpringBoard start exiting?",
+  "baseline": {
+    "branch": "ci/resource-a46",
+    "image_sha256": "258d44fcd81f4af9cf12d78ff8c7fe827461bd938322d5a40b11c909bf648476",
+    "image_bytes": 52744192,
+    "kernel_sha256": "1bf707774fa4943f20bbc795adb890eff2098a48fedeb996f04266c6eb46a2e8",
+    "system_sha256": "d8a5d74026ef0afef5696d16378dccccd88ce67cb1a211a2f13c11056b430b59",
+    "data_sha256": "e588922fa8ea1b01808b3e45a801ced801b9deaa18332e2969f54425274cc5d3",
+    "root_sha256": "fc72d249c989ecadc25afe4910981aa5d2318e3764ca39ee52e54d46f92ac36b",
+    "boot_args": "-v serial=0 debug=0x14e keepsyms=1 cpus=1 rd=md0 houji_native_root=0 houji_return_recovery=1 houji_trial_seconds=300 sweetiolog=- launchdsuffix=houji-data houji_ufs_cache_readonly=1 houji_usb_cache=1 systrace=1 systrace_name=SpringBoard exception_log_max_pid=1000"
+  },
+  "candidate": {
+    "branch": "ci/resource-a47",
+    "image_sha256": "beb671284096ded955c02cdc8c4cb4a92d5d23ac49e71d970910a28c65bf93c8",
+    "image_bytes": 52768768,
+    "kernel_sha256": "6fae645afd4164314ad35b349e5c480615c271d0f252c877a2c66073acd7dc72",
+    "system_sha256": "2b7d5d3d0401aa92963edee2fa8971232f306f7d03f26cb69825f16c6e41048a",
+    "data_sha256": "35a25831550678e0dbabe69d403c3c1b963ab4c6a8196149775c4fb98ceeadb9",
+    "root_sha256": "59a2d550350ba26aa3f34bcd81505434da35be9b6008c80cb788440ce3d621d7",
+    "boot_args": "-v serial=0 debug=0x14e keepsyms=1 cpus=1 rd=md0 houji_native_root=0 houji_return_recovery=1 houji_trial_seconds=300 sweetiolog=- launchdsuffix=houji-data houji_ufs_cache_readonly=1 houji_usb_cache=1 systrace=1 systrace_name=SpringBoard exception_log_max_pid=1000 ustacks=usermanagerd ustacks_at=160 ustacks_threads=1 ustacks_count=1 applog=1"
+  },
+  "diff": {
+    "payload_changed_files": [
+      "Drivers/DarwinBoot.efi",
+      "EFI/UniXNU/unixnu.toml",
+      "Payloads/cache-sample.lzma",
+      "Payloads/kernel.macho",
+      "Payloads/kernel.macho.adt",
+      "Payloads/restore.lzma"
+    ],
+    "image_bytes_delta": 24576,
+    "system_added_file_count": 35,
+    "system_added_directory_count": 6,
+    "system_additions": [
+      {
+        "path": "/usr/libexec/containermanagerd",
+        "kind": "file",
+        "bytes": 54112,
+        "sha256": "d1504cb3ec7ce6e9ae954db3c81b4ef56c14fb7187bc93c8d4bf3a645c835613"
+      },
+      {
+        "path": "/usr/libexec/containermanagerd_system",
+        "kind": "file",
+        "bytes": 53568,
+        "sha256": "c93727d895b7196b906c5c9e9522b48e053a2933fa3f56e746a385d28461422e"
+      },
+      {
+        "path": "/System/Library/LaunchDaemons/com.apple.containermanagerd.plist",
+        "kind": "file",
+        "bytes": 675,
+        "sha256": "c3249c0f124a2c1a9de4511dc2beaedd0f5ee7cf1c80b25f1506c5ddb0d68ddf"
+      },
+      {
+        "path": "/System/Library/LaunchDaemons/com.apple.containermanagerd.system.plist",
+        "kind": "file",
+        "bytes": 537,
+        "sha256": "48a5d66d4ab27c5c4e92a333a885be166defb5581eb1f5948c934244a3e51fbe"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Base.plist",
+        "kind": "file",
+        "bytes": 376,
+        "sha256": "d42221ab8baa2b3960fd0584b82eaa392a9c7a1e7926effcf71b3bf0027fbf70"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.app.plist",
+        "kind": "file",
+        "bytes": 129,
+        "sha256": "4c86cd263a3ded630e36421e066fef9279ca96aa4937c49684f707ca24ea9a87"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.appData.plist",
+        "kind": "file",
+        "bytes": 357,
+        "sha256": "61a7e1c01c2c63fa59f34553dd92bc399d16d3774399d0c9ea4306253aa2278f"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.appGroup.plist",
+        "kind": "file",
+        "bytes": 208,
+        "sha256": "76dde761b506cb49024679ef86c315e8d4df07a68fec9c0a92a6739c9dd05298"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.daemon.plist",
+        "kind": "file",
+        "bytes": 286,
+        "sha256": "708b2ed86ca6acdb3aab11427be5c9a5247ad18127241d09b640699a9e0c0224"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.framework.plist",
+        "kind": "file",
+        "bytes": 129,
+        "sha256": "bc501971293a6e2239f03bd85cc9d3a4cd5b57bbdfad411f4d9c033b196de0ad"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.perUserApp.plist",
+        "kind": "file",
+        "bytes": 127,
+        "sha256": "aa7cfdec99c2abbae62f3ddf43e24c76514b034c3d20075774176f870349657a"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.plugin.plist",
+        "kind": "file",
+        "bytes": 157,
+        "sha256": "23aa42d11418e1cc58d671d8a8d7d4d72351e0107e42f7b3e80a40194ea27992"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.pluginData.plist",
+        "kind": "file",
+        "bytes": 324,
+        "sha256": "444cf25534aef66b1d51d444032fc9fd55a6014c8f44834e9928600200542067"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.systemData.plist",
+        "kind": "file",
+        "bytes": 258,
+        "sha256": "8c905bfb8071e3684b0d3bd7ca40c3a6172415adaa0478fed890d05551a917b9"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.systemGroup.plist",
+        "kind": "file",
+        "bytes": 207,
+        "sha256": "f5e4630556183d2c18ee5e3f62e66bde7a1f4732cce9db295558f348ec8e357b"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.tempDir.plist",
+        "kind": "file",
+        "bytes": 125,
+        "sha256": "592e8a38b1ca889f7b7f284495b08f07abc623cae7d4bd64f4906fe543c878b4"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.vpn.plist",
+        "kind": "file",
+        "bytes": 157,
+        "sha256": "f21f16205a55df80cc6077c72e7b6f832fbdcb744ffec4030c37805e768e855c"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.vpnData.plist",
+        "kind": "file",
+        "bytes": 242,
+        "sha256": "cf5f150089b420693d46dc70ef7fa8518827b3cc9da72b0d43fba3064b95a6ad"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Class.xpcService.plist",
+        "kind": "file",
+        "bytes": 125,
+        "sha256": "904a9e264f82d0b989e015c19d1e5a583e2fd1b3218130b55e1b787938a62519"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Global.Bundle.plist",
+        "kind": "file",
+        "bytes": 336,
+        "sha256": "95995fe68f6c662c3925f1d5fdd65fcf23cb08d7b82d709f4f14e16de9028968"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Global.System.plist",
+        "kind": "file",
+        "bytes": 144,
+        "sha256": "99c7f853739df6d8ce83a60a8461c2d172ac15ea3c3c2f58a5337c296032b40b"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.Global.plist",
+        "kind": "file",
+        "bytes": 298,
+        "sha256": "a0eba5954e788c4c178219e615b614a08d431244115ef000ae1327fd263f22ab"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.User.Bundle.plist",
+        "kind": "file",
+        "bytes": 205,
+        "sha256": "2f1b023ec0dea8b9339d36ae164efdb6c32529b7f548e4f1986d06abd575a4a3"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.User.Data.plist",
+        "kind": "file",
+        "bytes": 103,
+        "sha256": "7593b2a8fc2f610edd9d1a955e0bb1aa00c47e03e7e8b7e582399e0bb5c64368"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Container.User.plist",
+        "kind": "file",
+        "bytes": 353,
+        "sha256": "be917e38a2a4384c639eaefb632d6a5d96cc6a3e982e47d37774ad7ba931df5e"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Containers.plist",
+        "kind": "file",
+        "bytes": 796,
+        "sha256": "cae37eba9911f3b230b319bd4d37d517815a566ebe1297feeab68258374b30b8"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Info.plist",
+        "kind": "file",
+        "bytes": 869,
+        "sha256": "65e69a82c76bfae28e4f474c21a9141c824211fa6129c1bac6b324829f3cf506"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/Platform.plist",
+        "kind": "file",
+        "bytes": 83,
+        "sha256": "ed4c9b20ce6427c688c49802f8ac3bd03c33c41767025e5cb46f03ca8f203619"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/System.plist",
+        "kind": "file",
+        "bytes": 215,
+        "sha256": "a5ca5fe8e8533a5532640d9b9015fd733a97375b97ceb514136d3730762443ff"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/User.plist",
+        "kind": "file",
+        "bytes": 1303,
+        "sha256": "52cdc630fb162b1838f611732b11380ff6bbbb34f56fafa5be2ce0a3ba8836c4"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerSystem.framework/Info.plist",
+        "kind": "file",
+        "bytes": 869,
+        "sha256": "0669f77fedafa2fa850a5f981d340576d8b4aa6251ed72fb411d238cc5d06461"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerUser.framework/Info.plist",
+        "kind": "file",
+        "bytes": 865,
+        "sha256": "423d933f75078d1a6872fa2a02f8801a8f9c4b8ba597e5bd584a3f1d4cbc70d7"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/_CodeSignature/CodeResources",
+        "kind": "file",
+        "bytes": 2467,
+        "sha256": "3c727b0f043e463c0227db49cef54c5567715986d08a46c98923c9bb73585e5a"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerSystem.framework/_CodeSignature/CodeResources",
+        "kind": "file",
+        "bytes": 2467,
+        "sha256": "3c727b0f043e463c0227db49cef54c5567715986d08a46c98923c9bb73585e5a"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerUser.framework/_CodeSignature/CodeResources",
+        "kind": "file",
+        "bytes": 2467,
+        "sha256": "3c727b0f043e463c0227db49cef54c5567715986d08a46c98923c9bb73585e5a"
+      }
+    ],
+    "system_added_directories": [
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework",
+        "kind": "directory"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerSystem.framework",
+        "kind": "directory"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerUser.framework",
+        "kind": "directory"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerCommon.framework/_CodeSignature",
+        "kind": "directory"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerSystem.framework/_CodeSignature",
+        "kind": "directory"
+      },
+      {
+        "path": "/System/Library/PrivateFrameworks/ContainerManagerUser.framework/_CodeSignature",
+        "kind": "directory"
+      }
+    ],
+    "data_added_empty_directories": [
+      {
+        "path": "/private/var/containers",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/installd",
+        "uid": 33,
+        "gid": 33,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/empty",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/Library",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/containers/Data",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/containers/Shared",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/mobile/Containers",
+        "uid": 501,
+        "gid": 501,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/installd/Library",
+        "uid": 33,
+        "gid": 33,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/Library/Caches",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/root/Library",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/containers/Data/System",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/containers/Data/Application",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/containers/Shared/SystemGroup",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/mobile/Containers/Bundle",
+        "uid": 501,
+        "gid": 501,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/mobile/Containers/Data",
+        "uid": 501,
+        "gid": 501,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/installd/Library/Caches",
+        "uid": 33,
+        "gid": 33,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/Library/Caches/com.apple.containermanagerd",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/mobile/Library/Caches",
+        "uid": 501,
+        "gid": 501,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/mobile/Library/Logs",
+        "uid": 501,
+        "gid": 501,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/root/Library/MobileContainerManager",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.installcoordinationd",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/mobile/Containers/Data/Application",
+        "uid": 501,
+        "gid": 501,
+        "mode": "0o755"
+      },
+      {
+        "path": "/private/var/root/Library/MobileContainerManager/System",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      }
+    ],
+    "data_bytes_identical": false,
+    "kernel_changed": true,
+    "boot_args_removed_tokens": [],
+    "boot_args_added_tokens": [
+      "applog=1",
+      "ustacks=usermanagerd",
+      "ustacks_at=160",
+      "ustacks_count=1",
+      "ustacks_threads=1"
+    ]
+  },
+  "groups": {
+    "A_containermanagerd_original_closure": {
+      "what": "35 original 23G90 System files (2 daemons, 2 LaunchDaemons plists, 31 framework resources/signatures) + 6 framework directories",
+      "userland_behavior_changed": "YES in configuration/service graph; 2 new daemons are eligible to run, no file modified",
+      "timing_effect": "new launchd jobs can add startup work and change PID ordering",
+      "springboard_effect": "plausible indirect (new daemons / lsd behavior); NOT causality-proven",
+      "lsd_effect": "strong temporal association: lsd state2/exits8/16 aborts -> state1/PID16/no observed exit in A4.7",
+      "usermanagerd_effect": "no abort still; PID8/9 alive",
+      "evidence_for_regression": "time-correlated only; no A/B and no containermanagerd PID/lifecycle captured in A4.7",
+      "disposition_a48": "KEEP (per task); add explicit containermanagerd/system lifecycle + bootstrap Mach lookup"
+    },
+    "B_data_23_empty_directories": {
+      "what": "empty containers/installd/library/root dirs; no files/content; persona and keybags unchanged",
+      "userland_behavior_changed": "POSSIBLE via directory existence checks, not proven; no user data injected",
+      "timing_effect": "small/none expected; no file contents",
+      "springboard_effect": "unproven; could change container initialization only if those paths are consulted",
+      "lsd_effect": "unproven; may complement CM initialization",
+      "usermanagerd_effect": "unproven; usersession.kb/UserManagement still absent",
+      "evidence_for_regression": "none direct; historical attempts added similar dirs before persona fix and still failed",
+      "disposition_a48": "KEEP; no further unsupported directory expansion"
+    },
+    "C_kernel_overlay": {
+      "what": "A4.7 kernel only extends user_abort_trace(): restores newline, adds gregs/raw/heap diagnostics and lsd/um allowlist",
+      "userland_behavior_changed": "NO control-flow/return-value changes; code runs after abort only",
+      "timing_effect": "only after an abort, while dumping logs; code size/layout changes are not behavior",
+      "springboard_effect": "cannot cause the *first* SpringBoard abort; only after an already-called abort does it add log text",
+      "lsd_effect": "diagnostic only; applog/kmsg volume can affect retention",
+      "usermanagerd_effect": "diagnostic only",
+      "evidence_for_regression": "none for the exit itself; A4.7 did not even print SpringBoard detail because allowlist omitted it",
+      "disposition_a48": "NEW kernel extends allowlist to SpringBoard/backboardd/runningboardd/CM and captures up to 2 events/service; also fp"
+    },
+    "D_helper_and_report_scheduling": {
+      "what": "A4.7 helper added S1 summary and moved K/session/stacks/R0 after fd_report; bigger BSS/session buffers",
+      "userland_behavior_changed": "only cache-status reads and memory reads; no service binary modified",
+      "timing_effect": "changed reporting cadence; helper is a heavy process but observations are read-only",
+      "springboard_effect": "plausible via scheduling/timing only; no direct mechanism identified",
+      "lsd_effect": "no functional change to lsd",
+      "usermanagerd_effect": "no functional change to usermanagerd",
+      "evidence_for_regression": "A4.7 got W1/W2 delivered (scheduling improvement), SpringBoard 2 exits appeared; correlation only; A4.8 keeps this direction but replaces with poll/compact protocol"
+    },
+    "E_boot_args": {
+      "what": "A4.7 added ustacks=usermanagerd ustacks_at=160 ustacks_threads=1 ustacks_count=1 applog=1",
+      "userland_behavior_changed": "applog changes console logging; ustacks is kernel one-shot stack dump; no direct service state change",
+      "timing_effect": "applog increases kernel log traffic substantially; A4.7 late kmsg saturated at 131073 bytes",
+      "springboard_effect": "logging timing only; insufficient to claim the abort cause",
+      "lsd_effect": "no functional; may dilute text evidence",
+      "usermanagerd_effect": "same; actually intended positive evidence was evicted",
+      "evidence_for_regression": "kmsg overflow is confirmed (exception marker present early, gone late); SB exit cause not proven by that fact",
+      "disposition_a48": "KEEP applog + change to ustacks_at=180 + add ustacks2=lsd; poll kmsg every ~1s to retain critical records"
+    },
+    "F_layout_wrapper_permissions": {
+      "what": "image grew 52,744,192 -> 52,768,768 bytes; root CRC/compressed image/DarwinBoot updated; same payload file set",
+      "userland_behavior_changed": "no intended; wrapper validate the new root",
+      "timing_effect": "negligible",
+      "springboard_effect": "none plausible",
+      "evidence_for_regression": "preflight/gate PASS; no corrupted files",
+      "disposition_a48": "rebuild normally; verify hashes"
+    }
+  },
+  "conclusions": [
+    "A4.7 SpringBoard first tracked PID10 exited at 222.664s; NOTE_EXITSTATUS data=6 (same wait-status shape used historically for usermanagerd SIGABRT). This is strong evidence for SIGABRT, but no PC/LR/stack or abort reason survived because fd_parse only looked for SpringBoard usertrap records and the kmsg buffer was saturated.",
+    "S0 s had late_changes=2 and late_exits=2, final current PID28 at 231.346s; W2 (244.588s) showed SpringBoard and backboardd absent. The exact two exit records were stored in life->events but the A4.7 report never called report_late_life, so their times/status never reached the host.",
+    "No A4.7 evidence establishes whether CM, dirs, helper timing, applog or another path caused the exits. A4.7 kernel overlay itself cannot cause the first abort (runs only on abort).",
+    "A4.8 therefore keeps the functional changes, replaces the lossy capture with early-saved event/poll data and adds direct CM/Mach service probes. No blind rollback is performed.",
+    "A4.8 attempt: boot and last observed storage counters were healthy, but the new helper delivered zero status frames; the round therefore does NOT resolve any A4.7 open milestone."
+  ],
+  "a48_probes": {
+    "springboard": [
+      "poll kmsg each late poll: userabort: SpringBoard[pid] + called-from stack + detail/saved/gregs/raw/heap/str/context",
+      "send Z2 compact (pid/data/ms/slide/nframes/pc/lr/sp/fp/top4) and a later extra stack/context stream",
+      "send life E/C events including exit wait data and restart pids"
+    ],
+    "containermanagerd": [
+      "add service slots 7/8 to real lifecycle observation",
+      "bootstrap_look_up checks for 6 Mach names incl CM/CM.system and lsd services",
+      "capture containermanagerd text lines"
+    ],
+    "usermanagerd": [
+      "poll-captured ustacks at 180s",
+      "session text lines polled before overwrite",
+      "W1/W2 wait states, compact S0-like states"
+    ],
+    "lsd": [
+      "ustacks2=lsd at 180s plus CM/Mach lookups",
+      "poll userabort detail if regression"
+    ]
+  },
+  "a48_attempt": {
+    "changes_kept_from_a47": [
+      "35 CM closure files + 6 dirs",
+      "23 Data empty dirs",
+      "helper compaction/scheduling attempt",
+      "applog + ustacks"
+    ],
+    "new_in_a48": [
+      "kernel user_abort_trace allowlist extension for SpringBoard/backboardd/runningboardd/containermanagerd(+system), 2 events/service and fp",
+      "optional ustacks2=lsd and ustacks_at=180",
+      "helper poll kmsg each late iteration plus report/post entry",
+      "persistent SpringBoard abort capture",
+      "Z0/Z1/Z2 compact summaries, U2/QSS/QSBX post streams",
+      "CM service lifecycle tracking and bootstrap_look_up probes"
+    ],
+    "result": "DIAGNOSTIC_HELPER_STOPPAGE__NO_STATUS_FRAMES",
+    "observed": {
+      "host_io_last_s": 265.844,
+      "last_ack_stats_host_s": 265.594,
+      "status_text_frames": 0,
+      "io_requests": 4636,
+      "all_pairs_complete": true,
+      "android_recovered": true
+    },
+    "interpretation": "A4.8 did not complete the new diagnostic path. This is a regression in the diagnostic helper/kernel path, not evidence that the underlying service/regression hypotheses were true or false.",
+    "suspected_code_defects": [
+      "a48_probe_mach calls synchronous bootstrap_look_up at report entry before first Z0; a bootstrap namespace inherited before launchd may block.",
+      "a48_append_unique can underflow when used==cap-1 (cap-used-2) and overflow; CM/session buffers may fill."
+    ],
+    "not_proven": "No helper crash stack/kmsg was captured and no second boot was permitted; the two suspects are code analysis only."
+  }
+}

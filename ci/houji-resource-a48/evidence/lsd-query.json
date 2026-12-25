@@ -1,0 +1,34 @@
+{
+  "schema": "houji-a48-lsd-query-v1",
+  "result": "NOT_OBSERVED_A48_DIAGNOSTIC_STOPPAGE",
+  "a48_observation": {
+    "status_text_frames": 0,
+    "Z0_lsd_state": null,
+    "U2_lsd_thread": null,
+    "bootstrap_look_up_results": null,
+    "recorded_lsd_abort": null
+  },
+  "a48_limitations": [
+    "ustacks2=lsd and MachServices lookup were intended, but no status frame reached the host.",
+    "Cannot assert lsd alive, querying, or initialization from this run.",
+    "The absence of an observed lsd abort in A4.8 is not evidence because no diagnostics arrived at all."
+  ],
+  "a47_reference_only": {
+    "result": "NO_ABORT_OBSERVED__SUCCESS_NOT_DIRECTLY_PROVEN",
+    "s0_l": {
+      "state": 1,
+      "pid": 16,
+      "first_ms": 164498,
+      "last_ms": 231346,
+      "span_ms": 66848,
+      "late_seen": 69,
+      "late_changes": 1,
+      "late_exits": 0
+    },
+    "lsd_abort_records": 0,
+    "query_success": null,
+    "query_failure_reason": null,
+    "note": "A4.7 no-abort was not a successful query proof."
+  },
+  "milestone_M6_M7_M8": "NO_NEW_EVIDENCE_IN_A48"
+}
