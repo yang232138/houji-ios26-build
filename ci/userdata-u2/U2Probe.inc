@@ -58,7 +58,7 @@ static void u2Hash(const char *name, const uint8_t *p, size_t bytes)
 static const char *u2Probe()
 {
     const char *why = "bringup";
-    u2Gate.expected = Capacity;
+    u2Gate.expected = Closed;
     if (!hostBringUp(&why)) {
         u2Gate.expected = Closed;
         u2Receipt(why, gRootDiagnostic.result);

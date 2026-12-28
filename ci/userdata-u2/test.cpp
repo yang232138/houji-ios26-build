@@ -45,7 +45,7 @@ static void checkCommands() {
         memset(frame,0,32);
         frame[0] = 1;
         frame[16] = uint8_t(i);
-        assert(admit(Capacity,0,0) == (i == 0));
+        assert(admit(UnitReady,0,0) == (i == 0));
         frame[1] = 0x40;
         frame[15] = 8;
         assert(admit(Capacity,2,8) == (i == 0x25));
@@ -68,15 +68,15 @@ static void checkCommands() {
         }
     memset(frame,0,32);
     frame[3]=1;
-    assert(admit(Capacity,0,0));
+    assert(admit(NopOut,0,0));
     frame[0]=0x16;
     frame[5]=1;
     frame[12]=3;
     frame[13]=2;
-    assert(admit(Capacity,0,0));
+    assert(admit(PowerRead,0,0));
     for (unsigned i=0; i<256; ++i) {
         frame[12]=uint8_t(i);
-        assert(admit(Capacity,0,0)==(i==3));
+        assert(admit(PowerRead,0,0)==(i==3));
     }
     puts("PASS final command gate incl. 256 opcodes, 256 query selectors, mutated UPIUs and forbidden LBAs");
 }

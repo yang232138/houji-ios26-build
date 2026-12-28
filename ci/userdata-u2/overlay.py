@@ -35,6 +35,14 @@ def apply_overlay(ufs, usb, boot):
 #include "U2Discovery.h"
 static houji_u2::Gate u2Gate;
 #include "RootCommands.h"''')
+    # Arm one grant per real UPIU. Never carry the NOP grant across bring-up.
+    for grant, command in (
+        ("NopOut", "hostNop ()"),
+        ("PowerRead", "hostQueryRead (0x03, 0x02, &power)"),
+        ("UnitReady", "hostScsi (0, tur, 6, false, 0, 200000, &scsi)"),
+    ):
+        anchor = "if (" + command
+        root = once(root, anchor, "u2Gate.expected = houji_u2::" + grant + ";\n    " + anchor)
     # Fail closed on a non-active device. U2 does not issue a START STOP command.
     start = root.index('    nativeStage("device wake");')
     end = root.index('  nativeStage("LUN ready");', start)

@@ -19,6 +19,8 @@ def check(path):
         apply_overlay(d, d / "houji_usb_debug.c", fixture)
         attach = (d / 'HoujiUfsRead.cpp').read_text()
         assert 'device wake' not in attach and attach.count('u2Discover();') == 1
+        for token in ("NopOut", "PowerRead", "UnitReady"):
+            assert attach.count("u2Gate.expected = houji_u2::" + token + ";") == 1
         probe = (d/'U2Probe.inc').read_text()
         assert 'houji_usb_cache_receive(' not in probe and 'mdevadd' not in probe
         assert 'READ' not in probe or 'WRITE' not in probe

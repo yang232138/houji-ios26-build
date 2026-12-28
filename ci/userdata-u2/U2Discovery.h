@@ -7,7 +7,7 @@ constexpr uint32_t pageBytes = 4096;
 constexpr uint32_t last = 61951999;
 constexpr uint32_t usableEnd = last - 5;
 constexpr unsigned tableBytes = 64 * 128;
-enum Request { Closed, Capacity, Primary, Entries, Mirror, Copy, Repeat };
+enum Request { Closed, NopOut, PowerRead, UnitReady, Capacity, Primary, Entries, Mirror, Copy, Repeat };
 
 static uint32_t big32(const uint8_t *p) {
     return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
@@ -30,12 +30,12 @@ struct Gate {
         expected = Closed;
         if (!p || op == Closed) return false;
         if (!bytes) {
-            if (op != Capacity || direction) return false;
-            if (p[0] == 0) return p[3] == 1 && empty(p + 1, 2) && empty(p + 4, 28);
-            if (p[0] == 0x16)
+            if (direction) return false;
+            if (op == NopOut && p[0] == 0) return p[3] == 1 && empty(p + 1, 2) && empty(p + 4, 28);
+            if (op == PowerRead && p[0] == 0x16)
                 return !p[1] && !p[2] && p[3] == 1 && !p[4] && p[5] == 1 &&
                     empty(p + 6, 6) && p[12] == 3 && p[13] == 2 && empty(p + 14, 18);
-            return p[0] == 1 && empty(p + 1, 31); // TEST UNIT READY
+            return op == UnitReady && p[0] == 1 && empty(p + 1, 31); // TEST UNIT READY
         }
         if (direction != 2 || p[0] != 1 || p[1] != 0x40 || !empty(p + 2, 10) ||
             bytes != big32(p + 12)) return false;

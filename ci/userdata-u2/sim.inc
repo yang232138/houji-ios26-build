@@ -29,6 +29,28 @@ static const char *fault;
 static bool cacheDmaObserved(){return true;}
 static bool hostBringUp(const char **why) {
     if (!strcmp(fault,"handoff")) { *why = "handoff"; return false; }
+    assert(u2Gate.expected == Closed);
+    uint8_t bootstrap[32] = {};
+    bootstrap[3] = 1;
+    u2Gate.expected = NopOut;
+    assert(u2Gate.take(bootstrap, 0, 0));
+    bootstrap[0] = 0x16;
+    bootstrap[5] = 1;
+    bootstrap[12] = 3;
+    bootstrap[13] = 2;
+    // U2's hardware stop: the NOP permit was consumed. A query needs its own.
+    assert(!u2Gate.take(bootstrap, 0, 0));
+    u2Gate.expected = PowerRead;
+    assert(u2Gate.take(bootstrap, 0, 0));
+    memset(bootstrap, 0, sizeof(bootstrap));
+    bootstrap[0] = 1;
+    for (unsigned i = 0; i != 2; ++i) {
+        assert(!u2Gate.take(bootstrap, 0, 0));
+        u2Gate.expected = UnitReady;
+        assert(u2Gate.take(bootstrap, 0, 0));
+    }
+    assert(u2Gate.expected == Closed);
+    puts("PASS: one-shot NOP, denied stale grant, QUERY, TUR, bounded TUR retry");
     gHost.ready = gCacheDma.stream.attached = true;
     return true;
 }
