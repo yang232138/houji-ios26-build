@@ -61,6 +61,11 @@ def check(path):
                 else:
                     raise AssertionError("foreign boot token accepted")
                 print('PASS: CDC receipts, CRC, sequence loss and foreign nonce')
+                probe_line = b'U2 00002468 0 io phase=power mode query err=0'
+                wire = probe_line + b' *%08x\n' % zlib.crc32(probe_line)
+                partial = evaluate(wire, 0x2468)
+                assert partial['rows'][0]['fields']['phase'] == 'power mode query'
+                assert not partial['complete']
                 if args.replay:
                     args.replay.write_text('\n'.join(lines)+'\n')
 

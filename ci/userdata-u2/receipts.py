@@ -22,8 +22,20 @@ def decode(raw, nonce):
         prefix, token, seq, kind, *fields = body.decode('ascii').split()
         if prefix != 'U2' or token != '%08x' % nonce:
             raise ValueError('unexpected boot nonce')
-        row = dict(fields=dict(pair.split('=', 1) for pair in fields if '=' in pair),
-                   seq=int(seq), kind=kind)
+        parsed = {}
+        key = None
+        for word in fields:
+            if '=' in word:
+                key, value = word.split('=', 1)
+                if not key or key in parsed:
+                    raise ValueError('invalid or repeated field')
+                parsed[key] = value
+            elif key == 'phase':
+                # The native transport uses human-readable checkpoint names.
+                parsed[key] += ' ' + word
+            else:
+                raise ValueError('unexpected field continuation')
+        row = dict(fields=parsed, seq=int(seq), kind=kind)
         if rows and row['seq'] <= rows[-1]['seq']:
             raise ValueError('non-increasing sequence')
         rows.append(row)
