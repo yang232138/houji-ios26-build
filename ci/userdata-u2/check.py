@@ -47,6 +47,18 @@ def check(path):
             print(f"PASS {fault} commands={requests} lines={len(lines)}")
             if fault == "success":
                 print(out.split('U2 ',1)[0].strip())
+                from receipts import evaluate
+                raw = ('\n'.join(lines)+'\n').encode('ascii')
+                assert evaluate(raw, 0x2468)['complete']
+                assert not evaluate(raw.split(b'\n', 1)[1], 0x2468)['complete']
+                assert not evaluate(raw.replace(b'primary',b'damaged',1), 0x2468)['complete']
+                try:
+                    evaluate(raw, 0x1234)
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError("foreign boot token accepted")
+                print('PASS: CDC receipts, CRC, sequence loss and foreign nonce')
                 if args.replay:
                     args.replay.write_text('\n'.join(lines)+'\n')
 
