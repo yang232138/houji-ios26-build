@@ -7,13 +7,17 @@
 #include <cstdio>
 
 using IOReturn = int;
-constexpr int kIOReturnSuccess = 0, kDataOffset = 8192, NSEC_PER_MSEC = 1000000;
+constexpr int kIOReturnNotReady = -2, kIOReturnSuccess = 0, kDataOffset = 8192, NSEC_PER_MSEC = 1000000;
 static uint8_t memory[16384];
 struct Host {
     bool ready, poisoned;
     int lock;
     uint8_t *virt;
 };
+#include "U22Power.h"
+static PowerSample u22Power;
+static void u22ReportPower(unsigned);
+static uint64_t mach_absolute_time() { static uint64_t t; return ++t; }
 static Host gHost{false,false,0,memory};
 static struct {struct {bool attached;} stream;} gCacheDma;
 struct Stats {
@@ -42,6 +46,15 @@ static bool hostBringUp(const char **why) {
     assert(!u2Gate.take(bootstrap, 0, 0));
     u2Gate.expected = PowerRead;
     assert(u2Gate.take(bootstrap, 0, 0));
+    u22Power.attempted = u22Power.returned = u22Power.accepted = true;
+    memcpy(u22Power.request, bootstrap+12, 4);
+    auto *rsp = u22Power.response;
+    rsp[0]=0x36; rsp[3]=1; rsp[5]=1;
+    memcpy(rsp+12, bootstrap+12, 4);
+    rsp[23] = !strcmp(fault,"sleep") ? 0x22 : 0x11;
+    if (!u22Power.active()) { *why="inactive power mode"; return false; }
+    u22Power.tur = true;
+    u22Power.tries = 2;
     memset(bootstrap, 0, sizeof(bootstrap));
     bootstrap[0] = 1;
     for (unsigned i = 0; i != 2; ++i) {

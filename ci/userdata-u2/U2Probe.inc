@@ -7,6 +7,10 @@ static uint8_t u2Repeat[pageBytes];
 static unsigned u2Run;
 static char u2Line[384];
 static unsigned u2Serial;
+static unsigned u22TxMask; // completed CDC IN transfers, indexed by original sequence
+static unsigned u22Io;
+static unsigned u22Replay;
+static uint64_t u22Finished;
 static void u2Emit(const char *message)
 {
     char body[340];
@@ -19,17 +23,46 @@ static void u2Emit(const char *message)
     struct houji_usb_cache_transport port = {};
     clock_interval_to_deadline(450, NSEC_PER_MSEC, &port.deadline);
     if (!houji_usb_cache_failed())
-        (void)houji_usb_cache_transmit(&port, u2Line, size_t(len), &actual);
+        if (houji_usb_cache_transmit(&port, u2Line, size_t(len), &actual) == 0 &&
+            actual == size_t(len) && u2Serial <= 32)
+            u22TxMask |= 1U << (u2Serial - 1);
+}
+// One immutable snapshot per boot. IO replay never reads DMA or MMIO.
+static void u22ReportPower(unsigned replay)
+{
+    const auto &p = u22Power;
+    if (!p.attempted) return;
+    char body[332];
+    // raw is the last four bytes of rsp, the first 24 response bytes in wire order.
+    snprintf(body, sizeof(body),
+        "power copy=%u op=03 idn=02 index=0 selector=0 req=%08x dma=%u "
+        "rsp=%08x%08x%08x%08x%08x%08x result=%02x raw=%02x%02x%02x%02x "
+        "be=%08x low=%02x require=%02x accepted=%u active=%u rc=%x deny=%x ocs=%x proto=%x "
+        "hcs=%x is=%x ahit=%x tur=%u trc=%x scsi=%x",
+        replay, big32(p.request), unsigned(p.returned),
+        big32(p.response), big32(p.response+4), big32(p.response+8),
+        big32(p.response+12), big32(p.response+16), p.value(),
+        unsigned(p.response[6]), unsigned(p.response[20]), unsigned(p.response[21]),
+        unsigned(p.response[22]), unsigned(p.response[23]), p.value(), p.value() & 255U,
+        deviceActive, unsigned(p.accepted), unsigned(p.active()), p.rc,
+        p.accepted && !p.active() ? uint32_t(kIOReturnNotReady) : 0U, p.ocs,
+        p.protocol, p.hcs, p.interrupt, p.ahit, p.tries, p.turRc, p.scsi);
+    u2Emit(body);
 }
 static void u2Receipt(const char *phase, uint32_t rc)
 {
     const auto &d = gRootDiagnostic;
-    char body[310];
+    if (!u22Replay) {
+        ++u22Io;
+        u22Finished = mach_absolute_time();
+    }
+    char body[328];
     snprintf(body, sizeof(body),
         "io phase=%s err=%x ocs=%x scsi=%x sense=%x protocol=%u residual=%u polls=%u "
-        "hce=%x hcs=%x db=%x is=%x smmu=%x/%x revoked=%u",
+        "hce=%x hcs=%x db=%x is=%x smmu=%x/%x revoked=%u event=%u copy=%u tick=%llx tx=%x",
         phase, rc, d.ocs, d.scsi, d.sense, d.protocol, d.residual, d.polls,
-        d.hce, d.hcs, d.doorbell, d.interrupt, d.gfsr, d.fsr, unsigned(gHost.poisoned));
+        d.hce, d.hcs, d.doorbell, d.interrupt, d.gfsr, d.fsr, unsigned(gHost.poisoned),
+        u22Io, u22Replay, (unsigned long long)u22Finished, u22TxMask);
     u2Emit(body);
 }
 static bool u2Fetch(Request request, const char *phase, uint32_t lba, uint32_t pages, void *dst)
@@ -59,7 +92,9 @@ static const char *u2Probe()
 {
     const char *why = "bringup";
     u2Gate.expected = Closed;
-    if (!hostBringUp(&why)) {
+    const bool ok = hostBringUp(&why);
+    u22ReportPower(0);
+    if (!ok) {
         u2Gate.expected = Closed;
         u2Receipt(why, gRootDiagnostic.result);
         return "transport";
@@ -154,6 +189,8 @@ static void u2Discover()
     // retry an I/O, reset the controller or release an uncertain DMA buffer.
     for (unsigned i = 0; i < 5 && !houji_usb_cache_failed(); ++i) {
         IOSleep(1000);
+        u22Replay = i + 1;
+        u22ReportPower(u22Replay);
         u2Receipt(gRootDiagnostic.stage, gRootDiagnostic.result);
         u2Emit(line);
     }

@@ -24,7 +24,7 @@ def apply_overlay(ufs, usb, boot):
     interval = policy[policy.index("struct Range {"):policy.index("struct Policy {")]
     shared = "namespace houji_u1 {\n" + interval + "}\n"
     (ufs / "U1Range.h").write_text(shared)
-    for name in ("U2Discovery.h", "U2Probe.inc"):
+    for name in ("U2Discovery.h", "U22Power.h", "U2Probe.inc"):
         (ufs / name).write_text((HERE / name).read_text())
 
     src = originals["HoujiUfsRead.cpp"]
@@ -46,11 +46,47 @@ static houji_u2::Gate u2Gate;
     # Fail closed on a non-active device. U2 does not issue a START STOP command.
     start = root.index('    nativeStage("device wake");')
     end = root.index('  nativeStage("LUN ready");', start)
-    root = root[:start] + '''    *why = "inactive power mode";
+    root = root[:start] + root[end:]
+    # Snapshot a completed QUERY before TUR can zero or reuse its UCD.
+    # No DMA access on timeout, ownership loss or local submission refusal.
+    root = once(root, "static houji_u2::Gate u2Gate;", """static houji_u2::Gate u2Gate;
+static houji_u2::PowerSample u22Power;
+static void u22ReportPower(unsigned replay);""")
+    left = root.index('  uint32_t power = 0;')
+    right = root.index('  nativeStage("LUN ready");', left)
+    root = root[:left] + '''  uint32_t power = 0;
+  nativeStage("power mode query");
+  auto &sample = u22Power;
+  sample.attempted = true;
+  gRootDiagnostic.scsi = 0xffff;
+  sample.ocs = 15;
+  u2Gate.expected = houji_u2::PowerRead;
+  const IOReturn query = hostQueryRead (0x03, 0x02, &power);
+  u2Gate.expected = houji_u2::Closed;
+  sample.rc = uint32_t(query);
+  sample.protocol = sample.returned ? gRootDiagnostic.protocol : 0;
+  sample.hcs = read32(gHost.hc, 0x30);
+  sample.interrupt = read32(gHost.hc, 0x20);
+  sample.ahit = read32(gHost.hc, 0x18);
+  sample.accepted = query == kIOReturnSuccess;
+  gRootDiagnostic.result = sample.rc;
+  gRootDiagnostic.power = power;
+  if (!sample.active()) {
+    if (sample.accepted) gRootDiagnostic.result = uint32_t(kIOReturnNotReady);
+    *why = sample.accepted ? "inactive power mode" : "power mode query";
     gHost.ready = false;
     return false;
   }
-''' + root[end:]
+''' + root[right:]
+    root = once(root, "if (hostScsi (0, tur, 6, false, 0, 200000, &scsi) == kIOReturnSuccess) {",
+                """const IOReturn rc = hostScsi (0, tur, 6, false, 0, 200000, &scsi);
+    u2Gate.expected = houji_u2::Closed;
+    sample.tur = true;
+    sample.turRc = uint32_t(rc);
+    sample.scsi = scsi;
+    sample.tries = attempt + 1;
+    gRootDiagnostic.result = sample.turRc;
+    if (rc == kIOReturnSuccess) {""")
     attach = 'extern "C" void houji_ufs_root_attach(void) {'
     root = once(root, attach, '#include "U2Probe.inc"\n' + attach)
     anchor = '  attempted = true;\n  const char *why = "unknown UFS preflight failure";'
@@ -62,7 +98,6 @@ static houji_u2::Gate u2Gate;
     return;
   }
   const char *why = "unknown UFS preflight failure";''')
-    src.write_text(root)
 
     # No legacy grant can reach the doorbell in the discovery kernel.
     cmd = originals["RootCommands.h"]
@@ -73,6 +108,17 @@ static houji_u2::Gate u2Gate;
     # Keep the baseline zero-data checker for NOP and Query transport setup.
     changed = once(changed, "      !u2Gate.take(", f"""      (!dataBytes && !houjiUfsReadCommandAllowed({packet},32,direction,dataBytes)) ||
       !u2Gate.take(""")
+    root = once(root, '#include "U2Discovery.h"', '#include "U2Discovery.h"\n#include "U22Power.h"')
+    changed = once(changed, "  gRootDiagnostic.response = loadBe32", """  if (u22Power.attempted && gRootDiagnostic.type == 0x16) {
+    memcpy(u22Power.response, gHost.virt + kUcdOffset + kRspOffset, sizeof(u22Power.response));
+    u22Power.returned = true;
+  }
+  gRootDiagnostic.response = loadBe32""")
+    changed = once(changed, "  IOReturn status = hostSubmit (0, 0, 200000, &ocs);",
+                   """  memcpy(u22Power.request, ucd + 12, sizeof(u22Power.request));
+  IOReturn status = hostSubmit (0, 0, 200000, &ocs);
+  u22Power.ocs = ocs;""")
+    src.write_text(root)
     cmd.write_text(changed)
 
     # CDC can use the existing isolated USB lease without starting the block peer.

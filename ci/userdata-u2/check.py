@@ -8,6 +8,31 @@ import zlib
 from overlay import HERE, apply_overlay
 
 
+def response_tests(folder, driver):
+    # Compile the installed native parser/header and actual bring-up tail.
+    cmd = (folder / 'RootCommands.h').read_text()
+    root = (folder / 'HoujiUfsRead.cpp').read_text()
+    def part(src, start):
+        i = src.index(start)
+        return src[i:src.index('\n}', i) + 2]
+
+    code = [(HERE / 'test.cpp').read_text(),
+            (HERE / 'power_test.inc').read_text().split('// GENERATED')[0],
+            part(cmd, 'static uint32_t loadBe32 ('),
+            part(cmd, 'static IOReturn hostProtocolError ('),
+            part(cmd, 'static IOReturn hostResponseHeader ('),
+            part(cmd, 'static IOReturn hostQueryRead ('),
+            'static bool bringUp(const char **why) {',
+            part(root, '  uint32_t power = 0;'),
+            (HERE / 'power_test.inc').read_text().split('// GENERATED')[1]]
+    (folder / 'query.cpp').write_text('\n'.join(code))
+    exe = folder / 'query'
+    subprocess.run(['c++', '-O2', '-std=c++17', '-Wall', '-Wextra', '-Werror',
+                    '-Wno-unused-function', '-Wno-unused-variable', '-Wformat=2',
+                    '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                    '-I', folder, folder/'query.cpp', '-lcrypto', '-o', exe], check=True)
+    subprocess.run([exe], check=True)
+
 def check(path):
     with TemporaryDirectory() as tmp:
         d = Path(tmp)
@@ -26,13 +51,14 @@ def check(path):
         assert 'READ' not in probe or 'WRITE' not in probe
         (d/'U2Harness.inc').write_text(probe.replace('houjiStockGptError(', 'fixtureStock('))
         harness = (HERE/'test.cpp').read_text() + '\n' + (HERE/'sim.inc').read_text()
+        response_tests(d, harness)
         (d/'driver.cpp').write_text(harness)
         exe = d/'host'
         subprocess.run(['g++', '-O2', '-std=c++17', '-Wall', '-Wextra', '-Werror',
                         '-Wno-unused-function', '-Wno-unused-variable', '-Wformat=2',
                         '-fsanitize=undefined', '-fno-sanitize-recover=all',
                         '-I', d, '-I', HERE, d/'driver.cpp', '-lcrypto','-o',exe],check=True)
-        for fault, requests, status in [('success',6,'pass'), ('handoff',0,'transport'),
+        for fault, requests, status in [('success',6,'pass'), ('sleep',0,'transport'), ('handoff',0,'transport'),
                                         ('foreign',1,'geometry'), ('identity',3,'stock-identity'),
                                         ('timeout',4,'backup-io'), ('unstable',6,'unstable'),
                                         ('absent',6,None)]:
@@ -47,6 +73,11 @@ def check(path):
             if status:
                 assert f'end status={status} ' in lines[-1]
             print(f"PASS {fault} commands={requests} lines={len(lines)}")
+            if fault == 'sleep':
+                from receipts import evaluate
+                outcome = evaluate(('\n'.join(lines)+'\n').encode(), 0x2468)
+                assert outcome['power']['value'] == 0x22 and not outcome['power']['active']
+                assert not outcome['complete']
             if fault == "success":
                 print(out.split('U2 ',1)[0].strip())
                 from receipts import evaluate

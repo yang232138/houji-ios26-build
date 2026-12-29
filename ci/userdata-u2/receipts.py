@@ -42,12 +42,59 @@ def decode(raw, nonce):
     return rows, corrupt
 
 
+def power_sample(fields):
+    """Accept evidence only when the wire bytes and recorded decision agree."""
+    f = fields
+    raw = bytes.fromhex(f['rsp'])
+    if len(raw) != 24:
+        raise ValueError('truncated power response')
+    value = int.from_bytes(raw[20:24], 'big')
+    valid = (f['dma'] == '1' and int(f['rc'], 16) == 0 and int(f['ocs'], 16) == 0
+             and int(f['proto']) == 0 and f['req'] == '03020000'
+             and raw[0] == 0x36 and raw[2:4] == bytes([0, 1])
+             and raw[6] == raw[8] == 0 and not any(raw[10:12])
+             and raw[12:16] == bytes([3, 2, 0, 0]))
+    if (f['op'], f['idn'], f['index'], f['selector']) != ('03', '02', '0', '0'):
+        raise ValueError('unexpected power request')
+    if (f['raw'] != raw[20:24].hex() or int(f['be'], 16) != value
+            or int(f['low'], 16) != raw[23] or int(f['result'], 16) != raw[6]
+            or f['require'] != '11' or f['accepted'] != str(int(valid))
+            or f['active'] != str(int(valid and value == 0x11))):
+        raise ValueError('power receipt inconsistent with response')
+    if f['active'] == '0' and int(f['tur']):
+        raise ValueError('TUR after closed gate')
+    return dict(response=raw.hex() if f['dma']=='1' else None,
+                query_ok=valid, active=f['active']=='1', value=value if valid else None,
+                tur_attempts=int(f['tur']), tur_rc=int(f['trc'],16) if int(f['tur']) else None)
+
+
+def session_events(rows):
+    """Collapse only explicit firmware replay copies, never I/O retries."""
+    power = [r['fields'] for r in rows if r['kind'] == 'power']
+    if not power:
+        return rows, None
+    if len(power) > 6 or len(set(p['copy'] for p in power)) != len(power):
+        raise ValueError('invalid replay count')
+    if any({k:v for k,v in p.items() if k!='copy'} !=
+           {k:v for k,v in power[0].items() if k!='copy'} for p in power):
+        raise ValueError('different responses under a single power grant')
+    first = [r for r in rows if r['fields'].get('copy', '0') == '0' and r['kind'] != 'power']
+    return first, power_sample(power[0])
+
 def evaluate(raw, nonce):
     rows, corrupt = decode(raw, nonce)
     indexed = {r['seq']: r for r in rows}
     frames = [r['fields'] for r in rows if r['kind'] == 'end']
     result = dict(frames=len(rows), crc_failures=corrupt, complete=False, rows=rows,
                   status=frames[-1]['status'] if frames else 'missing-end')
+    rows, power = session_events(rows)
+    if power:
+        result['power'] = power
+        if not power['active'] or not power['tur_attempts'] or power['tur_rc']:
+            return result
+        if [r['seq'] for r in rows[:16]] != [0]+list(range(2,17)):
+            return result
+        indexed = dict(enumerate(rows))
     if corrupt or len(rows) < 16 or list(indexed)[:16] != list(range(16)):
         return result
     kinds = 'start controller io capacity io primary io io io gpt hash hash hash io hash end'
