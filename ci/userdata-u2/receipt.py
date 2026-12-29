@@ -15,17 +15,17 @@ if receipt['commit'] != os.environ['GITHUB_SHA'] or sha256(kernel).hexdigest() !
     raise SystemExit('U2 binary/commit mismatch')
 if (struct.unpack_from('<I',kernel,8)[0] & 0xffffff) != 2:
     raise SystemExit('arm64e required')
-for name in [b'houji_u2_run', b'capacity lun=0', b'backup_table=', b'U2 %08x', b'table-pair', b'power copy=', b'inactive power mode']:
+for name in [b'houji_u2_run', b'capacity lun=0', b'backup_table=', b'U2 %08x', b'table-pair', b'power copy=', b'inactive power mode', b'wake issued=', b'active unconfirmed']:
     if name not in kernel:
         raise SystemExit('U2 linked marker absent: '+str(name))
 ufs = xnu / 'iokit/Kernel/houji-ufs-root'
-sources = [ufs/f for f in ('U1Range.h','U2Discovery.h','U2Probe.inc','U22Power.h','RootCommands.h',
+sources = [ufs/f for f in ('U1Range.h','U2Discovery.h','U2Probe.inc','U22Power.h','U23State.inc','U23Restore.inc','RootCommands.h',
                             'HoujiUfsRead.cpp','HoujiGptCheck.h','HoujiStockGpt.h')]
 sources += [xnu/'bsd/dev/houji_usb_debug.c',here/'overlay.py',here/'frozen.json']
 if len(set(x.name for x in sources)) != len(sources):
     raise SystemExit('ambiguous input')
 receipt["u2"] = dict(discovery=True, access="LUN0-GPT-only", usb="CDC bulk IN",
-                     kernel_bytes=len(kernel), linked_markers=7,
+                     kernel_bytes=len(kernel), linked_markers=9,
                      inputs={f.name:sha256(f.read_bytes()).hexdigest() for f in sources})
 meta.write_text(json.dumps(receipt, indent=2)+'\n')
 print("U2: full arm64e kernel entry and native RO probe linked")

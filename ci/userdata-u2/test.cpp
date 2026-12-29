@@ -35,6 +35,42 @@ static bool admit(Request req, unsigned dir, uint32_t bytes) {
 }
 
 static void checkCommands() {
+    uint8_t candidate[32] = {1};
+    candidate[2]=0xd0;
+    candidate[16]=0x1b;
+    candidate[20]=0x10;
+    for (unsigned value=0; value<256; ++value) {
+        Gate g = {};
+        assert(!g.take(candidate,0,0));
+        assert(!g.authorize(value,false));
+        assert(g.authorize(value,true) == (value==0x33));
+    }
+    Gate invalid = {};
+    assert(!invalid.authorize(0x10000033,true));
+    for (unsigned bit=0; bit<256; ++bit) {
+        Gate g = {};
+        assert(g.authorize(0x33,true));
+        candidate[bit/8] ^= uint8_t(1U << (bit%8));
+        assert(!g.take(candidate,0,0));
+        candidate[bit/8] ^= uint8_t(1U << (bit%8));
+        assert(!g.take(candidate,0,0) && !g.authorize(0x33,true));
+    }
+    for (unsigned i=0; i<256; ++i) {
+        for (unsigned pos : {2U,16U,20U}) {
+            Gate g = {};
+            assert(g.authorize(0x33,true));
+            auto backup = candidate[pos];
+            candidate[pos]=uint8_t(i);
+            assert(g.take(candidate,0,0) == (i==backup));
+            candidate[pos]=backup;
+            assert(!g.take(candidate,0,0) && !g.authorize(0x33,true));
+        }
+    }
+    for(unsigned dir : {0U,1U,2U}) {
+        Gate gate = {};
+        assert(gate.authorize(0x33,true));
+        assert(!gate.take(candidate,dir,4096) && !gate.armed);
+    }
     assert(!geometry(last,512) && !geometry(UINT32_MAX,4096) && geometry(last,4096));
     for (unsigned i = 0; i < 256; ++i) {
         form(1,1);

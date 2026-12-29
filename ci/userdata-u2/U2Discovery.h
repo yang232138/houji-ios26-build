@@ -7,7 +7,7 @@ constexpr uint32_t pageBytes = 4096;
 constexpr uint32_t last = 61951999;
 constexpr uint32_t usableEnd = last - 5;
 constexpr unsigned tableBytes = 64 * 128;
-enum Request { Closed, NopOut, PowerRead, UnitReady, Capacity, Primary, Entries, Mirror, Copy, Repeat };
+enum Request { Closed, DeviceActiveOnce, NopOut, PowerRead, UnitReady, Capacity, Primary, Entries, Mirror, Copy, Repeat };
 
 static uint32_t big32(const uint8_t *p) {
     return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
@@ -25,10 +25,31 @@ static bool geometry(uint32_t maxLba, uint32_t bytes) {
 struct Gate {
     Request expected;
     uint32_t table;
+    // A bad attempt also burns the opportunity. No other command can borrow it.
+    bool armed = false;
+    bool spent = false;
+    bool authorize(uint32_t value, bool owner) {
+        if (spent || expected != Closed || !owner || value != 0x33) {
+            expected = Closed;
+            armed = false;
+            return false;
+        }
+        spent = armed = true;
+        expected = DeviceActiveOnce;
+        return true;
+    }
     bool take(const uint8_t *p, unsigned direction, uint32_t bytes) {
         const Request op = expected;
         expected = Closed;
+        const bool permit = armed;
+        armed = false;
         if (!p || op == Closed) return false;
+        if (op == DeviceActiveOnce) {
+            return permit && spent && !direction && !bytes && p[0] == 1 && !p[1] &&
+                   p[2] == 0xd0 && empty(p+3,13) && p[16] == 0x1b &&
+                   empty(p+17,3) && p[20] == 0x10 && empty(p+21,11);
+        }
+        if (permit) return false;
         if (!bytes) {
             if (direction) return false;
             if (op == NopOut && p[0] == 0) return p[3] == 1 && empty(p + 1, 2) && empty(p + 4, 28);

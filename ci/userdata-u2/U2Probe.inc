@@ -15,22 +15,24 @@ static void u2Emit(const char *message)
 {
     char body[340];
     int n = snprintf(body, sizeof(body), "U2 %08x %u %s", u2Run, u2Serial++, message);
-    if (n <= 0 || size_t(n) >= sizeof(body)) return;
+    if (n <= 0 || size_t(n) >= sizeof(body)) { u23UsbOk = false; return; }
     int len = snprintf(u2Line, sizeof(u2Line), "\n%s *%08x\n", body,
                        houjiCrc32(reinterpret_cast<const uint8_t *>(body), unsigned(n)));
-    if (len <= 0 || size_t(len) >= sizeof(u2Line)) return;
+    if (len <= 0 || size_t(len) >= sizeof(u2Line)) { u23UsbOk = false; return; }
     size_t actual = 0;
     struct houji_usb_cache_transport port = {};
     clock_interval_to_deadline(450, NSEC_PER_MSEC, &port.deadline);
-    if (!houji_usb_cache_failed())
-        if (houji_usb_cache_transmit(&port, u2Line, size_t(len), &actual) == 0 &&
-            actual == size_t(len) && u2Serial <= 32)
-            u22TxMask |= 1U << (u2Serial - 1);
+    u23UsbBegin = mach_absolute_time();
+    u23UsbOk = !houji_usb_cache_failed() &&
+               houji_usb_cache_transmit(&port, u2Line, size_t(len), &actual) == 0 &&
+               actual == size_t(len);
+    u23UsbEnd = mach_absolute_time();
+    if (u23UsbOk && u2Serial <= 32) u22TxMask |= 1U << (u2Serial - 1);
 }
 // One immutable snapshot per boot. IO replay never reads DMA or MMIO.
 static void u22ReportPower(unsigned replay)
 {
-    const auto &p = u22Power;
+    const auto &p = u23History[0];
     if (!p.attempted) return;
     char body[332];
     // raw is the last four bytes of rsp, the first 24 response bytes in wire order.
@@ -65,12 +67,99 @@ static void u2Receipt(const char *phase, uint32_t rc)
         u22Io, u22Replay, (unsigned long long)u22Finished, u22TxMask);
     u2Emit(body);
 }
+static bool u23UsbLive()
+{
+    return !houji_usb_cache_failed();
+}
+
+static bool u23ArmEvidence()
+{
+    // A completed CDC IN is mandatory. No permit is armed during this wait.
+    u22ReportPower(0);
+    u23PreSent = u23UsbOk;
+    if (u23UsbOk && u23Owned())
+        u2Emit("permit source=33 handoff=1 owner=1 smmu=1 nop=1 grant=closed");
+    return u23UsbOk && u23UsbLive();
+}
+
+static void u23Sense(const TransferSample &t, unsigned event)
+{
+    static const char hex[] = "0123456789abcdef";
+    char line[264];
+    for (unsigned off = 0; off < t.length; off += 96) {
+        int n = snprintf(line, sizeof(line), "sense event=%u offset=%u size=%u data=",
+                         event, off, t.length);
+        if (n <= 0 || unsigned(n) > sizeof(line)-193) return;
+        for (unsigned i=off; i<t.length && i<off+96; ++i) {
+            line[n++] = hex[t.raw[i] >> 4];
+            line[n++] = hex[t.raw[i] & 15];
+        }
+        line[n] = 0;
+        u2Emit(line);
+    }
+}
+
+static void u23ReportWake(unsigned replay)
+{
+    const auto &w = u23Wake;
+    const auto &after = u23History[1];
+    if (!u23History[0].attempted) return;
+    char line[332];
+    snprintf(line, sizeof(line),
+        "wake issued=%u copy=%u spent=%u closed=%u armed=%u lun=%x cdb=%08x%04x "
+        "rc=%x done=%u ocs=%x resp=%x status=%x sense=%06x len=%u proto=%x "
+        "begin=%llx finish=%llx timeout=%u retained=%u db=%x is=%x "
+        "post=%u value=%08x rc2=%x ocs2=%x active=%u",
+        unsigned(w.sent), replay, unsigned(u2Gate.spent),
+        unsigned(u2Gate.expected==Closed), unsigned(u2Gate.armed), unsigned(w.lun),
+        big32(w.cdb), unsigned(w.cdb[4])*256U+unsigned(w.cdb[5]),
+        w.rc, unsigned(w.completed), w.ocs, w.response, w.scsi, w.sense, w.length, w.protocol,
+        (unsigned long long)w.submitted, (unsigned long long)w.finished,
+        unsigned(w.rc==uint32_t(kIOReturnTimeout)), unsigned(w.unsafe), w.db, w.irq,
+        unsigned(after.accepted), after.value(), after.rc, after.ocs,
+        unsigned(u23History[0].active() || after.active()));
+    u2Emit(line);
+    if (w.length) u23Sense(w,0);
+}
+
+static void u23Ready(unsigned attempt, IOReturn rc)
+{
+    auto &p = u22Power;
+    p.tur = true;
+    p.tries = attempt;
+    p.turRc = uint32_t(rc);
+    p.scsi = u23Io.scsi;
+    if (rc) {
+        u2Receipt("tur",uint32_t(rc));
+        u23Sense(u23Io,u22Io);
+    }
+}
+
 static bool u2Fetch(Request request, const char *phase, uint32_t lba, uint32_t pages, void *dst)
 {
     u2Gate.expected = request;
+    const unsigned prior = u2Serial;
+    const bool live = u23UsbOk;
+    if (!live || !cacheDmaObserved() || gHost.poisoned) {
+        u2Gate.expected = Closed;
+        u2Receipt(phase, uint32_t(kIOReturnNotReady));
+        return false;
+    }
+    const uint64_t begin = u23UsbBegin, finish = u23UsbEnd;
     const IOReturn rc = hostRead4k(0, lba, pages, dst);
     u2Gate.expected = Closed;
     u2Receipt(phase, uint32_t(rc));
+    const auto &io = u23Io;
+    char event[248];
+    snprintf(event, sizeof(event),
+        "read phase=%s lba=%u pages=%u submitted=%u done=%u begin=%llx finish=%llx "
+        "usbseq=%u txok=%u txstart=%llx txend=%llx released=%u",
+        phase, lba, pages, unsigned(io.sent), unsigned(io.completed),
+        (unsigned long long)io.submitted, (unsigned long long)io.finished,
+        prior-1, unsigned(live), (unsigned long long)begin, (unsigned long long)finish,
+        unsigned(io.completed && !gHost.poisoned));
+    u2Emit(event);
+    if (rc) u23Sense(io, u22Io);
     return rc == kIOReturnSuccess;
 }
 static void u2Hash(const char *name, const uint8_t *p, size_t bytes)
@@ -93,7 +182,16 @@ static const char *u2Probe()
     const char *why = "bringup";
     u2Gate.expected = Closed;
     const bool ok = hostBringUp(&why);
-    u22ReportPower(0);
+    if (!u23PreSent) u22ReportPower(0);
+    u23ReportWake(0);
+    if (u23History[1].attempted) {
+        const auto &v = u23History[1];
+        char post[162];
+        snprintf(post, sizeof(post), "post dma=%u header=%08x result=%x echo=%08x raw=%08x proto=%x hcs=%x",
+                 unsigned(v.returned), big32(v.response), unsigned(v.response[6]),
+                 big32(v.response+12), v.value(), v.protocol, v.hcs);
+        u2Emit(post);
+    }
     if (!ok) {
         u2Gate.expected = Closed;
         u2Receipt(why, gRootDiagnostic.result);
@@ -109,6 +207,7 @@ static const char *u2Probe()
     u2Emit(line);
     if (!gHost.ready || gHost.poisoned || !cacheDmaObserved()) return "ownership";
 
+    u2Receipt("tur", u22Power.turRc);
     const uint8_t capacity[10] = {0x25};
     uint32_t scsi = 0xffff;
     IOLockLock(gHost.lock);
@@ -122,6 +221,7 @@ static const char *u2Probe()
     }
     IOLockUnlock(gHost.lock);
     u2Receipt("capacity10", uint32_t(rc));
+    if (rc) u23Sense(u23Io, u22Io);
     if (rc != kIOReturnSuccess || scsi) return "capacity10";
     snprintf(line, sizeof(line), "capacity lun=0 last=%u block=%u", maxLba, bytes);
     u2Emit(line);
@@ -179,6 +279,9 @@ static void u2Discover()
     snprintf(line, sizeof(line), "start handoff=released sid=%x slot=%u bank=%u usb_slot=%u usb_bank=%u",
              unsigned(HOUJI_UFS_SID), diag.ufs_slot, diag.ufs_bank, diag.slot, diag.bank);
     u2Emit(line);
+    if (!u23UsbOk || u2Serial != 1) return;
+    u2Emit("clock unit=abstime transfer=doorbell-to-observation tx=CDC-IN-begin-to-completion");
+    if (!u23UsbOk) return;
     gCacheReadOnly = true;
     const char *result = u2Probe();
     u2Gate.expected = Closed;
@@ -191,6 +294,7 @@ static void u2Discover()
         IOSleep(1000);
         u22Replay = i + 1;
         u22ReportPower(u22Replay);
+        u23ReportWake(u22Replay);
         u2Receipt(gRootDiagnostic.stage, gRootDiagnostic.result);
         u2Emit(line);
     }

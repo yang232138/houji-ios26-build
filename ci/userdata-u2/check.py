@@ -8,30 +8,15 @@ import zlib
 from overlay import HERE, apply_overlay
 
 
-def response_tests(folder, driver):
-    # Compile the installed native parser/header and actual bring-up tail.
-    cmd = (folder / 'RootCommands.h').read_text()
-    root = (folder / 'HoujiUfsRead.cpp').read_text()
-    def part(src, start):
-        i = src.index(start)
-        return src[i:src.index('\n}', i) + 2]
+def generate(folder, attach):
+    command = (folder / "RootCommands.h").read_text()
+    begin = command.index("static IOReturn hostSubmit (")
+    (folder / "GeneratedCommands.inc").write_text(command[begin:])
+    begin = attach.index('  nativeStage("NOP OUT");')
+    end = attach.index("\n}",begin)
+    body = (HERE / "sim.inc").read_text().replace("// GENERATED BRINGUP",attach[begin:end])
+    return (HERE / "test.cpp").read_text() + "\n" + body
 
-    code = [(HERE / 'test.cpp').read_text(),
-            (HERE / 'power_test.inc').read_text().split('// GENERATED')[0],
-            part(cmd, 'static uint32_t loadBe32 ('),
-            part(cmd, 'static IOReturn hostProtocolError ('),
-            part(cmd, 'static IOReturn hostResponseHeader ('),
-            part(cmd, 'static IOReturn hostQueryRead ('),
-            'static bool bringUp(const char **why) {',
-            part(root, '  uint32_t power = 0;'),
-            (HERE / 'power_test.inc').read_text().split('// GENERATED')[1]]
-    (folder / 'query.cpp').write_text('\n'.join(code))
-    exe = folder / 'query'
-    subprocess.run(['c++', '-O2', '-std=c++17', '-Wall', '-Wextra', '-Werror',
-                    '-Wno-unused-function', '-Wno-unused-variable', '-Wformat=2',
-                    '-fsanitize=undefined', '-fno-sanitize-recover=all',
-                    '-I', folder, folder/'query.cpp', '-lcrypto', '-o', exe], check=True)
-    subprocess.run([exe], check=True)
 
 def check(path):
     with TemporaryDirectory() as tmp:
@@ -41,65 +26,77 @@ def check(path):
                 (d / source.name).write_bytes(source.read_bytes())
         fixture = d / 'mock-hook'
         fixture.write_text("houji_ufs_root_attach(); houji_ufs_cache_readonly")
+        (d/'TransferPoll.h').write_text((path/'TransferPoll.h').read_text())
         apply_overlay(d, d / "houji_usb_debug.c", fixture)
         attach = (d / 'HoujiUfsRead.cpp').read_text()
         assert 'device wake' not in attach and attach.count('u2Discover();') == 1
-        for token in ("NopOut", "PowerRead", "UnitReady"):
+        for token in ("NopOut", "UnitReady"):
             assert attach.count("u2Gate.expected = houji_u2::" + token + ";") == 1
         probe = (d/'U2Probe.inc').read_text()
         assert 'houji_usb_cache_receive(' not in probe and 'mdevadd' not in probe
         assert 'READ' not in probe or 'WRITE' not in probe
         (d/'U2Harness.inc').write_text(probe.replace('houjiStockGptError(', 'fixtureStock('))
-        harness = (HERE/'test.cpp').read_text() + '\n' + (HERE/'sim.inc').read_text()
-        response_tests(d, harness)
+        harness = generate(d, attach)
         (d/'driver.cpp').write_text(harness)
         exe = d/'host'
         subprocess.run(['g++', '-O2', '-std=c++17', '-Wall', '-Wextra', '-Werror',
                         '-Wno-unused-function', '-Wno-unused-variable', '-Wformat=2',
                         '-fsanitize=undefined', '-fno-sanitize-recover=all',
                         '-I', d, '-I', HERE, d/'driver.cpp', '-lcrypto','-o',exe],check=True)
-        for fault, requests, status in [('success',6,'pass'), ('sleep',0,'transport'), ('handoff',0,'transport'),
-                                        ('foreign',1,'geometry'), ('identity',3,'stock-identity'),
-                                        ('timeout',4,'backup-io'), ('unstable',6,'unstable'),
-                                        ('absent',6,None)]:
-            out = subprocess.check_output([exe,fault],text=True)
-            assert out.strip().endswith(f'COMMANDS={requests}')
-            lines = [x for x in out.splitlines() if x.startswith("U2 ")]
-            assert bool(lines) == bool(status)
-            for seq,line in enumerate(lines):
-                payload,crc=line.split(' *')
-                assert zlib.crc32(payload.encode())==int(crc,16)
-                assert payload.startswith(f'U2 00002468 {seq} ')
+        from verify_u23 import unpack
+        cases = {
+            "success": (1, 6, "pass"), "already": (0, 6, "pass"),
+            "descriptor": (1, 0, "transport"), "hcs": (0, 0, "transport"),
+            "residual": (1, 0, "transport"), "malformed-sense": (1, 0, "transport"),
+            "tur-hardware": (1, 0, "transport"),
+            "sleep": (0, 0, "transport"), "unknown": (0, 0, "transport"),
+            "bad-query": (0, 0, "transport"), "bad-wire": (0, 0, "transport"),
+            "wrong-order": (0, 0, "transport"), "bad-tag": (0, 0, "transport"),
+            "query-rc": (0, 0, "transport"), "status": (0, 0, "transport"),
+            "still": (1, 0, "transport"), "bad-post": (1, 0, "transport"),
+            "scsi": (1, 0, "transport"), "wake-ua": (1, 0, "transport"),
+            "bad-lun": (1, 0, "transport"), "ocs": (1, 0, "transport"),
+            "dma-stuck": (1, 0, "transport"), "dma-lost": (0, 0, "transport"),
+            "tur-ua": (1, 6, "pass"), "handoff": (0, 0, "transport"),
+            "foreign": (1, 1, "geometry"), "identity": (1, 3, "stock-identity"),
+            "timeout": (1, 4, "backup-io"), "unstable": (1, 6, "unstable"),
+            "absent": (0, 0, None), "usb-off": (0, 0, None),
+        }
+        for fault, (issues, blocks, status) in cases.items():
+            output = subprocess.check_output([exe, fault], text=True, timeout=6)
+            assert f"COMMANDS={blocks}" in output and f"WAKE={issues} " in output, fault
+            lines = [x for x in output.splitlines() if x.startswith("U2 ")]
             if status:
-                assert f'end status={status} ' in lines[-1]
-            print(f"PASS {fault} commands={requests} lines={len(lines)}")
-            if fault == 'sleep':
-                from receipts import evaluate
-                outcome = evaluate(('\n'.join(lines)+'\n').encode(), 0x2468)
-                assert outcome['power']['value'] == 0x22 and not outcome['power']['active']
-                assert not outcome['complete']
-            if fault == "success":
-                print(out.split('U2 ',1)[0].strip())
-                from receipts import evaluate
-                raw = ('\n'.join(lines)+'\n').encode('ascii')
-                assert evaluate(raw, 0x2468)['complete']
-                assert not evaluate(raw.split(b'\n', 1)[1], 0x2468)['complete']
-                assert not evaluate(raw.replace(b'primary',b'damaged',1), 0x2468)['complete']
-                try:
-                    evaluate(raw, 0x1234)
-                except ValueError:
-                    pass
-                else:
-                    raise AssertionError("foreign boot token accepted")
-                print('PASS: CDC receipts, CRC, sequence loss and foreign nonce')
-                probe_line = b'U2 00002468 0 io phase=power mode query err=0'
-                wire = probe_line + b' *%08x\n' % zlib.crc32(probe_line)
-                partial = evaluate(wire, 0x2468)
-                assert partial['rows'][0]['fields']['phase'] == 'power mode query'
-                assert not partial['complete']
-                if args.replay:
-                    args.replay.write_text('\n'.join(lines)+'\n')
-
+                raw = ('\n'.join(lines)+'\n').encode()
+                decoded = unpack(raw, 0x2468)
+                wake = decoded["wake"]
+                assert decoded["status"] == status, fault
+                if status == "pass":
+                    assert decoded["usb_between_reads"] and decoded['completed'][-1]=='repeat'
+                if fault == "descriptor":
+                    assert wake["sense"]=="062900" and wake["len"]=="8"
+                if fault == "tur-hardware":
+                    assert "TUR=1 " in output
+                if fault == "still":
+                    assert wake["value"]=="00000033" and not decoded["active"]
+                if fault == "dma-stuck":
+                    assert wake["retained"]==wake["timeout"]=="1" and wake["done"]=="0"
+                if fault in ("wake-ua","scsi"):
+                    assert wake["len"]=="18" and wake["status"]=="2"
+                    assert wake["sense"] == ("062900" if fault=="wake-ua" else "052900")
+                    assert len(next(x["fields"]["data"] for x in decoded["rows"] if x["kind"]=="sense"))==36
+                if fault == "success":
+                    if args.replay:
+                        args.replay.write_bytes(raw)
+                    for altered, token in ((raw[45:],0x2468), (raw[1:],0x1357),
+                                          (raw.replace(b"req=",b"Req=",1),0x2468),
+                                          (raw.replace(b"repeat",b"damaged",1),0x2468)):
+                        try:
+                            unpack(altered,token)
+                        except (ValueError,KeyError):
+                            continue
+                        raise AssertionError("corrupt receipt accepted")
+            print(f"PASS {fault} issued={issues} metadata={blocks}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
