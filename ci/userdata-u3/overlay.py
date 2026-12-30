@@ -24,6 +24,7 @@ def apply(u, md):
             return rootFirst >= 2260480 + 6291712 &&
                    uint64_t(rootFirst) + 8388608 <= 61427707 &&
                    lba == target && cdb[8] == 1 && lba >= rootFirst && lba-rootFirst < 8388608;''')
+    edit(u/'HoujiUfsRead.cpp', '#include "U2Probe.inc"', 'extern "C" dev_t           mdevlookup(int devid);\n#include "U2Probe.inc"')
     pre=u/'U2Probe.inc'
     edit(pre,'static const char *u2Probe()', '''#include "Bind.inc"
 static int u31Mode;
