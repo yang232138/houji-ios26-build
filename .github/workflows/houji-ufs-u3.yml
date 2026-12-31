@@ -1,7 +1,8 @@
-name: houji U3.1 native UFS discovery arm64e
+name: houji U3.5 read-only Data and PID1 arm64e
 
 on:
   push:
+    paths-ignore: ['docs/**']
     branches: [ci/userdata-u3]
   workflow_dispatch:
 
@@ -25,9 +26,29 @@ jobs:
         run: bash ci/userdata-u3/gpt_build.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: houji-gpt311-kernel
+          name: houji-u35-kernel
           path: |
             ${{ runner.temp }}/houji-ufs-cache-evidence/kernel.macho
             ${{ runner.temp }}/houji-ufs-cache-evidence/kernel-receipt.json
+            ${{ runner.temp }}/houji-ufs-cache-evidence/u35-*
+          if-no-files-found: error
+          retention-days: 2
+  launcher:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Sign and audit arm64e post-init executable
+        shell: bash
+        run: bash ci/userdata-u3/u35/build_pid1.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: houji-u35-launch
+          path: ${{ runner.temp }}/u35-proof/
           if-no-files-found: error
           retention-days: 2
