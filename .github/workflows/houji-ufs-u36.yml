@@ -1,0 +1,41 @@
+name: houji U3.6 read-only UFS GPT evidence
+
+on:
+  push:
+    branches: [ci/userdata-u3]
+    paths:
+      - 'ci/userdata-u3/u36/**'
+      - 'ci/userdata-u3/U311Export.inc'
+      - '.github/workflows/houji-ufs-u36.yml'
+    paths-ignore:
+      - 'ci/userdata-u3/u36/reports/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 50
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      HOUJI_PUBLIC_REVISION: 98bc0960f96076de8e8d16efcfb0c0603b166b85
+      HOUJI_JOBS: '6'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build U3.6 arm64e kernel with read-only GPT export
+        shell: bash
+        run: bash ci/userdata-u3/u36/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: houji-u36-kernel
+          path: |
+            ${{ runner.temp }}/houji-ufs-cache-evidence/kernel.macho
+            ${{ runner.temp }}/houji-ufs-cache-evidence/kernel-receipt.json
+            ${{ runner.temp }}/houji-ufs-cache-evidence/u36-*
+          if-no-files-found: error
+          retention-days: 2
