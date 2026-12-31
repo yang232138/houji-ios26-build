@@ -111,7 +111,7 @@ int houji_usb_cache_failed(void)
 def apply_cdc_probe(u):
     edit(u / 'HoujiUfsRead.cpp',
          '#include "Window35.hpp"\n',
-         '#include "Window35.hpp"\n#include "EarlyLog.h"\n')
+         '#include "Window35.hpp"\n#include "EarlyLog.h"\n#include "SeedProvider.h"\n')
     probe = u / 'U2Probe.inc'
     edit(probe,
          'static unsigned u2Serial;\n',

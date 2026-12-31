@@ -67,6 +67,7 @@ assert len(set(x.name for x in sources)) == len(sources)
 src_text = (ufs / 'HoujiUfsRead.cpp').read_text()
 assert src_text.count('#include "U2Probe.inc"') == 1
 assert src_text.count('#include "EarlyLog.h"') == 1
+assert src_text.count('#include "SeedProvider.h"') == 1
 probe = (ufs / 'U2Probe.inc').read_text()
 assert '#include "Data.inc"' in probe
 assert probe.count('#include "U311Export.inc"') == 1
