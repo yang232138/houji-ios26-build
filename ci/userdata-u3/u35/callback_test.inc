@@ -1,4 +1,5 @@
-static int usbCacheSha256(const void *,size_t,uint8_t *) { return -1; }
+// Deterministic digest stub only for this in-memory bus fixture.
+static int usbCacheSha256(const void *,size_t,uint8_t *out) { memset(out,7,32); return 0; }
 #include "RootWindow.h"
 using IOLock=int;
 using IOReturn=int;
@@ -40,7 +41,9 @@ static bool submit(uint32_t lba,uint8_t opcode,uint8_t lun=0,uint8_t n=1,int dir
 static int hostRead4k(int lun,uint32_t lba,int n,void *p) {
     ++reads;
     assert(lun==0 && n==1 && mutex && submit(lba,0x28));
-    memset(p,42,4096);
+    if (lba==Fake::origin) memcpy(p,store.header,4096);
+    else if (lba<Fake::origin+33) memset(p,0xff,4096);
+    else memset(p,lba==Fake::origin+33?9:42,4096);
     return 0;
 }
 #include "Data.inc"
@@ -72,8 +75,24 @@ static void callbacks() {
         if (op!=0x28) assert(!test(b,op,0,1,2));
     ++u2Gate.dataFirst;
     assert(!test(b+1,0x28,0,1,2));
+    u2Gate.dataFirst=b;
+    store.reset();
+    memset(&u35Port.pins,7,sizeof(u35Port.pins));
+    memcpy(u35Port.pins.seed,store.id,32);
+    assert(!u35Disk.open(Intent::Publish,layout,u35Port,store.id,bits,sizeof(bits),bounce));
+    assert(reads==1 && !registrations);
+    u35Disk=Disk<NativeData>{};
+    IOLockLock(u31Lock);
+    assert(u35Disk.open(Intent::Inspect,layout,u35Port,store.id,u35Bits,sizeof(u35Bits),u35Scratch));
+    IOLockUnlock(u31Lock);
+    assert(!u35Disk.writable() && reads==34 && !u35Sync(&u35Disk));
+    assert(u35Transfer(&u35Disk,4095,buf,2,0)==0 && buf[0]==9 && buf[1]==42);
+    assert(u35Transfer(&u35Disk,length-2,buf,2,0)==0 && buf[0]==42 && reads==37);
+    assert(u35Transfer(&u35Disk,length-2,buf,3,0)==EINVAL && reads==37);
+    assert(u35Transfer(&u35Disk,512,buf,512,1)==EROFS && reads==37);
+    assert(u35Transfer(nullptr,0,buf,1,0)==ENXIO && !registrations);
     gHost.poisoned=true;
-    assert(!u35Port.read(b,1,buf) && reads==1 && u35Transfer(&u35Disk,0,buf,1,0)==EIO);
+    assert(!u35Port.read(b,1,buf) && reads==37 && u35Transfer(&u35Disk,0,buf,1,0)==EIO);
     assert(!gCacheReadOnly && u31Root.failed && !mutex && houji35_data_mode==2);
     puts("U35 production callbacks + final gate: closed on unpinned media, single READ10, RO and poison OK");
 }

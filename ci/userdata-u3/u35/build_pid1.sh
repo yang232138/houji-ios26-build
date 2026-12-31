@@ -5,7 +5,6 @@ here=$(cd "$(dirname "$0")" && pwd)
 build="$RUNNER_TEMP/pid1-work"
 dest="$RUNNER_TEMP/u35-proof"
 mkdir -p "$build" "$dest"
-python3 -B "$here/launcher.py" "$build"
 cd "$build"
 bash "$here/native-tests.sh" "$here" "$build" "${1:-}"
 if [[ $(uname) != Darwin ]]; then exit 0; fi

@@ -20,5 +20,5 @@ python3 -B "$U2_SOURCE/receipt.py" "$RUNNER_TEMP/houji-public-ram/xnu" "$RUNNER_
 
 xnu="$RUNNER_TEMP/houji-public-ram/xnu"
 evidence="$RUNNER_TEMP/houji-ufs-cache-evidence"
-bash "$U2_SOURCE/u35/native-tests.sh" "$U2_SOURCE/u35" "$RUNNER_TEMP" "$xnu/iokit/Kernel/houji-ufs-root"
+bash "$U2_SOURCE/u35/native-tests.sh" "$U2_SOURCE/u35" "$RUNNER_TEMP/u35-host" "$xnu/iokit/Kernel/houji-ufs-root"
 python3 -B "$U2_SOURCE/u35/link.py" "$xnu" "$evidence"

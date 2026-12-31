@@ -2,6 +2,8 @@
 set -euo pipefail
 here=$1
 dir=$2
+mkdir -p "$dir"
+python3 -B "$here/launcher.py" "$dir"
 clang -std=c11 -O2 -Wall -Wextra -Werror "$dir/launch_policy.c" "$dir/launch_host_test.c" -o "$dir/policy-test"
 "$dir/policy-test"
 args=(-I"$here/../u34" -I"$here")
