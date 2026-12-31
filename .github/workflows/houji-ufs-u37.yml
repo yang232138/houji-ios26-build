@@ -1,0 +1,49 @@
+name: houji U3.7 read-only sparse Data seed and CDC early frames
+
+on:
+  push:
+    branches: [ci/userdata-u3.7]
+    paths:
+      - 'ci/userdata-u3/u37/**'
+      - 'ci/userdata-u3/u36/**'
+      - 'ci/userdata-u3/u35/**'
+      - 'ci/userdata-u3/u34/**'
+      - 'ci/userdata-u3/U311Export.inc'
+      - 'ci/userdata-u3/cdc_receiver.py'
+      - 'ci/userdata-u3/gpt_archive.py'
+      - 'ci/userdata-u3/gpt_host.py'
+      - 'ci/userdata-u3/gpt_overlay.py'
+      - 'ci/userdata-u3/overlay.py'
+      - 'ci/userdata-u3/receipt.py'
+      - 'ci/houji-ufs-cache/**'
+      - '.github/workflows/houji-ufs-u37.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 50
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      HOUJI_PUBLIC_REVISION: 98bc0960f96076de8e8d16efcfb0c0603b166b85
+      HOUJI_JOBS: '6'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build U3.7 arm64e kernel with sparse seed and CDC handshake
+        shell: bash
+        run: bash ci/userdata-u3/u37/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: houji-u37-kernel
+          path: |
+            ${{ runner.temp }}/houji-ufs-cache-evidence/kernel.macho
+            ${{ runner.temp }}/houji-ufs-cache-evidence/kernel-receipt.json
+            ${{ runner.temp }}/houji-ufs-cache-evidence/u37-*
+          if-no-files-found: error
+          retention-days: 2
