@@ -27,6 +27,7 @@ done
 check() {
   local name="$1" entry="$2" kind="$3"
   codesign -f -s - --identifier "org.unixnu.houji35.$kind" --timestamp=none "$name" || return 1
+  cp "$name" "$dest/$name.candidate" || return 1
   codesign --verify --strict --verbose=2 "$name" || return 1
   codesign -dv --verbose=4 "$name" 2>&1 | tee -a "$dest/launcher.txt"
   xcrun otool -hv "$name" | tee -a "$dest/launcher.txt"

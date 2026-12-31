@@ -6,10 +6,14 @@
 #include <cerrno>
 #include <cstring>
 #include "Window35.hpp"
+#ifdef U35_XNU_CALLBACKS
 #include "HoujiGptCheck.h"
 #include "U1Range.h"
 #include "U2Discovery.h"
+#endif
+#ifdef U35_XNU_CALLBACKS
 using namespace houji_u2;
+#endif
 using namespace houji35;
 
 struct Fake {
@@ -49,7 +53,7 @@ struct Fake {
 };
 static Fake store;
 static uint8_t bits[bitmapBytes], bounce[4096], buf[8192];
-static Geometry layout={31457280,31457280+part-1,31457279,31457280+part,last,0,4096,true};
+static Geometry layout={31457280,31457280+part-1,31457279,31457280+part,61951999,0,4096,true};
 static bool start(Disk<Fake>&d,Intent op) {
     return d.open(op,layout,store,store.id,bits,sizeof(bits),bounce);
 }
