@@ -44,7 +44,7 @@ namespace {''')
   }
   int trial = 0;''')
     pre=u/'U2Probe.inc'
-    edit(pre,'#include "Bind.inc"', '#include "Bind.inc"\n#include "Data.inc"')
+    edit(pre,'static int u31Mode;', 'static int u31Mode;\n#include "Data.inc"')
     edit(pre,'        if (u31Root.online) {','''        if (u31Root.online) {
             if (u35Inspect==1) {
                 u2Emit(result);

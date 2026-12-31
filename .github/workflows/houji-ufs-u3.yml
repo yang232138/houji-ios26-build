@@ -2,7 +2,7 @@ name: houji U3.5 read-only Data and PID1 arm64e
 
 on:
   push:
-    paths-ignore: ['docs/**']
+    paths-ignore: ['docs/**', 'ci/userdata-u3/u35/reports/**']
     branches: [ci/userdata-u3]
   workflow_dispatch:
 
@@ -25,7 +25,8 @@ jobs:
       - name: Build standalone arm64e kernel from pinned inputs
         shell: bash
         run: bash ci/userdata-u3/gpt_build.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: houji-u35-kernel
           path: |
