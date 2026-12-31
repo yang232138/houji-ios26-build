@@ -1,0 +1,395 @@
+{
+  "format": "houji-u34-tests-v1",
+  "phase": "U3.4",
+  "date": "2026-12-31",
+  "branch": "ci/userdata-u3",
+  "baseline_commit_short": "2724169",
+  "u3_2_deployment_gate": "BLOCKED",
+  "u3_2_recovery_gate": "BLOCKED",
+  "device_actions": "NONE: no phone start, no real UFS access, no GPT/partition/userdata modification, no fastboot flash/erase/format, no Android wipe, no A4.9 rollback",
+  "evidence_scope": [
+    "VERIFIED (local read-only file/volume checks)",
+    "STATIC",
+    "HOST-SIMULATION (Python/C/C++ tests and 64 MiB synthetic HFSX)",
+    "HOST-BUILD (arm64e object compile and lld link audit)",
+    "UNKNOWN",
+    "BLOCKED"
+  ],
+  "no_runtime_claim": "Host and synthetic results are not XNU compilation, real Data mount, keybagd service, USB CDC or device verification.",
+  "host_suites": {
+    "seed_tool_synthetic_trees": {
+      "command": "python3 test_seed_tool.py (inside run_host_tests.sh)",
+      "tests": 12,
+      "result": "PASS",
+      "scope": "HOST-SIMULATION; synthetic trees under a temporary directory; no candidate image/device",
+      "covers": [
+        "var.skel actions/skips/preservation",
+        "tar excludes shadow parents",
+        "synthetic base extraction and repeat apply",
+        "builder reuse/conflict",
+        "missing-parent interruption recovery",
+        "stale marker temp and marker-first recovery",
+        "metadata mismatch rejection without overwrite",
+        "symlink/path escape rejection",
+        "apply requires --disposable-copy",
+        "malicious classification paths rejected",
+        "verify detects missing/tamper",
+        "var.skel scope/duplicates/malformed records"
+      ]
+    },
+    "synthetic_hfsx_overlay": {
+      "command": "python3 test_hfsx_overlay.py --classification data-path-classification.json --tar u34-data-dirs.tar --json <private>/hfsx.json",
+      "result": "PASS",
+      "scope": "HOST-SIMULATION; disposable 64 MiB case-sensitive non-journaled HFSX under WSL /var/tmp; image deleted after test",
+      "image": {"size_mib": 64, "case_sensitive": true, "journaled": false, "from_candidate_copy": false},
+      "existing_empty_dirs_created": 39,
+      "file_contents_copied": 0,
+      "verify_before_overlay_failures": 104,
+      "overlay_members_extracted": 104,
+      "overlay_directories": 103,
+      "overlay_regular_files": 1,
+      "verify_after_overlay": {"checked": 104, "failures": 0, "ok": true},
+      "existing_parent_metadata_unchanged": {"checked": 9, "ok": true},
+      "spot_metadata_entries": ["Keychains", "PersonaVolumes", "mobile/Documents", "mobile/tmp", "containers/Bundle", "db/lsd"],
+      "marker_ok": true,
+      "repeat_apply": {"created": 0, "existing": 104, "marker": "existing", "ok": true},
+      "fsck_hfsplus_readonly": {"returncode": 0, "appears_ok": true, "ok": true},
+      "readonly_remount_verify": {"checked": 104, "failures": 0, "ok": true},
+      "full_result": "u34/hfsx-synthetic-result.json",
+      "note": "The synthetic image is not a copy of any candidate or frozen volume and was removed after the test."
+    },
+    "launch_policy": {
+      "compiler": "gcc 15.2.0 -std=c11 -O2 -Wall -Wextra -Werror",
+      "checks": 178,
+      "failures": 0,
+      "result": "PASS",
+      "scope": "HOST-SIMULATION; synthetic ops and fault injection; no real statfs/mount/exec/filesystem",
+      "covers": [
+        "mode 0 and absent mode selector preserve legacy ramfs exec path",
+        "mode 2/unknown/read errors stop without data access or exec",
+        "non-PID1 refusal",
+        "correct mount/statfs/marker/exec order and no second mount",
+        "device retry/timeout/error/path/type validation",
+        "existing /private/var ramfs and matching HFS states",
+        "defensive refusal to mount over unexpected filesystems or remount over existing HFS",
+        "mount failure and post-mount statfs failures",
+        "marker type/mode/uid/gid/nlink/size/content/open/read/fstat/close failures",
+        "exec failure and missing callbacks",
+        "no MNT_RDONLY in authorized mount flags and 48-byte ABI constants"
+      ]
+    },
+    "data_store_policy": {
+      "compiler": "g++ 15.2.0 -std=c++17 -O2 -Wall -Wextra -Werror",
+      "checks": 212,
+      "failures": 0,
+      "result": "PASS",
+      "scope": "HOST-SIMULATION; sparse synthetic window, no real file/UFS/RamBlock device",
+      "geometry": {
+        "page_bytes": 4096,
+        "logical_data_pages": 1048576,
+        "data_offset_blocks": 15466496,
+        "bitmap_blocks": 32,
+        "window_blocks": 1048609,
+        "partition_blocks": 16777216
+      },
+      "covers": [
+        "no request/no authorization: no I/O, no writes",
+        "manifest geometry limits, overflow, varying partition base and exact window end",
+        "all-zero seed identity rejection",
+        "missing ops/bitmap/buffer fail closed",
+        "valid empty overlay resumes with generation/present counts",
+        "existing overlay resumes; last logical page boundary",
+        "blank/corrupt/foreign-seed/wrong-size overlays kept and never initialized or written",
+        "header read and bitmap read failures",
+        "guard forbids SHNGDATA header block write, out-of-range and empty reads/writes",
+        "page/bitmap write ordering and sync failure poisons store",
+        "invalid arguments do not reach medium and do not poison",
+        "header bytes remain unchanged across all writes"
+      ],
+      "note": "This is not compiled into XNU and does not implement the Data read path, seed embedding or UFS transport."
+    },
+    "keybagd_launchd_static": {
+      "command": "python3 keybagd_static_check.py --system-root <candidate ro> --plist <private same-build> --stage-overlay <native WSL temp> --json <private>",
+      "result": "PASS_STATIC",
+      "scope": "STATIC",
+      "launchdaemons": {
+        "plist_files": 548,
+        "parsed_plists": 548,
+        "labels": 545,
+        "mach_names": 1905,
+        "existing_keybagd_file": false,
+        "existing_keybagd_label": false,
+        "label_conflicts": 0,
+        "mach_conflicts": 0,
+        "existing_keybagd_program_users": 0
+      },
+      "keybagd_plist": {
+        "source_private_not_committed": true,
+        "size_bytes": 567,
+        "sha256_prefix12": "2271bbe918b6",
+        "label_ok": true,
+        "program_arguments_ok": true,
+        "mach_services_ok": true,
+        "mach_services": ["com.apple.mobile.keybagd.mach", "com.apple.mobile.keybagd.xpc"],
+        "launch_events_ok": true,
+        "user_name_absent": true,
+        "group_name_absent": true,
+        "source_mtime_unchanged": true
+      },
+      "embedded_boot": {
+        "boot_tasks": 38,
+        "boot_keybag_init_preserved": true,
+        "boot_usermanagerd_init_preserved": true,
+        "boot_usermanagerd_switch_preserved": true,
+        "boot_init_featureflags_boot_preserved": true
+      },
+      "lsd_system": {
+        "label_ok": true,
+        "disabled_is_exact_feature_flag_condition": true,
+        "feature_flag": "LaunchServices/system_session_lsd",
+        "not_modified": true
+      },
+      "launchd_cache": {
+        "xpc_launchd_plist_present": false,
+        "xpc_launchd_plist_sig_present": true,
+        "runtime_disk_fallback": "UNKNOWN"
+      },
+      "private_overlay": {
+        "staged_on_native_wsl_filesystem": true,
+        "mode": "0644",
+        "uid": 0,
+        "gid": 0,
+        "size_bytes": 567,
+        "matches_source_bytes": true,
+        "packaged_private_tar": true,
+        "tar_not_committed": true,
+        "installed_into_candidate": false
+      },
+      "full_result": "u34/keybagd-static-result.json"
+    },
+    "launcher_host_build": {
+      "result": "HOST-BUILD; objects PASS; link audit NOT_DEPLOYABLE",
+      "compile_target": "arm64e-apple-ios26.0",
+      "object_cputype": "ARM64",
+      "object_cpusubtype": "E",
+      "object_capabilities": "PAC00",
+      "object_count": 4,
+      "linked_architecture": "ARM64 ALL",
+      "linked_file_type": "Mach-O 64-bit arm64 executable",
+      "undefined_symbols": 0,
+      "lc_load_dylinker_present": true,
+      "lc_load_dylib_count": 0,
+      "lc_main_present": true,
+      "lc_code_signature_present": true,
+      "platform": "ios",
+      "sdk": "26.0",
+      "minimum_os": "26.0",
+      "deployable_for_device": false,
+      "reasons": [
+        "LC_LOAD_DYLINKER present: not static/no-dyld",
+        "linked CPU subtype is ARM64 ALL rather than arm64e",
+        "ad-hoc signature not reviewed against candidate kernel policy and not device-tested"
+      ],
+      "binary_committed": false,
+      "full_result": "u34/launch-host-build.json"
+    }
+  },
+  "artifact_counts": {
+    "var_skel_entries_including_root": 244,
+    "data_entries_including_root": 41,
+    "missing_nonroot": 222,
+    "missing_breakdown": {"directories": 161, "files": 60, "symlinks": 1},
+    "present_metadata_mismatches_preserved": 3,
+    "actions": {"create_directory": 103, "create_marker": 1, "keep_existing": 41, "skip": 130},
+    "create_directory_breakdown": {"same_root_var_skel": 99, "k80_reference": 4},
+    "skip_breakdown": {"mobile_asset_directories": 62, "mobile_asset_files": 33, "file_templates": 27, "symlink": 1, "k80_reference_only": 7},
+    "overlay_tar_members": 104,
+    "overlay_directories": 103,
+    "overlay_marker_files": 1,
+    "overlay_marker_bytes": 21,
+    "overlay_tar_bytes": 61440,
+    "shadow_parents_excluded_from_tar": 10,
+    "overlay_installed_into_candidate": false,
+    "k80_reference_metadata_status": "HYPOTHESIS for houji"
+  },
+  "tests": [
+    {
+      "id": 1,
+      "title": "正确 Data 设备与文件系统",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": [
+        "launch_policy: 正确设备 /dev/disk4、预检 ramfs、mount、挂载后 HFS/RW/CS/marker、exec 顺序（178 checks）",
+        "synthetic HFSX: 64 MiB 非日志式 CS HFSX 上 104 成员应用、fsck 返回 0、只读重挂载验证 104 项"
+      ],
+      "not_proven": ["当前内核发布真实 /dev/disk 设备", "真实 HFSX 挂载", "真实 execve launchd.ios"]
+    },
+    {
+      "id": 2,
+      "title": "Data 设备不存在",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["launch_policy: 240 次尝试后 STOP_DEVICE_TIMEOUT，239 次 sleep，不 mount/不 exec；lstat ENOENT 亦超时"],
+      "not_proven": ["真实设备未发布时的内核/真机行为"]
+    },
+    {
+      "id": 3,
+      "title": "设备身份不匹配",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["launch_policy: 既有 HFS mounted_from=/dev/disk5 与 selector /dev/disk4 不符 stops；挂载后 mounted_from 不符 stops"],
+      "not_proven": ["真实 statfs 返回的设备命名/格式"]
+    },
+    {
+      "id": 4,
+      "title": "文件系统类型不匹配",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["launch_policy: 预检 APFS/非目标挂载点/错 ramfs 挂载点拒绝；挂载后 APFS、RDONLY、仅日志位(1)、非 CS 均拒绝；CS 非日志(2)与 CS 日志(3)接受"],
+      "not_proven": ["真实 statfs64 subtype 在候选内核上的值"]
+    },
+    {
+      "id": 5,
+      "title": "Data 挂载失败",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["launch_policy: mount 返回失败 -> STOP_MOUNT，不 marker 检查、不 exec；后续 statfs 不执行"],
+      "not_proven": ["真实 mount 失败的 errno/副作用"]
+    },
+    {
+      "id": 6,
+      "title": "已存在 /private/var 挂载",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["launch_policy: 同设备 RW CS HFS + 有效 marker 跳过 mount 并 exec；RO/仅日志/异设备/错挂载点/APFS/ramfs 错位置/缺 marker 均停止"],
+      "not_proven": ["真实 init 之后 /private/var 的实际状态"]
+    },
+    {
+      "id": 7,
+      "title": "防 ramfs 二次覆盖",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["launch_policy: 只允许在目标 init ramfs 上 mount；成功一次后同状态第二次调用不再 mount（mount_calls 保持 1）；已在 HFS 的路径绝不重新 mount", "mode 0 不 statfs/mount"],
+      "not_proven": ["真实 init 是否会重挂 ramfs", "launchd 或其它进程的后续 mount 行为"]
+    },
+    {
+      "id": 8,
+      "title": "Data 种子重复初始化/幂等",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["seed_tool: build-overlay 复用/重复 apply 幂等、缺父目录中断后可重跑、marker 已存在/临时文件恢复", "synthetic HFSX: 重复应用 created=0 existing=104 marker=existing", "DataStore: open 始终 reset=false；空白/损坏/外来 seed 不初始化"],
+      "not_proven": ["真实候选 Data 首次运行/重复启动"]
+    },
+    {
+      "id": 9,
+      "title": "目录权限/属主错误",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["seed_tool: 已存在目录 mode/uid/gid/type 不符拒绝且不覆盖；恶意/空/点路径拒绝", "synthetic HFSX: 6 个目录与 marker 的 mode/uid/gid 抽验全部匹配分类"],
+      "not_proven": ["候选 Data 实际安装后的全量元数据校验", "真机 HFS 驱动行为"]
+    },
+    {
+      "id": 10,
+      "title": "符号链接悬空/路径逃逸",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["seed_tool: 父目录/目标符号链接拒绝；绝对路径、..、反斜杠、空路径拒绝；verify 不跟随越界符号链接", "launch_policy: marker 类型 symlink(0120000) 拒绝并要求 O_NOFOLLOW；恶意设备路径 /dev/disk4s1、../dev/disk4 等拒绝"],
+      "not_proven": ["候选或真机环境中所有潜在符号链接"]
+    },
+    {
+      "id": 11,
+      "title": "初始化中断安全恢复",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["seed_tool: 缺父目录中途失败时无 marker；修复父目录后重跑成功", "遗留 .tmp marker 清理、已存在有效 marker 时仍补齐缺失目录并验证", "synthetic HFSX: 重复应用幂等且在 fsck 后仍有效"],
+      "not_proven": ["真实掉电/内核崩溃时刻的持久页写入原子性", "真实 HFSX 文件系统崩溃恢复"]
+    },
+    {
+      "id": 12,
+      "title": "keybagd 标签/Mach 冲突",
+      "status": "PASS_STATIC",
+      "evidence_level": "STATIC",
+      "evidence": ["548 个 LaunchDaemon plist 全部解析；545 标签/1905 Mach 名称；keybagd 文件/标签/Mach/程序路径无冲突", "私有 567 B plist 字段结构正确；原生暂存 0:0 0644、字节一致", "launchd.ios 38 Boot 任务字段保持；lsd.system condition 未改；xpc/launchd.plist 缺失且 .sig 存在"],
+      "not_proven": ["keybagd --init 是否执行并完成", "常驻作业是否加载、mach/xpc 端点是否注册", "launchd 磁盘回退和服务成功"]
+    },
+    {
+      "id": 13,
+      "title": "USB 日志路径与存储解耦",
+      "status": "PASS_STATIC",
+      "evidence_level": "STATIC",
+      "evidence": ["新 launcher/策略/seed 源码对 USB/CDC 的静态匹配数=0；launcher 仅通过 fd 2 控制台 dprintf/日志回调输出", "launcher 不依赖 /private/var 记录日志；未改动 U2/U3 USB CDC 接收与内核回传代码"],
+      "not_proven": ["真实手机 USB CDC 自动日志回传", "launcher 日志在真机 console/CDC 上的可见性"]
+    },
+    {
+      "id": 14,
+      "title": "禁止向未授权设备写入",
+      "status": "PASS_HOST_SIMULATION",
+      "evidence_level": "HOST-SIMULATION",
+      "evidence": ["DataStore: 未请求/未授权无回调、无 I/O；全部 SeedOnly 路径无 medium 写；写失败后 poisoned；guard 禁止 header 块 0", "launch_policy: mode 2/未知/读错/非 PID1 不 mount/不 exec；mode 0 不 statfs/mount；失败路径不写 Data 文件", "本轮没有真实设备写入尝试"],
+      "not_proven": ["真机内核 sysctl 授权实现", "真实 UFS/NAND 写入路径"]
+    },
+    {
+      "id": 15,
+      "title": "冻结镜像内容/元数据保护",
+      "status": "VERIFIED",
+      "evidence_level": "VERIFIED",
+      "evidence": ["System 与 Data 整卷 SHA-256 与 U3.3 起点匹配；哈希作业退出 0", "哈希前后 stat 权限/属主/大小/mtime/ctime 一致", "U3.4 只读挂载已卸载并移除临时挂载目录；无对应的 HFS+/loop 残留（另有 2 个既有 a49 旧工作区挂载，不属于 U3.4，未触碰）", "未对冻结镜像可写挂载、chmod/chown/touch 或运行 fsck"],
+      "not_proven": ["U3.3 之前的 ctime 历史无法恢复，已保留记录"]
+    }
+  ],
+  "final_integrity": {
+    "frozen_images_sha256_match_u33_baseline": true,
+    "system_sha256_prefix12": "af5762db3f0f",
+    "data_sha256_prefix12": "99ba20d8009a",
+    "hash_job_exit_code": 0,
+    "frozen_image_permissions_owner_mtime_ctime_unchanged_during_u34": true,
+    "frozen_images_unmounted": true,
+    "temporary_mount_dirs_removed": true,
+    "loop_devices_for_frozen_images": 0,
+    "other_preexisting_hfsplus_mounts_not_touched": 2,
+    "u33_chmod_ctime_history_retained": true,
+    "u34_metadata_mutation_events": 0,
+    "full_hash_location": "private local files under work/private/u34/out/ only; full SHA-256 values not placed in public repository"
+  },
+  "safety_disclosures": [
+    "U3.3 had a quoted mount command that briefly chmodded System 0644->0200 then restored 0644; Data stayed 0777. Content SHA and mtime were unchanged but both ctimes changed and cannot be restored. U3.4 retains this record and did not repeat any metadata mutation.",
+    "U3.4 frozen mounts were read-only and were unmounted after checks; temporary mount directories were removed. Whole-volume SHA-256 was recomputed and matched.",
+    "No candidate System or Data content was modified. The Data overlay and keybagd plist were not installed.",
+    "First private keybagd staging attempt on the D: drvfs work tree did not preserve 0:0 0644 (displayed 0777/1000:1000); the checker correctly failed. That private staging tree was removed and staging was repeated on native WSL filesystem with 0:0 0644 and matching bytes. No candidate/frozen System was touched and the source plist mtime was unchanged.",
+    "The lld-linked launcher host artifact is not deployable (LC_LOAD_DYLINKER, ARM64 ALL). It was not committed, installed or included in any overlay.",
+    "No original keybagd plist, Apple binary, full image, key, device GUID or persona.kb content is committed. Public files use short hash prefixes only."
+  ],
+  "remaining_blockers": [
+    "U3.2 deployment and Recovery gates remain BLOCKED; no device authorization was requested or used in U3.4.",
+    "Kernel Data path not implemented: no RamBlock persistent backend, houji UFS write transport, seed embedding/loading, /dev/disk device publication or kern.houji34_data_mode/device sysctl; no XNU compile of data_store_policy.",
+    "No deployable static arm64e launcher: host objects are arm64e PAC00 but lld output is ARM64 ALL with LC_LOAD_DYLINKER; requires Apple ld64/Xcode or equivalent, signature-policy review and device boot test.",
+    "System overlay is only the proposed one-line rc; no launcher binary and no complete bootable overlay exists or was installed.",
+    "keybagd plist and Data overlay are not installed into any candidate volume; launchd cache absence/disk fallback, keybagd service, usermanagerd, lsd, USB CDC logs and user data are runtime-UNKNOWN.",
+    "All real device tests for the 15 scenarios remain not started."
+  ],
+  "evidence_files": [
+    "U3.4-report.md",
+    "U3.4-handover.md",
+    "u34/README.md",
+    "u34/data-path-classification.json",
+    "u34/data-path-classification.csv",
+    "u34/u34-data-dirs.tar",
+    "u34/u34-data-dirs.manifest.json",
+    "u34/hfsx-synthetic-result.json",
+    "u34/keybagd-static-result.json",
+    "u34/launch-host-build.json",
+    "u34/test_seed_tool.py",
+    "u34/test_hfsx_overlay.py",
+    "u34/launch_host_test.c",
+    "u34/data_store_host_test.cpp"
+  ],
+  "public_redaction": {
+    "scope": "U3.4 additions only; pre-existing repository files outside U3.4 are not in this audit",
+    "u34_adds_no_full_sha256_hashes": true,
+    "u34_adds_no_device_guids": true,
+    "u34_adds_no_workspace_or_user_absolute_paths": true,
+    "generic_tmp_paths_in_test_commands": true,
+    "u34_adds_no_original_plist_content": true,
+    "u34_adds_no_persona_kb_content": true
+  }
+}

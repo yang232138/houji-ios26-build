@@ -1,0 +1,84 @@
+{
+  "format": "houji-u34-keybagd-static-v1",
+  "evidence_scope": "STATIC",
+  "result": "PASS_STATIC",
+  "ok": true,
+  "keybagd_plist": {
+    "label": "com.apple.mobile.keybagd",
+    "label_ok": true,
+    "program_arguments_ok": true,
+    "program_arguments_private_not_printed": true,
+    "mach_services": [
+      "com.apple.mobile.keybagd.mach",
+      "com.apple.mobile.keybagd.xpc"
+    ],
+    "mach_services_ok": true,
+    "launch_events_ok": true,
+    "launch_event_domain": "com.apple.notifyd.matching",
+    "run_at_load": true,
+    "on_demand": true,
+    "user_name_absent": true,
+    "group_name_absent": true,
+    "launchdaemon_scope": "System/Library/LaunchDaemons",
+    "system_domain_effective_user": "root (launchd system domain; no UserName/GroupName)",
+    "source_size": 567,
+    "sha256_prefix12": "2271bbe918b6",
+    "source_regular_file": true,
+    "original_mtime_unchanged": true,
+    "private_source_not_committed": true,
+    "source_target_owner_mode": "0:0 0644 in the private overlay; original source not modified"
+  },
+  "launchdaemons": {
+    "plist_files": 548,
+    "parsed_plists": 548,
+    "unparsed_plists": [],
+    "labels": 545,
+    "mach_names": 1905,
+    "existing_keybagd_file": false,
+    "existing_keybagd_label": false,
+    "label_conflicts": [],
+    "mach_conflicts": {},
+    "existing_keybagd_program_users": [],
+    "all_plists_parsed": true
+  },
+  "embedded_boot": {
+    "parsed": true,
+    "boot_tasks": 38,
+    "boot_task_count_38": true,
+    "boot_keybag_preserved": true,
+    "boot_usermanagerd_init_preserved": true,
+    "boot_usermanagerd_switch_preserved": true,
+    "boot_init_featureflags_preserved": true,
+    "candidate_launchd_ios_size": 620432,
+    "candidate_launchd_ios_hash_prefix12": "ea7e8675014a"
+  },
+  "lsd_system": {
+    "present": true,
+    "label_ok": true,
+    "disabled_feature_flag_condition_ok": true,
+    "feature_flag": "LaunchServices/system_session_lsd",
+    "not_modified_by_u34": true
+  },
+  "launchd_cache": {
+    "xpc_launchd_plist_present": false,
+    "xpc_launchd_plist_sig_present": true,
+    "runtime_disk_fallback": "UNKNOWN (not changed or tested on device)"
+  },
+  "staged_overlay": {
+    "staged": true,
+    "target_relative_to_overlay": "System/Library/LaunchDaemons/com.apple.mobile.keybagd.plist",
+    "target_mode": "0644",
+    "target_uid": 0,
+    "target_gid": 0,
+    "target_size": 567,
+    "matches_source_bytes": true,
+    "sha256_prefix12": "2271bbe918b6",
+    "original_not_modified": true
+  },
+  "notes": [
+    "No file in the candidate System root was written.",
+    "No launchd cache, feature flag, ForceEnabledServices or lsd.system plist was changed.",
+    "The private keybagd plist and staged overlay are not committed.",
+    "Static checks do not prove runtime loading or service success."
+  ]
+}

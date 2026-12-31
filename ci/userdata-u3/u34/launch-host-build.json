@@ -1,0 +1,35 @@
+{
+  "format": "houji-u34-launch-host-build-v1",
+  "evidence_scope": "HOST-BUILD",
+  "compiled_objects": {
+    "target": "arm64e-apple-ios26.0",
+    "compiler": "Ubuntu clang 21.1.8",
+    "cputype": "ARM64",
+    "cpusubtype": "E",
+    "capabilities": "PAC00",
+    "objects": ["start.o", "mini.o", "launch_policy.o", "houji34-launch.o"]
+  },
+  "linked_file": {
+    "linker": "Ubuntu LLD 21.1.8 ld64.lld",
+    "file_type": "Mach-O 64-bit arm64 executable (ARM64 ALL)",
+    "flags": ["NOUNDEFS", "DYLDLINK", "TWOLEVEL", "PIE"],
+    "undefined_symbols": 0,
+    "load_commands_present": [
+      "LC_LOAD_DYLINKER (/usr/lib/dyld)",
+      "LC_BUILD_VERSION platform ios sdk 26.0 minos 26.0",
+      "LC_MAIN",
+      "LC_CODE_SIGNATURE"
+    ],
+    "lc_load_dylib_count": 0,
+    "size_bytes": 53536,
+    "ad_hoc_codesigned": true
+  },
+  "deployable_for_device": false,
+  "reasons": [
+    "LC_LOAD_DYLINKER is present: lld could not produce a static/no-dyld Mach-O",
+    "the linked header is ARM64 ALL, not arm64e; arm64e PAC00 object type did not survive ld64.lld",
+    "ad-hoc code signature was not tested against the candidate kernel signature policy or on a device"
+  ],
+  "conclusion": "Host structural build only. A suitable Apple ld64/Xcode static arm64e build, signature-policy review and real device boot test are still required. No launcher binary is included in the committed System overlay or in the candidate image.",
+  "artifact_committed": false
+}

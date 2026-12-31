@@ -1,0 +1,130 @@
+{
+  "format": "houji-u34-synthetic-hfsx-result-v1",
+  "evidence_scope": "HOST-SIMULATION",
+  "image": {
+    "size_mib": 64,
+    "case_sensitive": true,
+    "journaled": false,
+    "created_from": "synthetic empty image, not a candidate/copy",
+    "removed_after_test": true
+  },
+  "started_utc": "2026-12-31T02:31:10Z",
+  "ok": true,
+  "steps": {
+    "mkfs": {
+      "returncode": 0,
+      "ok": true
+    },
+    "mount_rw": {
+      "returncode": 0,
+      "ok": true
+    },
+    "create_empty_existing_dirs": {
+      "count": 39,
+      "file_contents_copied": 0,
+      "ok": true
+    },
+    "verify_before_overlay": {
+      "checked": 0,
+      "failures": 104,
+      "ok": false
+    },
+    "extract_overlay_tar": {
+      "members": 104,
+      "directories": 103,
+      "regular_files": 1,
+      "marker_last": true,
+      "ok": true
+    },
+    "verify_after_overlay": {
+      "checked": 104,
+      "failures": [],
+      "ok": true
+    },
+    "existing_parents_unchanged": {
+      "checked": 9,
+      "ok": true,
+      "names": [
+        "mobile",
+        "mobile/Library",
+        "db",
+        "tmp",
+        "containers",
+        "keybags",
+        "keybags/backup",
+        "root",
+        "Library"
+      ]
+    },
+    "spot_metadata": {
+      "entries": {
+        "Keychains": {
+          "mode": "0755",
+          "uid": 64,
+          "gid": 0,
+          "matches_classification": true
+        },
+        "PersonaVolumes": {
+          "mode": "0755",
+          "uid": 0,
+          "gid": 0,
+          "matches_classification": true
+        },
+        "mobile/Documents": {
+          "mode": "0755",
+          "uid": 501,
+          "gid": 501,
+          "matches_classification": true
+        },
+        "mobile/tmp": {
+          "mode": "1777",
+          "uid": 501,
+          "gid": 501,
+          "matches_classification": true
+        },
+        "containers/Bundle": {
+          "mode": "0755",
+          "uid": 33,
+          "gid": 33,
+          "matches_classification": true
+        },
+        "db/lsd": {
+          "mode": "0755",
+          "uid": 501,
+          "gid": 501,
+          "matches_classification": true
+        }
+      },
+      "marker_ok": true
+    },
+    "repeat_apply": {
+      "created": 0,
+      "existing": 104,
+      "marker": "existing",
+      "ok": true
+    },
+    "umount_rw": {
+      "returncode": 0,
+      "ok": true
+    },
+    "fsck_readonly": {
+      "returncode": 0,
+      "appears_ok": true,
+      "ok": true
+    },
+    "mount_ro": {
+      "returncode": 0,
+      "ok": true
+    },
+    "verify_readonly_remount": {
+      "checked": 104,
+      "failures": [],
+      "ok": true
+    },
+    "umount_ro": {
+      "returncode": 0,
+      "ok": true
+    }
+  },
+  "finished_utc": "2026-12-31T02:31:11Z"
+}
