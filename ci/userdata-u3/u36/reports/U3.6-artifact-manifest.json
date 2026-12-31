@@ -1,0 +1,456 @@
+{
+  "schema": "houji-u36-artifact-manifest-v1",
+  "generated_utc": "2026-12-31T12:21:07.479154+00:00",
+  "root": "/mnt/d/Codex/2026-12-26/unixnu-houji-codex-14-houji-sm8650",
+  "entries": [
+    {
+      "path": "work/private/u36/release.zip",
+      "role": "GitHub kernel artifact ZIP",
+      "status": "selected",
+      "bytes": 9897012,
+      "sha256": "1bd03883806f9c5e4e2772adc4a6a90bfc32f12956313e287fe188a6a68a1bbd"
+    },
+    {
+      "path": "work/private/u36/release/kernel.macho",
+      "role": "selected U3.6 kernel",
+      "status": "selected",
+      "bytes": 24219704,
+      "sha256": "700e56fcec67e7dc8a333344a0514ffb72e4247dd24e44aa3a6140af14748d79"
+    },
+    {
+      "path": "work/private/u36/release/kernel-receipt.json",
+      "role": "selected kernel receipt",
+      "status": "selected",
+      "bytes": 6284,
+      "sha256": "132f6f4a3e0d5c2209bd795e13fa1a1a0b1e1bdb68892542a77568449007aa79"
+    },
+    {
+      "path": "work/private/u36/release/u36-link.json",
+      "role": "U3.6 link proof",
+      "status": "selected",
+      "bytes": 1966,
+      "sha256": "f72efc8b8ca25187012cacb8fc8db46509eb2eb054aacda10fe3984b5bd052c3"
+    },
+    {
+      "path": "work/private/u36/release/u36-addresses.txt",
+      "role": "linked Mach-O nlist addresses",
+      "status": "selected",
+      "bytes": 4685550,
+      "sha256": "a34efcf96338f7ba5dcd95999ba3f4a4da0a907e5b340d13a9e043972ff1e0e7"
+    },
+    {
+      "path": "work/private/u36/release/u36-undefined.txt",
+      "role": "linked undefined symbols (empty)",
+      "status": "selected",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "work/private/u36/candidate-final/resource-u36.img",
+      "role": "selected final RAM-only UEFI image",
+      "status": "selected",
+      "bytes": 52826112,
+      "sha256": "076741877c795e7a6e383c9fec2f3fe6c29863808503e169e4346669587cc739"
+    },
+    {
+      "path": "work/private/u36/candidate-final/resource-u36.json",
+      "role": "final image metadata",
+      "status": "selected",
+      "bytes": 1604,
+      "sha256": "5f6d9637d32d30093d45167ddb4baee1171b89db3735af8a4e03f89f2ec2e0bf"
+    },
+    {
+      "path": "work/private/u36/candidate-final/payload.img",
+      "role": "selected embedded FAT payload",
+      "status": "selected",
+      "bytes": 68153344,
+      "sha256": "22729ccfe12b397fa9c0e1b7ea37800608258471dca4e5d01684f6c4d5834078"
+    },
+    {
+      "path": "work/private/u36/candidate-final/payload.json",
+      "role": "selected payload metadata",
+      "status": "selected",
+      "bytes": 9238,
+      "sha256": "bb7553aa4d447417b21e1a08e015ad0420423f19bb1c84f34e22d2384be5b75c"
+    },
+    {
+      "path": "work/private/u36/candidate-final/fw.json",
+      "role": "firmware delta proof",
+      "status": "selected",
+      "bytes": 3928,
+      "sha256": "1bd95221684554c722363b7e2c2ad769893d0a513b3d3c7f09f860ced6febafb"
+    },
+    {
+      "path": "work/private/u36/candidate-final/candidate.fd",
+      "role": "selected U3.6 firmware",
+      "status": "selected",
+      "bytes": 3145728,
+      "sha256": "d4616b823986cb03e1d665b70d61abbe0a4349a23f28216ec7cde8050c5475ac"
+    },
+    {
+      "path": "work/private/u36/candidate-final/reference.fd",
+      "role": "selected U3.5 reference firmware",
+      "status": "selected",
+      "bytes": 3145728,
+      "sha256": "b134d37fefe24a339c37ff50be9cc8d117c8ac089a9cdbe4dc2c875093e6da2d"
+    },
+    {
+      "path": "work/private/u36/gate-u36.json",
+      "role": "offline preflight gate",
+      "status": "selected",
+      "bytes": 1789,
+      "sha256": "b6d9203a2f1d43cd216d7fd54806bd2e0b3d939d4df7ab642a7da7fd3aca0a7a"
+    },
+    {
+      "path": "work/private/u36/artifact.json",
+      "role": "GitHub artifact metadata/digest",
+      "status": "selected",
+      "bytes": 522,
+      "sha256": "a7d9b2f945ef26e7ba0e5bbb5d2d41e183adcac96c05b64341e4c26bc013d63a"
+    },
+    {
+      "path": "work/private/u36/artifact-verify.json",
+      "role": "artifact verification",
+      "status": "selected",
+      "bytes": 5120,
+      "sha256": "d973bff5e18d3691858ea9886e6d8870137aa6aad84a4b389f7cc4cb657360ac"
+    },
+    {
+      "path": "work/private/u36/payload-rebuild.json",
+      "role": "payload rebuild proof",
+      "status": "selected",
+      "bytes": 1971,
+      "sha256": "f43de49b275610cdeb776695fab88839acc4edf6b85043d21c830a98934dbc59"
+    },
+    {
+      "path": "work/private/u36/package-summary.json",
+      "role": "UEFI packaging summary",
+      "status": "selected",
+      "bytes": 5205,
+      "sha256": "6f2dc001193d19f6f2d08b201adee9983fea95db646440011c9f3ee4189865f2"
+    },
+    {
+      "path": "work/private/u36/overlay-check.json",
+      "role": "local overlay anchor check",
+      "status": "selected",
+      "bytes": 2634,
+      "sha256": "8875bafee9be8612e05f4bed5994adcee6fdba76c63b264c49b0467d5b462b9f"
+    },
+    {
+      "path": "work/private/u36/gpt-analysis.json",
+      "role": "real-device GPT/CDC analysis (private identifiers)",
+      "status": "selected",
+      "bytes": 25913,
+      "sha256": "261f0cf354750319abe9fc14cf2a100bdb991094dc3ec6a6437119210f80fdb9"
+    },
+    {
+      "path": "work/private/u36/device-pins.json",
+      "role": "private real device pins (serial/GUIDs)",
+      "status": "selected",
+      "bytes": 5569,
+      "sha256": "278e30d5bec7636a869f99abd3f616dfa43c57ed516d84f001f02f47df6ca4b8"
+    },
+    {
+      "path": "work/private/u36/device/usb.bin",
+      "role": "raw CDC capture",
+      "status": "selected",
+      "bytes": 147220,
+      "sha256": "8291f936da6b8beb446988d8d5722732e4a8635dc4e34f6cc13e8268b751817f"
+    },
+    {
+      "path": "work/private/u36/device/capture-result.json",
+      "role": "strict host decoder result",
+      "status": "selected",
+      "bytes": 744,
+      "sha256": "f78ea699c9018ecfb452a9b7c0d4c1c1a64b41ff05f45934f23be61e8756c059"
+    },
+    {
+      "path": "work/private/u36/device/pre.json",
+      "role": "pre-boot Android state",
+      "status": "selected",
+      "bytes": 2321,
+      "sha256": "8103c91063b4f76c8ecf9276aeb61e2904b294492234a40e71df30fd10140678"
+    },
+    {
+      "path": "work/private/u36/device/post.json",
+      "role": "post-boot Android state",
+      "status": "selected",
+      "bytes": 2391,
+      "sha256": "fe03e69aa9b64c43b767a38096a3ac50638c56f071e01cb66aeed62403575d22"
+    },
+    {
+      "path": "work/private/u36/device/trial.json",
+      "role": "single-use trial summary",
+      "status": "selected",
+      "bytes": 1692,
+      "sha256": "c1c943f73aaf6fbc3941b35846c10b6a03808166a3244b5d9cb1f94cb90fd993"
+    },
+    {
+      "path": "work/private/u36/device/timeline.jsonl",
+      "role": "device trial timeline",
+      "status": "selected",
+      "bytes": 2562,
+      "sha256": "5e1f6b04b265a0837cb6e313049a3f2a72e672e1d2d5c5f82eb7f9a354b62248"
+    },
+    {
+      "path": "work/private/u36/device/commands.jsonl",
+      "role": "all host commands",
+      "status": "selected",
+      "bytes": 109449,
+      "sha256": "a64c359ffb39efbc251b08172ce1fd61b7b52042a4eae68239994d92a85af9a4"
+    },
+    {
+      "path": "work/private/u36/device/command-audit.json",
+      "role": "command safety audit",
+      "status": "selected",
+      "bytes": 973,
+      "sha256": "f3bca216f99eb04eb39a1e8e3a05986be033e96addca2aa7f242a70b0ba427ad"
+    },
+    {
+      "path": "work/private/u36/device/capture.log",
+      "role": "capture process log",
+      "status": "selected",
+      "bytes": 1010,
+      "sha256": "db7b7d7268253b7aeceb558a33efc8de532eed62d311571122fd08c0971964df"
+    },
+    {
+      "path": "work/private/u36/evidence/usb-raw.bin",
+      "role": "private raw CDC evidence copy",
+      "status": "selected",
+      "bytes": 147220,
+      "sha256": "8291f936da6b8beb446988d8d5722732e4a8635dc4e34f6cc13e8268b751817f"
+    },
+    {
+      "path": "work/private/u36/evidence/snapshot.4kn",
+      "role": "real 28,672 B GPT snapshot",
+      "status": "selected",
+      "bytes": 28672,
+      "sha256": "4a5bf507b25f8274dd523df7e21d42097b3b6d9f6d65089f70677420ba7e830e"
+    },
+    {
+      "path": "work/private/u36/evidence/pmbr.raw",
+      "role": "PMBR block",
+      "status": "selected",
+      "bytes": 4096,
+      "sha256": "aef3f7bf7eb24a99ed12d2ad4a5d7a9519fdffa9d63aa4b6eb1f1aee0e01af18"
+    },
+    {
+      "path": "work/private/u36/evidence/primary-header.raw",
+      "role": "primary GPT header",
+      "status": "selected",
+      "bytes": 4096,
+      "sha256": "d166ab88821cb80f680efb1457ccbdc7774ade709e1ffa05f6b45ad653e300a7"
+    },
+    {
+      "path": "work/private/u36/evidence/primary-entries.raw",
+      "role": "primary entries first 4 KiB",
+      "status": "selected",
+      "bytes": 4096,
+      "sha256": "e8a4fb8f21f13ede674e3c4fc5140ec29ec0689c2b050f4e34ec3d8ff90267e3"
+    },
+    {
+      "path": "work/private/u36/evidence/primary-continuation.raw",
+      "role": "primary entries second 4 KiB",
+      "status": "selected",
+      "bytes": 4096,
+      "sha256": "fb2ccf503363a731d1710b4fe60e6de4b2d8ec3704ef038b445cd443be0569cf"
+    },
+    {
+      "path": "work/private/u36/evidence/backup-entries.raw",
+      "role": "backup entries first 4 KiB",
+      "status": "selected",
+      "bytes": 4096,
+      "sha256": "e8a4fb8f21f13ede674e3c4fc5140ec29ec0689c2b050f4e34ec3d8ff90267e3"
+    },
+    {
+      "path": "work/private/u36/evidence/backup-continuation.raw",
+      "role": "backup entries second 4 KiB",
+      "status": "selected",
+      "bytes": 4096,
+      "sha256": "fb2ccf503363a731d1710b4fe60e6de4b2d8ec3704ef038b445cd443be0569cf"
+    },
+    {
+      "path": "work/private/u36/evidence/backup-header.raw",
+      "role": "backup GPT header",
+      "status": "selected",
+      "bytes": 4096,
+      "sha256": "060745c6b7da09c47262edff2ecb3932afb93e3a34128a1a63287637103ab131"
+    },
+    {
+      "path": "work/private/u36/evidence/probe-prefix-captured.txt",
+      "role": "captured U2 preamble frames 4-26",
+      "status": "selected",
+      "bytes": 3401,
+      "sha256": "0d87bf36cc780ada2ab01a54f492eb5931b4bb4fd829503ed69b4c2c04e8ff9d"
+    },
+    {
+      "path": "work/private/u36/evidence/gpt-frames-27-478.txt",
+      "role": "captured GPT export frames",
+      "status": "selected",
+      "bytes": 139429,
+      "sha256": "db1a96e73681e14aa10836008d1ad0db48e674b5563ca6f0eeaf62bad64cf931"
+    },
+    {
+      "path": "work/private/u36/evidence/gpt-analysis.json",
+      "role": "private GPT analysis copy",
+      "status": "selected",
+      "bytes": 25913,
+      "sha256": "261f0cf354750319abe9fc14cf2a100bdb991094dc3ec6a6437119210f80fdb9"
+    },
+    {
+      "path": "work/private/u36/evidence/device-pins.json",
+      "role": "private pins copy",
+      "status": "selected",
+      "bytes": 5569,
+      "sha256": "278e30d5bec7636a869f99abd3f616dfa43c57ed516d84f001f02f47df6ca4b8"
+    },
+    {
+      "path": "work/private/u36/evidence/trial.json",
+      "role": "private trial summary copy",
+      "status": "selected",
+      "bytes": 1692,
+      "sha256": "c1c943f73aaf6fbc3941b35846c10b6a03808166a3244b5d9cb1f94cb90fd993"
+    },
+    {
+      "path": "work/private/u36/driver-build.log",
+      "role": "RAM driver rebuild log",
+      "status": "selected",
+      "bytes": 1366,
+      "sha256": "998d89e98eb6c0bf7feccbb053fcdeed98467215d43990db454a5b6b7d05970a"
+    },
+    {
+      "path": "work/private/u36/fv-build.log",
+      "role": "FV rebuild baseline replay log",
+      "status": "selected",
+      "bytes": 1172,
+      "sha256": "a98849d6e296abcc593ab05a816837870e8db748e7b539d6a59940c02aad78b5"
+    },
+    {
+      "path": "work/private/u36/fw-delta.log",
+      "role": "firmware delta log",
+      "status": "selected",
+      "bytes": 3928,
+      "sha256": "1bd95221684554c722363b7e2c2ad769893d0a513b3d3c7f09f860ced6febafb"
+    },
+    {
+      "path": "work/private/u36/image-build.log",
+      "role": "UEFI image build log",
+      "status": "selected",
+      "bytes": 1604,
+      "sha256": "5f6d9637d32d30093d45167ddb4baee1171b89db3735af8a4e03f89f2ec2e0bf"
+    },
+    {
+      "path": "work/private/u36/stage.txt",
+      "role": "selected U3.6 stage path",
+      "status": "selected",
+      "bytes": 25,
+      "sha256": "282af7b4c8f9ca784537cd38ad85fed9fc034bd9b53ce2ca37c70bdf60b08eae"
+    },
+    {
+      "path": "work/private/u36/pre-boot-check.txt",
+      "role": "pre-boot read-only check",
+      "status": "selected",
+      "bytes": 3207,
+      "sha256": "98a10778c17f18557ce3773c60ea8db8f2a9c6b068a9942ec2b8041992a1eb59"
+    },
+    {
+      "path": "work/private/u36/verify-frozen-u36.txt",
+      "role": "frozen volume stat/mount check",
+      "status": "selected",
+      "bytes": 2438,
+      "sha256": "554353a0c8f409f0d8c69b1c53e468a022a38ab6dcac34ed77d06174742d6737"
+    },
+    {
+      "path": "work/private/u36/u36_trial.py",
+      "role": "single-use trial host script",
+      "status": "selected",
+      "bytes": 18273,
+      "sha256": "6bfba0cf3b0185ff722bec926c9a908acc5d8e0684b366aca4a41c85c08e2541"
+    },
+    {
+      "path": "work/private/u36/capture_cdc.py",
+      "role": "independent CDC capture host script",
+      "status": "selected",
+      "bytes": 4102,
+      "sha256": "c1a1b21accda157323b984a58f13d58416d2059f73dcfec719490bfa6c7416be"
+    },
+    {
+      "path": "work/private/u36/analyze_u36.py",
+      "role": "offline GPT analysis script",
+      "status": "selected",
+      "bytes": 17337,
+      "sha256": "1f1a7f1562a97c24ba1d28a1bb627c8620d6bd6db82d84b0cbc0d9e9d6731de0"
+    },
+    {
+      "path": "work/private/u36/verify_artifact.py",
+      "role": "artifact verification script",
+      "status": "selected",
+      "bytes": 5201,
+      "sha256": "2762251b025085e5c1df1cd4af09572278bc7ecc65222ca77eab1241d8ba63c2"
+    },
+    {
+      "path": "work/private/u36/build_payload.py",
+      "role": "payload rebuild script",
+      "status": "selected",
+      "bytes": 6297,
+      "sha256": "bda26e83997df3b3c839c02de657e784871c85ee948a49e11fcc4c6b4c276249"
+    },
+    {
+      "path": "work/private/u36/package_uefi.py",
+      "role": "UEFI packaging script",
+      "status": "selected",
+      "bytes": 7417,
+      "sha256": "93842edc0c642ceb9066209add2e318e2b90e7fd5d463015c0f37b0c4e6324f9"
+    },
+    {
+      "path": "work/private/u36/preflight_u36.py",
+      "role": "independent image preflight script",
+      "status": "selected",
+      "bytes": 11457,
+      "sha256": "a38302111e773c45f23d71c7bc482eec4316e1ecf98b1b5358668e071752989a"
+    },
+    {
+      "path": "work/private/u36/audit_trial_commands.py",
+      "role": "command audit script",
+      "status": "selected",
+      "bytes": 3017,
+      "sha256": "d99226d09308721c97f933a378497d82018e78bbd5e7192ce882f65b581762a6"
+    },
+    {
+      "path": "work/private/u36/download_artifact.ps1",
+      "role": "artifact download script",
+      "status": "selected",
+      "bytes": 2289,
+      "sha256": "73a22fd385c715b56991c3d5278a917d51342a7ea7268d50d0a880d66b040c0b"
+    },
+    {
+      "path": "outputs/U3.6-report.md",
+      "role": "U3.6 final report",
+      "status": "selected",
+      "bytes": 26193,
+      "sha256": "7daba7b3e06a58d6bb27b216cf16dad581828c898446e7a6e46f523175e48f11"
+    },
+    {
+      "path": "outputs/U3.6-handover.md",
+      "role": "U3.6 handover",
+      "status": "selected",
+      "bytes": 7451,
+      "sha256": "f461bb1eeb0de6bd2760477ba0946ceac04aae7fa8cd4c5457c471767028b821"
+    },
+    {
+      "path": "outputs/U3.6-acceptance.json",
+      "role": "U3.6 acceptance matrix",
+      "status": "selected",
+      "bytes": 5175,
+      "sha256": "f3357cbd027d16326abf38ff08d106b5115721983b1c246da86ec7c274eba2a4"
+    },
+    {
+      "path": "outputs/U3.6-evidence-summary.json",
+      "role": "sanitized U3.6 evidence summary",
+      "status": "selected",
+      "bytes": 10146,
+      "sha256": "e715bbf4a524a9fac53b23849652a7da84f3e94f88600351995e9fa1d912e0cb"
+    }
+  ],
+  "note": "Private identifiers remain only in private files; paths are listed for local review. U3.6.sha256 covers the sanitized output set."
+}

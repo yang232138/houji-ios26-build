@@ -1,0 +1,184 @@
+{
+  "schema": "houji-u36-acceptance-v1",
+  "generated_utc": "2026-12-31T12:21:07.479154+00:00",
+  "overall": "PARTIAL_PASS",
+  "summary": "U3.6 core device evidence and GPT validation PASS; strict CDC full log PARTIAL because preamble frames 0-3 were not captured; no retry or second boot.",
+  "counts": {
+    "PASS": 13,
+    "PARTIAL": 1,
+    "BLOCKED": 1
+  },
+  "items": [
+    {
+      "id": "U3.6-01",
+      "area": "baseline",
+      "check": "U3.5 selected artifacts and frozen volumes unchanged",
+      "status": "PASS",
+      "evidence": [
+        "U3.5 hashes match 96c9720 baseline",
+        "frozen stat identical to U3.4 final",
+        "NO_FROZEN_HFS_MOUNT"
+      ]
+    },
+    {
+      "id": "U3.6-02",
+      "area": "device-pre",
+      "check": "Android pre-state, battery, slot, no active fastboot/CDC",
+      "status": "PASS",
+      "evidence": [
+        "houji / 23127PN0CC / Android 16 / slot _a",
+        "battery 100% USB powered",
+        "fastboot empty, serial ports empty"
+      ]
+    },
+    {
+      "id": "U3.6-03",
+      "area": "build",
+      "check": "U3.6 minimal source and cloud build",
+      "status": "PASS",
+      "evidence": [
+        "code commits a25e04b + 11ee0a7",
+        "run 52960238673 success",
+        "artifact 18326684859 digest 1bd03883"
+      ]
+    },
+    {
+      "id": "U3.6-04",
+      "area": "kernel",
+      "check": "Kernel audit and source/link proof",
+      "status": "PASS",
+      "evidence": [
+        "kernel 700e56fc 24,219,704 B arm64e",
+        "undefined=0",
+        "sealed pins zero; data mode 0; rdev -1",
+        "U3.6 markers present"
+      ]
+    },
+    {
+      "id": "U3.6-05",
+      "area": "uefi",
+      "check": "Payload, firmware, image and independent preflight",
+      "status": "PASS",
+      "evidence": [
+        "payload 22729ccf; guard 3,455 B",
+        "firmware difference only RAM driver/compact",
+        "image 07674187 52,826,112 B",
+        "gate-u36.json PASS"
+      ]
+    },
+    {
+      "id": "U3.6-06",
+      "area": "safety",
+      "check": "Exactly one fastboot boot; no flash/erase/format",
+      "status": "PASS",
+      "evidence": [
+        "command audit PASS",
+        "boot_commands=1; adb_bootloader=1; fastboot_reboot=0",
+        "forbidden=0; banned token hits=0"
+      ]
+    },
+    {
+      "id": "U3.6-07",
+      "area": "ufs",
+      "check": "Native U2 read-only UFS probe",
+      "status": "PASS",
+      "evidence": [
+        "capacity lun=0 last=61951999 block=4096",
+        "TUR/CAPACITY/primary/entries/backup/mirror/repeat complete",
+        "gpt verified=1"
+      ]
+    },
+    {
+      "id": "U3.6-08",
+      "area": "gpt",
+      "check": "Main and backup GPT complete two-round raw export",
+      "status": "PASS",
+      "evidence": [
+        "frame 27-478 complete",
+        "2 manifests, 448 pieces, 2 seals",
+        "rounds equal; snapshot 4a5bf507"
+      ]
+    },
+    {
+      "id": "U3.6-09",
+      "area": "layout",
+      "check": "Real userdata/super_ext boundaries and adjacency",
+      "status": "PASS",
+      "evidence": [
+        "userdata slot 33 2260480-61427706",
+        "super_ext slot 34 61427707-61951994",
+        "adjacency and last usable pass"
+      ]
+    },
+    {
+      "id": "U3.6-10",
+      "area": "pins",
+      "check": "Real device identity pins captured and reviewable",
+      "status": "PASS",
+      "evidence": [
+        "private device-pins.json SHA 278e30d5",
+        "disk/partition GUIDs stored privately",
+        "pins captured only; not installed"
+      ]
+    },
+    {
+      "id": "U3.6-11",
+      "area": "cdc",
+      "check": "USB CDC automatic GPT export/complete data",
+      "status": "PASS",
+      "evidence": [
+        "raw 147,220 B; limit 8 MiB",
+        "GPT frames 27-478 complete",
+        "two rounds equal"
+      ]
+    },
+    {
+      "id": "U3.6-12",
+      "area": "cdc",
+      "check": "Strict full CDC log with all 27 preamble frames",
+      "status": "PARTIAL",
+      "evidence": [
+        "frames captured 4-498",
+        "missing preamble frames 0-3",
+        "strict Decoder sequence_or_nonce; no retry"
+      ]
+    },
+    {
+      "id": "U3.6-13",
+      "area": "android",
+      "check": "Android automatic recovery",
+      "status": "PASS",
+      "evidence": [
+        "344.88 s after boot",
+        "boot ID changed",
+        "slot _a; /data F2FS rw; same serial; by-name unchanged"
+      ]
+    },
+    {
+      "id": "U3.6-14",
+      "area": "data",
+      "check": "Native Data/launcher/write authorization remains disabled",
+      "status": "PASS",
+      "evidence": [
+        "u31Manifest/u35Manifest zero",
+        "mode 0/rdev -1/device empty",
+        "launcher not installed; deployment_permitted=false"
+      ]
+    },
+    {
+      "id": "U3.6-15",
+      "area": "next-stage",
+      "check": "Remaining constraints documented",
+      "status": "BLOCKED",
+      "evidence": [
+        "no unixnu and no unallocated LBA",
+        "guard 3,455 B insufficient for future overlays",
+        "real pins not installed; Data remains blocked"
+      ]
+    }
+  ],
+  "scope": "real device U3.6 single RAM-only boot plus independent offline/cloud checks",
+  "device_run": true,
+  "boot_count": 1,
+  "write_commands": 0
+}
