@@ -1,0 +1,496 @@
+{
+  "format": "houji-u35-artifact-manifest-v1",
+  "generated_from": "local read-only handoff audit on 2026-12-31",
+  "branch": "ci/userdata-u3",
+  "head_commit": "9e83a9c6258136e9835fb4d5a11bfb65beb5f028",
+  "workflow_run": "52945540123",
+  "workflow_run_attempt": 2,
+  "workflow_run_conclusion": "success",
+  "github_artifact_digests": {
+    "houji-u35-kernel": {
+      "id": 18323034001,
+      "digest": "sha256:8fd08f11daedc98e7777738e305cc1bdf595739022cc008c1bea764adbe24eab",
+      "size_bytes": 9895295
+    },
+    "houji-u35-launch": {
+      "id": 18322331330,
+      "digest": "sha256:be1140daf1f60ce62a98512513be372bdbc1851e799c21e3328524e2a5d323c8",
+      "size_bytes": 46614
+    }
+  },
+  "entries": [
+    {
+      "path": "work/private/u35/release.zip",
+      "role": "selected GitHub kernel artifact archive",
+      "status": "selected",
+      "exists": true,
+      "bytes": 9895295,
+      "sha256": "8fd08f11daedc98e7777738e305cc1bdf595739022cc008c1bea764adbe24eab",
+      "note": "GitHub artifact 18323034001 digest sha256:8fd08f11daedc98e7777738e305cc1bdf595739022cc008c1bea764adbe24eab; size 9,895,295"
+    },
+    {
+      "path": "work/private/u35/release/kernel.macho",
+      "role": "selected final XNU arm64e kernel",
+      "status": "selected",
+      "exists": true,
+      "bytes": 24219424,
+      "sha256": "9b4cd32ab4919be246d45c48c8180d4f0c0618f09554ebbd79d418d11e906662",
+      "note": "embedded in final UEFI image as Payloads/kernel.macho"
+    },
+    {
+      "path": "work/private/u35/release/kernel-receipt.json",
+      "role": "selected kernel build receipt",
+      "status": "selected",
+      "exists": true,
+      "bytes": 6284,
+      "sha256": "1e81f253be2c6a60fec911dca2eeca4d25ee14422d695ef8046246bcd38118f8",
+      "note": "commit 9e83a9c...; run 52945540123"
+    },
+    {
+      "path": "work/private/u35/release/u35-link.json",
+      "role": "selected kernel link proof",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1711,
+      "sha256": "6e132293a1bc7daafa968d808970bd2c299dccf5d1f96fbdc1334448903291c3",
+      "note": "equals cloud-proof-ok.json; 12 input hashes, 5 required symbols, undefined=0"
+    },
+    {
+      "path": "work/private/u35/release/u35-addresses.txt",
+      "role": "selected kernel nlist address dump",
+      "status": "selected",
+      "exists": true,
+      "bytes": 4685431,
+      "sha256": "0f4f35556cb04e956eb59e49edec22f652b13bbf1901b4aa1c62adbaec70daf3"
+    },
+    {
+      "path": "work/private/u35/release/u35-undefined.txt",
+      "role": "selected kernel undefined-symbol list",
+      "status": "selected",
+      "exists": true,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "note": "empty, zero undefined"
+    },
+    {
+      "path": "work/private/u35/release/u35Transfer.S",
+      "role": "selected kernel disassembly excerpt",
+      "status": "selected",
+      "exists": true,
+      "bytes": 6518,
+      "sha256": "98f77e4f8aa004e25ca7584ab7bc858f1ebfcf6ea8838c832f00a3542f790209"
+    },
+    {
+      "path": "work/private/u35/release/u35Sync.S",
+      "role": "selected kernel disassembly excerpt",
+      "status": "selected",
+      "exists": true,
+      "bytes": 3113,
+      "sha256": "54ac6584f2da2365e236182660e8fd89bf1374958d0932e8a5c5afd178691c92"
+    },
+    {
+      "path": "work/private/u35/release/u35Publish.S",
+      "role": "selected kernel disassembly excerpt",
+      "status": "selected",
+      "exists": true,
+      "bytes": 31631,
+      "sha256": "735a2240e3d415fd1f7b3e0f0ef33f5fbdec91c9743b80d24be3550c33f18124"
+    },
+    {
+      "path": "work/private/u35/release/houji_ufs_root_attach.S",
+      "role": "selected kernel disassembly excerpt",
+      "status": "selected",
+      "exists": true,
+      "bytes": 52729,
+      "sha256": "900bbe3f94491f673fd88f7dae5b63620c7715fcb262196a01a813d3d9550c9a"
+    },
+    {
+      "path": "work/private/u35/release/NativeDataEE4read.S",
+      "role": "selected kernel disassembly excerpt",
+      "status": "selected",
+      "exists": true,
+      "bytes": 9368,
+      "sha256": "549915c6bce13df1f478a3fe8b0c02af9c7e00554c5a115a1600453fc1245518"
+    },
+    {
+      "path": "work/private/u35/release/hostRead4k.S",
+      "role": "selected kernel disassembly excerpt",
+      "status": "selected",
+      "exists": true,
+      "bytes": 3936,
+      "sha256": "f6894d6f964715799ecca2db8a84368aa54be3efdf9197d79bdedb94ec4814e9"
+    },
+    {
+      "path": "work/private/u35/pidfinal.zip",
+      "role": "selected GitHub launcher artifact archive",
+      "status": "selected",
+      "exists": true,
+      "bytes": 46614,
+      "sha256": "be1140daf1f60ce62a98512513be372bdbc1851e799c21e3328524e2a5d323c8",
+      "note": "GitHub artifact 18322331330 digest sha256:be1140daf1f60ce62a98512513be372bdbc1851e799c21e3328524e2a5d323c8; size 46,614"
+    },
+    {
+      "path": "work/private/u35/pidfinal/houji35-launch",
+      "role": "selected final post-init launcher (dynamic arm64e)",
+      "status": "selected",
+      "exists": true,
+      "bytes": 72192,
+      "sha256": "717a2b4f05d9a62e1d3c832c8e41bc2176a4744abae347dfe127cf1a66cc9d3d",
+      "note": "signed/adhoc; not installed in final image or candidate root"
+    },
+    {
+      "path": "work/private/u35/pidfinal/pid1-dynamic",
+      "role": "selected launcher pre-codesign/same output copy",
+      "status": "selected",
+      "exists": true,
+      "bytes": 72192,
+      "sha256": "717a2b4f05d9a62e1d3c832c8e41bc2176a4744abae347dfe127cf1a66cc9d3d",
+      "note": "byte-identical to houji35-launch"
+    },
+    {
+      "path": "work/private/u35/pidfinal/pid1-dynamic.candidate",
+      "role": "selected launcher signed candidate copy",
+      "status": "selected",
+      "exists": true,
+      "bytes": 72192,
+      "sha256": "717a2b4f05d9a62e1d3c832c8e41bc2176a4744abae347dfe127cf1a66cc9d3d",
+      "note": "byte-identical to houji35-launch"
+    },
+    {
+      "path": "work/private/u35/pidfinal/dynamic.json",
+      "role": "launcher Mach-O audit result",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1260,
+      "sha256": "af694da940c9671f320403cba66ea02cc2e01083f2761cf9e12c12e888a006d9"
+    },
+    {
+      "path": "work/private/u35/pidfinal/launcher.txt",
+      "role": "launcher codesign/otool audit log",
+      "status": "selected",
+      "exists": true,
+      "bytes": 3696,
+      "sha256": "4fbf4ed8f01c6f54c2abb96e5681f67430bfae753fd744188f8bd5c30f5b14ba"
+    },
+    {
+      "path": "work/private/u35/pidfinal/pid1-static.candidate",
+      "role": "static launcher candidate (not selected)",
+      "status": "not_selected",
+      "exists": true,
+      "bytes": 54400,
+      "sha256": "84de5bf1b12338ffc75dacd1e263e8f5b988918bf5be7c3a3d3bc97de0611547",
+      "note": "static.json empty; final chosen variant is dynamic with LC_MAIN/dyld/libSystem"
+    },
+    {
+      "path": "work/private/u35/candidate-final/resource-u35.img",
+      "role": "final offline UEFI fit image (not a deployable native Data image)",
+      "status": "selected",
+      "exists": true,
+      "bytes": 52822016,
+      "sha256": "57537a78328ffc0ae205cc08f3ff9cf248e1e5abb15c3eb65ea2481db50d9964",
+      "note": "image sha 57537a...; CRC32 5501d682; boot_profile offline U3.1.1 RAM handoff only; launcher_in_root=false; native_mode=false; deployment_permitted=false"
+    },
+    {
+      "path": "work/private/u35/candidate-final/payload.img",
+      "role": "final embedded FAT payload",
+      "status": "selected",
+      "exists": true,
+      "bytes": 68153344,
+      "sha256": "7aff640549e1a84b6241e48b4e2a66937a1837f180ef1c0124276104ad6e0dbf",
+      "note": "payload sha 7aff6405...; full FAT readback and audit passed"
+    },
+    {
+      "path": "work/private/u35/candidate-final/payload.json",
+      "role": "final payload metadata and boot args",
+      "status": "selected",
+      "exists": true,
+      "bytes": 9237,
+      "sha256": "ddad0704658948d65b81022631ff4c1ca9d09178ca37aa4dfc8a7d6358fafda0"
+    },
+    {
+      "path": "work/private/u35/candidate-final/resource-u35.json",
+      "role": "final image metadata",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1604,
+      "sha256": "cc2bf2edd951472cfcd554b372bb3c65f2b4f2b783532129c2ec159eb14cac18"
+    },
+    {
+      "path": "work/private/u35/candidate-final/candidate.fd",
+      "role": "final candidate UEFI firmware with RAM payload driver",
+      "status": "selected",
+      "exists": true,
+      "bytes": 3145728,
+      "sha256": "b134d37fefe24a339c37ff50be9cc8d117c8ac089a9cdbe4dc2c875093e6da2d",
+      "note": "different from reference.fd; only RAM payload driver delta"
+    },
+    {
+      "path": "work/private/u35/candidate-final/reference.fd",
+      "role": "baseline reference firmware extracted from U3.1.1 image",
+      "status": "selected",
+      "exists": true,
+      "bytes": 3145728,
+      "sha256": "8b608a371860179e50cccbda5ed9f619c522a41f8a0f7fef33307b7718cf4e5a"
+    },
+    {
+      "path": "work/private/u35/candidate-final/fw.json",
+      "role": "firmware delta record",
+      "status": "selected",
+      "exists": true,
+      "bytes": 3928,
+      "sha256": "c7844abf7061b79b9f272e102358ce9884cd044812a87885956f2a0e95b9b3ad"
+    },
+    {
+      "path": "work/private/u35/gate-candidate-final.json",
+      "role": "final offline preflight gate",
+      "status": "selected",
+      "exists": true,
+      "bytes": 955,
+      "sha256": "863aecb4240397ea994b1b5dc2780d93b1cb798b80871499c69af31b21b2efca",
+      "note": "PASS; device NOT_RUN; deployment_permitted=false"
+    },
+    {
+      "path": "work/private/u35/delta311-candidate-final.json",
+      "role": "final firmware delta summary",
+      "status": "selected",
+      "exists": true,
+      "bytes": 3928,
+      "sha256": "6c20c1c83f5865899118465fac8c5fbba842af04439f7333ecaf8b3d1ed445f3"
+    },
+    {
+      "path": "work/private/u35/fv-candidate-final.log",
+      "role": "final firmware encode/delta log",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1172,
+      "sha256": "9f3554a06c0f4aa783da619e658c1338be28b4e84cded165744699522ac677b0",
+      "note": "PASS: every archived firmware assembly stage reproduced exactly"
+    },
+    {
+      "path": "work/private/u35/build-candidate-final.log",
+      "role": "final driver build/delta log",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1366,
+      "sha256": "fafbc5863d96e1ce9d1464241872fb5c805cd46bb1e7ff8a5f2355faec23b63c"
+    },
+    {
+      "path": "work/private/u35/image-candidate-final.log",
+      "role": "final image build log",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1604,
+      "sha256": "cc2bf2edd951472cfcd554b372bb3c65f2b4f2b783532129c2ec159eb14cac18"
+    },
+    {
+      "path": "work/private/u35/fit-candidate-final.txt",
+      "role": "final fit/margin log",
+      "status": "selected",
+      "exists": true,
+      "bytes": 627,
+      "sha256": "c4db60df8663da3fa103a6ec8c8f5786cb939a7df78e89740f9000d88332fcd4",
+      "note": "guard_remaining 3735; remaining_clusters 488; kernel_delta 19744"
+    },
+    {
+      "path": "work/private/u35/regression.txt",
+      "role": "final host regression log",
+      "status": "selected",
+      "exists": true,
+      "bytes": 643,
+      "sha256": "392fbbc100773f806806e265b0198984eab3f33137cc67fadb98002c81c99b11",
+      "note": "187 launch checks; adapter 6 syscall scenarios; U35 driver/callback/RO/asan/ubsan"
+    },
+    {
+      "path": "work/private/u35/usb-replay.txt",
+      "role": "CDC/U2 host replay log",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1137,
+      "sha256": "cd622a815bd3251d6c4305339e40c2cc9e87c748ddf7c99072080cf5ef82726b"
+    },
+    {
+      "path": "work/private/u35/cdc-proof.json",
+      "role": "CDC independence proof summary",
+      "status": "selected",
+      "exists": true,
+      "bytes": 172,
+      "sha256": "53d9c05dd66a8275998c7c3ddcca335ebc164fa4649ec3d0652da4edc38ac885"
+    },
+    {
+      "path": "work/private/u35/verify-consistency.json",
+      "role": "handoff re-verification: archive digests, symbols, launcher equality",
+      "status": "selected",
+      "exists": true,
+      "bytes": 5320,
+      "sha256": "bd8d5cb1753a214b9cc1b3b749b857040237ea9caed9921535e10c3b9a535142"
+    },
+    {
+      "path": "work/private/u35/verify-kernel-audit.json",
+      "role": "handoff re-verification: kernel audit",
+      "status": "selected",
+      "exists": true,
+      "bytes": 4129,
+      "sha256": "9566d5aeb84c7894a09952afec117f2462470341425a912922cc51be6cc2210b"
+    },
+    {
+      "path": "work/private/u35/verify-launcher-audit.json",
+      "role": "handoff re-verification: launcher audit",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1260,
+      "sha256": "af694da940c9671f320403cba66ea02cc2e01083f2761cf9e12c12e888a006d9"
+    },
+    {
+      "path": "work/private/u35/verify_final_image.py",
+      "role": "handoff independent image/FAT verification script",
+      "status": "selected",
+      "exists": true,
+      "bytes": 5881,
+      "sha256": "f08e1ab08e114e0af225c6d20384a97d9b4ed79dbd534def554176f4eada4951"
+    },
+    {
+      "path": "work/private/u35/verify-final-image.txt",
+      "role": "handoff independent image/FAT verification output",
+      "status": "selected",
+      "exists": true,
+      "bytes": 916,
+      "sha256": "5185f56945b2c717f52a2fa63a8b7b92be5c0a0339d3e319f59c8e70fa3ccb31"
+    },
+    {
+      "path": "work/private/u35/verify-sources-lf.txt",
+      "role": "handoff 12 generated-input hash verification output",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1297,
+      "sha256": "0d71ecb8585839a48a92c7efe8e05586e17c053b45386265da3e203b09b726a6"
+    },
+    {
+      "path": "work/private/u35/verify-frozen.txt",
+      "role": "handoff frozen-image stat/mount verification output",
+      "status": "selected",
+      "exists": true,
+      "bytes": 722,
+      "sha256": "c1bc361bb19bf353aad257ca8ae0370285da3bf266fb89f29de163ec53eb3168"
+    },
+    {
+      "path": "work/private/u35/frozen-metadata.json",
+      "role": "U3.5 frozen metadata comparison record",
+      "status": "selected",
+      "exists": true,
+      "bytes": 277,
+      "sha256": "892fb73a91b2e69357a0a1ebdfdadd744d66fae2e523b1cef1782dc1a0b8ae03"
+    },
+    {
+      "path": "work/private/u35/current-frozen-stat.txt",
+      "role": "handoff frozen image stat comparison",
+      "status": "selected",
+      "exists": true,
+      "bytes": 364,
+      "sha256": "c8bd7c3ac39dddea08e3963018ce0b2c0de03f5671d7caeaad9802d5c1c9afe7"
+    },
+    {
+      "path": "work/private/u35/expected-frozen-stat.txt",
+      "role": "U3.4 frozen stat reference copy",
+      "status": "selected",
+      "exists": true,
+      "bytes": 364,
+      "sha256": "c8bd7c3ac39dddea08e3963018ce0b2c0de03f5671d7caeaad9802d5c1c9afe7"
+    },
+    {
+      "path": "work/private/u35/github-live-run.json",
+      "role": "live GitHub API run/artifact metadata",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1841,
+      "sha256": "3eb4cd4dd52a6993e14ad455a6727a2c44ff0e6be6d641ec5e250ae5db107ff0"
+    },
+    {
+      "path": "work/private/u35/github-live-attempts.json",
+      "role": "live GitHub API attempt step states",
+      "status": "selected",
+      "exists": true,
+      "bytes": 4933,
+      "sha256": "283c842c91e6e82c125194a595fbbcdbbcf60652ea0efbeb35f40e994d1b3c8a"
+    },
+    {
+      "path": "work/private/u35/private-system-delta.tar",
+      "role": "private, uninstalled System overlay proposal",
+      "status": "proposal_not_installed",
+      "exists": true,
+      "bytes": 81920,
+      "sha256": "4fbb244665391c624560b79a0b45e6bc92ec12b886925af801327fc95770b5c5",
+      "note": "contains keybagd plist + launcher + rc; 3 members; NOT committed; launchd/init not changed; runtime NOT_RUN"
+    },
+    {
+      "path": "work/private/u35/private-overlay-proof.json",
+      "role": "private overlay proposal proof",
+      "status": "proposal_not_installed",
+      "exists": true,
+      "bytes": 401,
+      "sha256": "2d80a2bc541842c5ff32eb980c90459b8bd8fc16cd683873cad2dd74efc27a72"
+    },
+    {
+      "path": "houji/ci/userdata-u3/u34/u34-data-dirs.tar",
+      "role": "legacy U3.4 Data directory overlay",
+      "status": "proposal_not_installed",
+      "exists": true,
+      "bytes": 61440,
+      "sha256": "6cf556d7239d5fdd23c67f831b967c6e1cf810a9289bfe8a67003cd63593d054",
+      "note": "104 members; not installed in candidate/current final image"
+    },
+    {
+      "path": "work/private/u35/linked.zip",
+      "role": "pre-final ec270a kernel rehearsal artifact",
+      "status": "not_selected",
+      "exists": true,
+      "bytes": 9040284,
+      "sha256": "763f3769c974664afb8750a25c87d65dc42f2eeffe9e8c27f7dcb66d65a02d00",
+      "note": "kernel sha 17d46...; run 52905546458; used only by uefi-candidate/fit rehearsal, not final"
+    },
+    {
+      "path": "work/private/u35/linked/kernel.macho",
+      "role": "pre-final ec270a rehearsal kernel",
+      "status": "not_selected",
+      "exists": true,
+      "bytes": 24219424,
+      "sha256": "17d46fb1dccaab07cef745fb2928cc1804f735e902758294660dbf0c7c9efa2a",
+      "note": "sha 17d46...; not final"
+    },
+    {
+      "path": "work/private/u35/cloud-proof-attempt1.json",
+      "role": "attempt-1 kernel link proof (no retained binary)",
+      "status": "not_selected",
+      "exists": true,
+      "bytes": 1711,
+      "sha256": "e93d623389806d4c668bd97d6d8da4a6c690998dea5578b73a1197aabceb2d1e",
+      "note": "kernel sha 7c333...; commit 9e83a9c; run 52945540123 attempt 1; upload failed; not selected"
+    },
+    {
+      "path": "work/private/u35/cloud-proof-ok.json",
+      "role": "selected kernel proof copy",
+      "status": "selected",
+      "exists": true,
+      "bytes": 1711,
+      "sha256": "6e132293a1bc7daafa968d808970bd2c299dccf5d1f96fbdc1334448903291c3",
+      "note": "sha 9b4cd...; equals release/u35-link.json"
+    },
+    {
+      "path": "work/private/u35/launch.zip",
+      "role": "earlier successful launcher archive (pre-final commit)",
+      "status": "earlier_build_equal_binary",
+      "exists": true,
+      "bytes": 46614,
+      "sha256": "2395e04a05273d7d5bde724f4381db2c867229c0900c8b85e28cb58488b47133",
+      "note": "GitHub artifact digest sha256:2395e04a...; inner launcher sha 717a... equals final"
+    },
+    {
+      "path": "work/private/u35/launch/houji35-launch",
+      "role": "earlier successful launcher binary",
+      "status": "earlier_build_equal_binary",
+      "exists": true,
+      "bytes": 72192,
+      "sha256": "717a2b4f05d9a62e1d3c832c8e41bc2176a4744abae347dfe127cf1a66cc9d3d",
+      "note": "sha 717a... equals final pidfinal launcher"
+    }
+  ]
+}

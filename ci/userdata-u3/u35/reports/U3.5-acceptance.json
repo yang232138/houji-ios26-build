@@ -1,0 +1,509 @@
+{
+  "format": "houji-u35-acceptance-v1",
+  "phase": "U3.5",
+  "date": "2026-12-31",
+  "authorization_scope": "OFFLINE_VERIFICATION_ONLY",
+  "device": "NOT_RUN",
+  "head_commit": "9e83a9c6258136e9835fb4d5a11bfb65beb5f028",
+  "branch": "ci/userdata-u3",
+  "workflow_run": "52945540123",
+  "workflow_run_attempt": 2,
+  "workflow_conclusion": "success",
+  "u3_2_deployment_gate": "BLOCKED",
+  "u3_2_recovery_gate": "BLOCKED",
+  "summary": {
+    "final_offline_build_acceptance": "PASS_LIMITED_TO_OFFLINE_FIT_AND_ARTIFACT_PROVENANCE",
+    "native_data_activation": "BLOCKED",
+    "real_device_acceptance": "NOT_RUN",
+    "failed_or_nonfinal_items": [
+      "attempt1 kernel artifact upload failed (resolved by attempt2)",
+      "attempt1 kernel link sha 7c333... not selected",
+      "static launcher candidate not selected",
+      "pre-final rehearsal ec270a kernel 17d46... not selected"
+    ],
+    "not_executed": [
+      "real device boot/fastboot",
+      "real UFS read/write/mount",
+      "launcher PID1/rc runtime",
+      "keybagd/launchd/userland",
+      "real USB CDC logging",
+      "installation of overlays/pins",
+      "new kernel/launcher/UEFI rebuild"
+    ]
+  },
+  "selected_artifacts": {
+    "kernel": {
+      "sha256": "9b4cd32ab4919be246d45c48c8180d4f0c0618f09554ebbd79d418d11e906662",
+      "bytes": 24219424,
+      "crc32": "64a9a4e0",
+      "path": "work/private/u35/release/kernel.macho"
+    },
+    "kernel_archive": {
+      "sha256": "8fd08f11daedc98e7777738e305cc1bdf595739022cc008c1bea764adbe24eab",
+      "bytes": 9895295,
+      "path": "work/private/u35/release.zip",
+      "github_artifact_id": 18323034001
+    },
+    "launcher": {
+      "sha256": "717a2b4f05d9a62e1d3c832c8e41bc2176a4744abae347dfe127cf1a66cc9d3d",
+      "bytes": 72192,
+      "crc32": "9c9ed769",
+      "path": "work/private/u35/pidfinal/houji35-launch"
+    },
+    "launcher_archive": {
+      "sha256": "be1140daf1f60ce62a98512513be372bdbc1851e799c21e3328524e2a5d323c8",
+      "bytes": 46614,
+      "path": "work/private/u35/pidfinal.zip",
+      "github_artifact_id": 18322331330
+    },
+    "uefi_image": {
+      "sha256": "57537a78328ffc0ae205cc08f3ff9cf248e1e5abb15c3eb65ea2481db50d9964",
+      "bytes": 52822016,
+      "crc32": "5501d682",
+      "path": "work/private/u35/candidate-final/resource-u35.img"
+    },
+    "uefi_payload": {
+      "sha256": "7aff640549e1a84b6241e48b4e2a66937a1837f180ef1c0124276104ad6e0dbf",
+      "bytes": 68153344,
+      "crc32": "2fd462b8",
+      "path": "work/private/u35/candidate-final/payload.img"
+    }
+  },
+  "frozen_images": {
+    "system": {
+      "sha256_prefix12": "af5762db3f0f",
+      "bytes": 34359738368,
+      "mode": "0644",
+      "owner": "root:root",
+      "mtime": "2026-12-30T13:50:49.945738576+08:00",
+      "ctime": "2026-12-31T09:56:01.153500785+08:00",
+      "stat_same_as_u34_final": true
+    },
+    "data": {
+      "sha256_prefix12": "99ba20d8009a",
+      "bytes": 4294967296,
+      "mode": "0777",
+      "owner": "ysy:ysy",
+      "mtime": "2026-12-29T08:26:59.640756300+08:00",
+      "ctime": "2026-12-31T09:55:45.034241100+08:00",
+      "stat_same_as_u34_final": true
+    },
+    "whole_sha_recomputed_in_this_handoff": false,
+    "whole_sha_matched_in_u34": true,
+    "mounted": false
+  },
+  "matrix": [
+    {
+      "id": "A1",
+      "area": "git",
+      "check": "branch/HEAD/worktree/remote head consistency",
+      "status": "PASS",
+      "evidence": [
+        "branch ci/userdata-u3",
+        "HEAD 9e83a9c6258136e9835fb4d5a11bfb65beb5f028",
+        "worktree clean at handoff",
+        "GitHub API run head_sha matches"
+      ]
+    },
+    {
+      "id": "A2",
+      "area": "ci",
+      "check": "final workflow run and jobs",
+      "status": "PASS",
+      "evidence": [
+        "run 52945540123 attempt 2 conclusion success",
+        "attempt 1 failed only at kernel artifact upload step",
+        "build job 163929987401 success",
+        "launcher job 163929990514 success"
+      ],
+      "note": "Attempt 1 failure was CI upload; final artifacts are from attempt 2."
+    },
+    {
+      "id": "A3",
+      "area": "ci",
+      "check": "GitHub artifact digests match local packages",
+      "status": "PASS",
+      "evidence": [
+        "houji-u35-kernel artifact 18323034001 digest sha256:8fd08f11daedc98e7777738e305cc1bdf595739022cc008c1bea764adbe24eab",
+        "houji-u35-launch artifact 18322331330 digest sha256:be1140daf1f60ce62a98512513be372bdbc1851e799c21e3328524e2a5d323c8",
+        "local release.zip and pidfinal.zip hashes equal digests"
+      ]
+    },
+    {
+      "id": "A4",
+      "area": "kernel",
+      "check": "selected kernel receipt/commit/run/sha chain",
+      "status": "PASS",
+      "evidence": [
+        "kernel-receipt commit 9e83a9c... run 52945540123",
+        "kernel.macho sha256 9b4cd32ab4919be246d45c48c8180d4f0c0618f09554ebbd79d418d11e906662",
+        "cloud-proof-ok.json equals release/u35-link.json"
+      ]
+    },
+    {
+      "id": "A5",
+      "area": "kernel",
+      "check": "kernel Mach-O audit",
+      "status": "PASS",
+      "evidence": [
+        "arm64e subtype 0xc0000002",
+        "entry 0xfffffff0076c34a8",
+        "24,219,424 bytes",
+        "CRC32 64a9a4e0",
+        "undefined 0",
+        "nlist 91,341",
+        "virtual range 31,260,672 bytes < 402,653,184 kernel window",
+        "independent audit_kernel.py output equals audit-release.json"
+      ]
+    },
+    {
+      "id": "A6",
+      "area": "kernel",
+      "check": "12 generated inputs match cloud link proof",
+      "status": "PASS",
+      "evidence": [
+        "verify-sources-lf.txt",
+        "6 raw matches and 6 CRLF->LF normalized matches",
+        "12/12 match u35-link.json after LF normalization"
+      ]
+    },
+    {
+      "id": "A7",
+      "area": "kernel",
+      "check": "five key symbol addresses",
+      "status": "PASS",
+      "evidence": [
+        "_mdevadd_ops 0xfffffff00770eab4",
+        "_houji_ufs_root_attach 0xfffffff007df9790",
+        "_houji35_data_rdev 0xfffffff007ffc078",
+        "_houji35_data_mode 0xfffffff008236620",
+        "_houji35_data_device 0xfffffff008236624"
+      ]
+    },
+    {
+      "id": "A8",
+      "area": "kernel",
+      "check": "Data registration/transfer/sync code is actually linked",
+      "status": "STATIC_PASS",
+      "evidence": [
+        "u35Transfer 0xfffffff007dff86c",
+        "u35Sync 0xfffffff007dffa20",
+        "u35Publish 0xfffffff007dfd410",
+        "u35-link.json markers",
+        "release/*.S disassembly",
+        "binary-evidence.json"
+      ],
+      "note": "Proves linkage only; does not prove runtime or mount."
+    },
+    {
+      "id": "A9",
+      "area": "kernel",
+      "check": "final image embeds the selected kernel",
+      "status": "PASS",
+      "evidence": [
+        "FAT Payloads/kernel.macho equals release/kernel.macho",
+        "final candidate payload.json ufs_cache_kernel equals release/kernel-receipt.json",
+        "verify_final_image.py PASS"
+      ]
+    },
+    {
+      "id": "A10",
+      "area": "kernel",
+      "check": "two kernel links (attempt1 vs attempt2) difference located",
+      "status": "UNKNOWN",
+      "evidence": [
+        "attempt1 proof 7c33319174254c16aa5353e13d7395518cc407ca5dc2645e6a01c3d6bca0b741",
+        "selected 9b4cd32ab4919be246d45c48c8180d4f0c0618f09554ebbd79d418d11e906662",
+        "same size 24,219,424 and same sources/symbols/undefined",
+        "attempt1 binary not retained locally"
+      ],
+      "note": "Root cause is not determinable from retained evidence; no rebuild was performed; attempt1 was not selected."
+    },
+    {
+      "id": "B1",
+      "area": "launcher",
+      "check": "final launcher Mach-O, signature and dependencies",
+      "status": "PASS",
+      "evidence": [
+        "houji35-launch sha256 717a2b4f05d9a62e1d3c832c8e41bc2176a4744abae347dfe127cf1a66cc9d3d",
+        "72,192 bytes",
+        "arm64e subtype 0x80000002",
+        "entry 0x1000057f0",
+        "LC_MAIN",
+        "loader /usr/lib/dyld",
+        "dependency /usr/lib/libSystem.B.dylib",
+        "4 signed pages verified",
+        "undefined 0"
+      ]
+    },
+    {
+      "id": "B2",
+      "area": "launcher",
+      "check": "two successful launcher builds produce identical executable",
+      "status": "PASS",
+      "evidence": [
+        "launch.zip container sha256 2395e04a05273d7d5bde724f4381db2c867229c0900c8b85e28cb58488b47133",
+        "pidfinal.zip container sha256 be1140daf1f60ce62a98512513be372bdbc1851e799c21e3328524e2a5d323c8",
+        "both extracted binaries sha256 717a2b4f05d9a62e1d3c832c8e41bc2176a4744abae347dfe127cf1a66cc9d3d"
+      ],
+      "note": "Container digests differ; executable hashes are identical."
+    },
+    {
+      "id": "B3",
+      "area": "launcher",
+      "check": "launcher policy and target adapter host tests",
+      "status": "HOST_SIMULATION_PASS",
+      "evidence": [
+        "launch_policy 187 checks / 0 failures",
+        "adapter_test 6 syscall scenarios",
+        "regression.txt",
+        "no real mount/exec/sysctl"
+      ]
+    },
+    {
+      "id": "B4",
+      "area": "launcher",
+      "check": "static launcher candidate selected",
+      "status": "NOT_SELECTED",
+      "evidence": [
+        "pid1-static.candidate sha256 84de5bf1b12338ffc75dacd1e263e8f5b988918bf5be7c3a3d3bc97de0611547",
+        "static.json empty"
+      ],
+      "note": "Final selected variant is the dynamic LC_MAIN launcher; not a deployable static launcher."
+    },
+    {
+      "id": "B5",
+      "area": "launcher",
+      "check": "launcher runtime in candidate PID1/rc environment",
+      "status": "NOT_RUN",
+      "evidence": [
+        "dynamic launcher is not installed in final image (launcher_in_root=false)",
+        "no real rc/PID1/dyld/test"
+      ],
+      "note": "dyld shared cache/libSystem availability, ad-hoc signature acceptance and init timing remain UNKNOWN."
+    },
+    {
+      "id": "C1",
+      "area": "uefi",
+      "check": "final image offline fit audit",
+      "status": "PASS",
+      "evidence": [
+        "resource-u35.img sha256 57537a78328ffc0ae205cc08f3ff9cf248e1e5abb15c3eb65ea2481db50d9964",
+        "52,822,016 bytes",
+        "CRC32 5501d682",
+        "verify_final_image.py PASS",
+        "FAT 68,153,344 bytes sha256 7aff640549e1a84b6241e48b4e2a66937a1837f180ef1c0124276104ad6e0dbf CRC32 2fd462b8",
+        "6 files read back via mtype",
+        "5 non-kernel files equal baseline",
+        "restore.lzma hash/length matches"
+      ]
+    },
+    {
+      "id": "C2",
+      "area": "uefi",
+      "check": "final guard margin and file fit",
+      "status": "PASS",
+      "evidence": [
+        "guard_bytes 3735",
+        "clusters_free 488",
+        "expanded 71,303,168 bytes",
+        "kernel_delta 19,744 bytes",
+        "fit-candidate-final.txt",
+        "gate-candidate-final.json"
+      ],
+      "note": "Guard is only 3,735 bytes; insufficient for adding launcher/keybagd/Data content without a new fit design."
+    },
+    {
+      "id": "C3",
+      "area": "uefi",
+      "check": "final firmware delta evidence",
+      "status": "STATIC_PASS",
+      "evidence": [
+        "fv-candidate-final.log PASS",
+        "fw.json prior/candidate hashes",
+        "delta311-candidate-final.json",
+        "stage driver sha256 c5866362fc6591bb0e21c047db7436cd64506dd3976407a477d668ab2da25696 equals image log actual_driver_sha256"
+      ],
+      "note": "The temporary pack-uefi-restored.py helper was not retained, so the full firmware identity function was not re-run in this handoff; original gate PASS and input hashes/logs were cross-checked."
+    },
+    {
+      "id": "C4",
+      "area": "uefi",
+      "check": "final image is a deployable/native Data image",
+      "status": "BLOCKED",
+      "evidence": [
+        "gate launcher_in_root=false",
+        "gate native_mode=false",
+        "gate deployment_permitted=false",
+        "boot_profile offline U3.1.1 RAM handoff only",
+        "boot args rd=md0, houji_ufs_cache_readonly=1, houji_u2=1, houji_native_root=0; no houji_u31/houji_u35/houji_usb_cache="
+      ]
+    },
+    {
+      "id": "D1",
+      "area": "frozen",
+      "check": "frozen candidate metadata unchanged",
+      "status": "VERIFIED_PASS",
+      "evidence": [
+        "System mode 0644 root:root 34,359,738,368 bytes, mtime 2026-12-30 13:50:49.945738576, ctime 2026-12-31 09:56:01.153500785",
+        "Data mode 0777 ysy:ysy 4,294,967,296 bytes, mtime 2026-12-29 08:26:59.640756300, ctime 2026-12-31 09:55:45.034241100",
+        "current-frozen-stat.txt equals U3.4 final-stat",
+        "no frozen HFS mount or loop",
+        "frozen-metadata.json same=true"
+      ],
+      "note": "Whole-volume SHA was verified in U3.4 and not re-read in this handoff; the metadata/stat record is unchanged."
+    },
+    {
+      "id": "D2",
+      "area": "frozen",
+      "check": "U3.3 chmod/ctime incident record retained",
+      "status": "VERIFIED_PASS",
+      "evidence": [
+        "U3.4 report/handover records retained",
+        "no new metadata mutation in U3.5"
+      ]
+    },
+    {
+      "id": "E1",
+      "area": "native-data",
+      "check": "real non-zero identity manifests",
+      "status": "BLOCKED",
+      "evidence": [
+        "audit-release sealed_pins=zero",
+        "u31Manifest/u35Manifest are zero in final kernel",
+        "initial_selectors [0, empty, -1]",
+        "hardware NOT_RUN"
+      ]
+    },
+    {
+      "id": "E2",
+      "area": "native-data",
+      "check": "mode=1 grant producer",
+      "status": "BLOCKED",
+      "evidence": [
+        "houji35_data_mode initial 0; boot arg houji_u35 sets 2",
+        "no code sets 1",
+        "u35Publish returns inspection only and leaves denied",
+        "final image has no houji_u35/houji_u31 boot args"
+      ]
+    },
+    {
+      "id": "E3",
+      "area": "native-data",
+      "check": "sparse immutable seed read path",
+      "status": "BLOCKED",
+      "evidence": [
+        "NativeData::seed returns false",
+        "NativeData::authorized/write/sync return false",
+        "u35Open requires bitmap all 0xff and pinned bitmap hash",
+        "no packed/embedded/loader-provided seed provider in kernel"
+      ]
+    },
+    {
+      "id": "E4",
+      "area": "native-data",
+      "check": "device registration to HFSX mount bridge",
+      "status": "BLOCKED",
+      "evidence": [
+        "u35Publish registers read-only md5 only after inspection",
+        "NativeData authorized false and mdev md5 marked mdRO",
+        "launcher mode 1 unreachable",
+        "private system overlay not installed",
+        "final image launcher_in_root=false"
+      ]
+    },
+    {
+      "id": "E5",
+      "area": "native-data",
+      "check": "real UFS write/sync/recovery path",
+      "status": "BLOCKED",
+      "evidence": [
+        "NativeData::write/sync false",
+        "u35Transfer returns EROFS on write",
+        "Window35 write/order/failure tests are host simulation only",
+        "real UFS transport absent"
+      ]
+    },
+    {
+      "id": "E6",
+      "area": "native-data",
+      "check": "real GPT/geometry and userdata/super_ext boundary evidence",
+      "status": "NOT_RUN",
+      "evidence": [
+        "pins zero",
+        "hardware NOT_RUN",
+        "geometry constants last=61951999, usableEnd=61951994, userdata start=2260480, original boundary 61427707 are offline constants",
+        "nextFirst computed from GPT but neighbor label not explicitly checked"
+      ],
+      "note": "Must derive real boundaries from current device read-only GPT/UFS evidence; must not infer from stock flashing scripts."
+    },
+    {
+      "id": "F1",
+      "area": "usb-cdc",
+      "check": "USB CDC independence offline proof",
+      "status": "STATIC_HOST_PASS",
+      "evidence": [
+        "cdc-proof.json: overlay 17, USB inputs [15,15], production command/DMA same, ro=true, host_replay 31",
+        "usb-replay.txt 31 PASS",
+        "houji_usb_debug.c sha256 51ba81b29713815054bdb74808fd8c848e4a8406d62425b564abcb336e081c84 unchanged"
+      ]
+    },
+    {
+      "id": "F2",
+      "area": "usb-cdc",
+      "check": "real-device CDC logging alongside native Data",
+      "status": "NOT_RUN",
+      "evidence": [
+        "hardware NOT_RUN",
+        "no real USB/UFS capture of Data plus CDC"
+      ]
+    },
+    {
+      "id": "G1",
+      "area": "device",
+      "check": "all real-device acceptance",
+      "status": "NOT_RUN",
+      "evidence": [
+        "device NOT_RUN in all proof files",
+        "this handoff performed no phone/fastboot/UFS action"
+      ]
+    },
+    {
+      "id": "H1",
+      "area": "proposal",
+      "check": "private System overlay installed",
+      "status": "NOT_INSTALLED",
+      "evidence": [
+        "private-system-delta.tar sha256 4fbb244665391c624560b79a0b45e6bc92ec12b886925af801327fc95770b5c5",
+        "private-overlay-proof installed=false runtime=NOT_RUN write_grant=false",
+        "contains keybagd plist, launcher, rc; not committed"
+      ],
+      "note": "Must only be considered for a new candidate copy after a new fit and device authorization."
+    }
+  ],
+  "blocker_summary": [
+    "identity manifests are all zero (u31Manifest/u35Manifest); no native md4/md5 admission",
+    "no kernel mode=1 grant producer; launcher mode 1 is unreachable",
+    "NativeData seed provider missing; u35Open requires full 0xff bitmap",
+    "md5 is registered read-only and only after inspection; no writable Publish path",
+    "NativeData write/sync/authorized are false; no real UFS write transport",
+    "real device GPT/userdata/super_ext boundaries not verified; no live pins",
+    "launcher dynamic binary not installed/in final root; real dyld/signature/PID1 load not tested",
+    "final UEFI image is legacy RAM handoff fit only (launcher_in_root=false, native_mode=false, deployment_permitted=false) and has only 3,735 B guard",
+    "all real-device, launchd/keybagd, CDC and userland tests remain NOT_RUN"
+  ],
+  "next_actions": [
+    "P0: preserve artifacts and collect real read-only GPT/UFS evidence for pins and userdata/super_ext boundaries under separate authorization",
+    "P1: implement immutable seed provider and sparse bitmap admission, still read-only mode and no writes",
+    "P2: implement/verify read-only HFSX mount bridge in a new candidate System copy; test launcher dynamic load and keybagd/launchd with explicit authorization",
+    "P3: implement explicit audited write grant and bounded UFS page/bitmap write/sync provider; keep write disabled until separately authorized",
+    "P4: design new UEFI fit for larger System payload (current guard 3,735 B) and re-run all offline gates before any device use"
+  ],
+  "publication": {
+    "selected_binaries_committed": false,
+    "private_system_overlay_installed": false,
+    "original_keybagd_plist_in_repo": false,
+    "full_artifact_hashes_in_report": true,
+    "no_device_sensitive_identity": true
+  }
+}
