@@ -4,11 +4,10 @@ on:
   push:
     branches: [ci/userdata-u3]
     paths:
-      - 'ci/userdata-u3/u36/**'
+      - 'ci/userdata-u3/u36/*.py'
+      - 'ci/userdata-u3/u36/*.sh'
       - 'ci/userdata-u3/U311Export.inc'
       - '.github/workflows/houji-ufs-u36.yml'
-    paths-ignore:
-      - 'ci/userdata-u3/u36/reports/**'
   workflow_dispatch:
 
 permissions:
